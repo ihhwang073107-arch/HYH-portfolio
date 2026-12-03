@@ -1,0 +1,95 @@
+/* 화면 공통 도구: 모달, 폼 빌더, 파일 첨부, 토스트, 차트 */
+(function(){
+const {esc,putFile,fileURL,getFile,delFile}=Store;
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+function toast(msg,ms=2400){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),ms)}
+
+/* 모달 */
+let onClose=null;
+function openModal(html,{wide=false,close}={}){const m=$('#modal');$('#mbody').innerHTML=html;m.querySelector('.mbox').classList.toggle('wide',wide);m.hidden=false;onClose=close||null;document.body.style.overflow='hidden';setTimeout(()=>{const f=m.querySelector('input:not([type=file]):not([type=checkbox]),textarea');if(f&&!('ontouchstart' in window))f.focus()},30)}
+function closeModal(){const m=$('#modal');m.hidden=true;$('#mbody').innerHTML='';document.body.style.overflow='';const c=onClose;onClose=null;if(c)c()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+document.addEventListener('mousedown',e=>{if(e.target.id==='modal')closeModal()});
+function head(title,sub=''){return `<div class="mhead"><div><h2>${esc(title)}</h2>${sub?`<p class="mut sm" style="margin-top:6px">${sub}</p>`:''}</div><button class="btn ghost sm" data-close aria-label="닫기">닫기</button></div>`}
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeModal()});
+
+/* 확인 대화상자 (브라우저 confirm 대신) */
+function ask(msg,okLabel='확인',danger=false){return new Promise(res=>{const prev=$('#mbody').innerHTML,wasOpen=!$('#modal').hidden;const box=document.createElement('div');box.className='modal';box.innerHTML=`<div class="mbox" style="width:min(420px,100%)"><p style="font-size:16px">${esc(msg)}</p><div class="mfoot"><span></span><div class="row"><button class="btn" data-a="0">취소</button><button class="btn ${danger?'danger':'pri'}" data-a="1">${esc(okLabel)}</button></div></div></div>`;box.style.zIndex=150;document.body.appendChild(box);box.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b||e.target===box){box.remove();res(!!(b&&b.dataset.a==='1'))}})})}
+
+/* ---------- 폼 빌더 ---------- */
+const FS={};// 폼 내부 상태(멀티 선택·파일)
+function field(f,v){
+  const id='ff_'+f.k,full=f.full?' full':'';const lab=`<span>${esc(f.label)}${f.help?` <span class="dim">· ${esc(f.help)}</span>`:''}</span>`;
+  v=v??(f.def??'');
+  switch(f.t){
+    case 'textarea':return `<label class="f${full}">${lab}<textarea id="${id}" placeholder="${esc(f.ph||'')}" ${f.rows?`style="min-height:${f.rows*24}px"`:''}>${esc(v)}</textarea></label>`;
+    case 'select':return `<label class="f${full}">${lab}<select id="${id}">${(f.opts||[]).map(o=>{const[val,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(l)}</option>`}).join('')}</select></label>`;
+    case 'multi':FS[f.k]=Array.isArray(v)?v.slice():[];return `<div class="f${full}" style="display:grid;gap:6px;font-size:13px;color:var(--mut)">${lab}<div class="chips" data-multi="${f.k}">${(f.opts||[]).map(o=>`<button type="button" class="chip ${FS[f.k].includes(o)?'on':''}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}${f.add?`<input class="addopt" data-for="${f.k}" placeholder="+ 직접 추가" style="width:120px;padding:4px 10px;font-size:13px;border-radius:99px">`:''}</div></div>`;
+    case 'toggle':return `<div class="f${full}" style="align-self:end"><label class="switch"><input type="checkbox" id="${id}" ${v?'checked':''}> ${esc(f.label)}</label></div>`;
+    case 'stars':FS[f.k]=+v||0;return `<div class="f${full}" style="display:grid;gap:6px;font-size:13px;color:var(--mut)">${lab}<div class="stars" data-stars="${f.k}">${[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}" class="${i<=FS[f.k]?'on':''}" aria-label="${i}점">★</button>`).join('')}</div></div>`;
+    case 'files':case 'file':FS[f.k]=f.t==='file'?(v?[v]:[]):(Array.isArray(v)?v.slice():[]);return `<div class="f${full}" style="display:grid;gap:8px;font-size:13px;color:var(--mut)">${lab}<div class="filelist" data-files="${f.k}"></div><div class="drop" data-drop="${f.k}" data-single="${f.t==='file'?1:0}" data-accept="${esc(f.accept||'')}">파일을 끌어다 놓거나 눌러서 선택</div></div>`;
+    case 'html':return `<div class="f${full}">${f.html}</div>`;
+    default:return `<label class="f${full}">${lab}<input id="${id}" type="${f.t||'text'}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.t==='number'?'inputmode="numeric"':''}></label>`;
+  }
+}
+function form(fields,vals={}){return `<div class="form">${fields.map(f=>field(f,vals[f.k])).join('')}</div>`}
+function collect(fields){const o={};for(const f of fields){if(f.t==='html')continue;if(f.t==='multi')o[f.k]=FS[f.k].slice();else if(f.t==='stars')o[f.k]=FS[f.k];else if(f.t==='files')o[f.k]=FS[f.k].slice();else if(f.t==='file')o[f.k]=FS[f.k][0]||'';else if(f.t==='toggle')o[f.k]=$('#ff_'+f.k).checked;else if(f.t==='number'){const x=$('#ff_'+f.k).value;o[f.k]=x===''?'':+x}else o[f.k]=$('#ff_'+f.k).value.trim()}return o}
+async function renderFiles(k){const box=document.querySelector(`[data-files="${k}"]`);if(!box)return;const out=[];for(const id of FS[k]){const f=await getFile(id);if(!f)continue;const u=await fileURL(id);const img=/^image\//.test(f.type);out.push(`<div class="fthumb" style="${img?`background-image:url('${u}')`:''}">${img?'':esc(f.name.slice(0,28))}<a href="${u}" target="_blank" rel="noopener" aria-label="${esc(f.name)} 열기"></a><button type="button" data-rmf="${k}" data-id="${id}" aria-label="삭제">×</button></div>`)}box.innerHTML=out.join('')}
+function wireForm(root=document){
+  $$('[data-files]',root).forEach(b=>renderFiles(b.dataset.files));
+}
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-multi] .chip');if(c){const k=c.parentElement.dataset.multi;const v=c.dataset.v;const a=FS[k];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);c.classList.toggle('on');return}
+  const s=e.target.closest('[data-stars] button');if(s){const k=s.parentElement.dataset.stars;FS[k]=+s.dataset.s===FS[k]?0:+s.dataset.s;[...s.parentElement.children].forEach((b,i)=>b.classList.toggle('on',i<FS[k]));return}
+  const rm=e.target.closest('[data-rmf]');if(rm){const k=rm.dataset.rmf;FS[k]=FS[k].filter(x=>x!==rm.dataset.id);renderFiles(k);return}
+  const d=e.target.closest('[data-drop]');if(d){pick(d.dataset.accept,d.dataset.single!=='1').then(fs=>addFiles(d,fs))}
+});
+document.addEventListener('keydown',e=>{const a=e.target.closest&&e.target.closest('.addopt');if(a&&e.key==='Enter'){e.preventDefault();const v=a.value.trim();if(!v)return;const k=a.dataset.for;if(!FS[k].includes(v))FS[k].push(v);const b=document.createElement('button');b.type='button';b.className='chip on';b.dataset.v=v;b.textContent=v;a.before(b);a.value=''}});
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('[data-drop]');if(d){e.preventDefault();d.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('[data-drop]');if(d)d.classList.remove('over')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('[data-drop]');if(d){e.preventDefault();d.classList.remove('over');addFiles(d,[...e.dataTransfer.files])}});
+async function addFiles(d,files){const k=d.dataset.drop;if(!files.length)return;if(d.dataset.single==='1'){FS[k]=[await putFile(files[0])]}else for(const f of files)FS[k].push(await putFile(f));renderFiles(k);d.dispatchEvent(new CustomEvent('filesadded',{bubbles:true,detail:{k,files}}))}
+function pick(accept='',multiple=false){return new Promise(res=>{const i=$('#hiddenFile');i.value='';i.accept=accept||'';i.multiple=multiple;i.onchange=()=>res([...i.files]);i.click()})}
+
+/* AI 버튼 래퍼 */
+async function withAI(btn,fn){const old=btn.textContent;btn.disabled=true;btn.textContent='AI 작업 중…';try{return await fn()}catch(e){toast(e.message||'AI 오류');console.error(e)}finally{btn.disabled=false;btn.textContent=old}}
+
+/* 파일 내려받기 */
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+
+/* 차트 */
+const charts={};
+function chart(id,cfg){if(!window.Chart){const el=document.getElementById(id);if(el)el.parentElement.innerHTML='<p class="mut sm">차트를 불러오지 못했어요(인터넷 연결 확인).</p>';return}if(charts[id])charts[id].destroy();const el=document.getElementById(id);if(!el)return;
+  const cs=getComputedStyle(document.documentElement);const mut=cs.getPropertyValue('--mut').trim(),line=cs.getPropertyValue('--line').trim();
+  Chart.defaults.color=mut;Chart.defaults.font.family=cs.getPropertyValue('--sans').trim();Chart.defaults.borderColor=line;
+  cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,boxHeight:10,usePointStyle:true}},tooltip:{backgroundColor:'#24222a',borderColor:'#3a3742',borderWidth:1,padding:10}},scales:cfg.type==='doughnut'?undefined:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:line},ticks:{callback:v=>Store.fmtN(v)}}}},cfg.options||{});
+  charts[id]=new Chart(el,cfg)}
+const PAL=['#121212','#6f6c66','#a9a59d','#36578f','#a3303d','#1d6b47','#8a5d08'];
+const PLAT_C={'인스타그램':'#121212','틱톡':'#7d7a74','유튜브':'#a3303d','기타':'#b5b2ab'};
+const TAG_C={'뷰티계정':'#121212','홍보대사':'#36578f','서포터즈':'#6b4f86','과제':'#8a5d08','지원':'#1d6b47','협찬':'#a3303d','개인':'#9b978f','자격증':'#5a6b3c'};
+
+/* 사진에서 대표 색 추출 */
+async function accentFrom(blob){try{const u=URL.createObjectURL(blob);const img=new Image();img.src=u;await img.decode();const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');x.drawImage(img,0,0,48,48);const d=x.getImageData(0,0,48,48).data;let best=null,bs=-1;const buckets={};
+  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];const mx=Math.max(r,g,b),mn=Math.min(r,g,b);const l=(mx+mn)/510,s=mx===mn?0:(mx-mn)/(255-Math.abs(mx+mn-255));if(l<.18||l>.9||s<.18)continue;let h=0;if(mx===r)h=((g-b)/(mx-mn))%6;else if(mx===g)h=(b-r)/(mx-mn)+2;else h=(r-g)/(mx-mn)+4;h=Math.round(h*60+360)%360;const key=Math.round(h/15);buckets[key]=(buckets[key]||0)+s}
+  for(const k in buckets)if(buckets[k]>bs){bs=buckets[k];best=+k*15}URL.revokeObjectURL(u);if(best===null)return '';return `hsl(${best} 62% 76%)`}catch(e){return ''}}
+function applyAccent(a){return;const r=document.documentElement.style;if(!a){r.removeProperty('--ac');r.removeProperty('--ac2');r.removeProperty('--acbg');return}const m=a.match(/hsl\((\d+)/);const h=m?m[1]:0;r.setProperty('--ac',`hsl(${h} 62% 74%)`);r.setProperty('--ac2',`hsl(${h} 70% 86%)`);r.setProperty('--acbg',`hsl(${h} 60% 70% / .13)`)}
+
+/* 카드뉴스 슬라이더 / 영상 플레이어 */
+function slider(urls){if(!urls.length)return '';return `<div class="slwrap" data-slider><div class="slider" tabindex="0">${urls.map((u,i)=>`<div><img src="${esc(u)}" alt="${i+1}번째 장" loading="lazy"></div>`).join('')}</div>${urls.length>1?`<button class="nav p" aria-label="이전">‹</button><button class="nav n" aria-label="다음">›</button><span class="cnt">1 / ${urls.length}</span>`:''}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-slider] .nav');if(!b)return;const s=b.parentElement.querySelector('.slider');s.scrollBy({left:(b.classList.contains('n')?1:-1)*s.clientWidth,behavior:'smooth'})});
+document.addEventListener('scroll',e=>{const s=e.target;if(!s.classList||!s.classList.contains('slider'))return;const c=s.parentElement.querySelector('.cnt');if(c)c.textContent=(Math.round(s.scrollLeft/s.clientWidth)+1)+' / '+s.children.length},true);
+document.addEventListener('keydown',e=>{const s=e.target.closest&&e.target.closest('.slider');if(!s)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();s.scrollBy({left:(e.key==='ArrowRight'?1:-1)*s.clientWidth,behavior:'smooth'})}});
+function player(url,videoURL){if(videoURL)return `<video src="${esc(videoURL)}" controls playsinline style="width:100%;max-height:70vh;border-radius:10px;background:#000"></video>`;const em=Store.embedOf(url);if(em)return `<div class="embed ${em.v?'v':'h'}"><iframe src="${esc(em.src)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" title="영상"></iframe></div><p class="sm dim" style="margin-top:6px">재생이 안 되면 <a href="${esc(url)}" target="_blank" rel="noopener">원본에서 보기</a></p>`;if(url&&/^https:\/\//.test(url))return `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">링크 열기</a>`;return ''}
+
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rvObs=null;
+function reveal(sel,root=document){if(!('IntersectionObserver' in window)){return}rvObs=rvObs||new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rvObs.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+  const groups=new Map();$$(sel,root).forEach(el=>{if(el.classList.contains('rv'))return;const p=el.parentElement;const i=groups.get(p)||0;groups.set(p,i+1);el.style.transitionDelay=Math.min(i,8)*60+'ms';el.classList.add('rv');rvObs.observe(el)})}
+function countUp(root=document,sel='.kpi .v, .nums b'){if(RM)return;$$(sel,root).forEach(el=>{const t=el.textContent.trim();const m=t.match(/^([\d,]+(?:\.\d+)?)(.*)$/);if(!m)return;const end=parseFloat(m[1].replace(/,/g,''));if(!end)return;const dec=(m[1].split('.')[1]||'').length;const comma=m[1].includes(',');const suf=m[2];const st=performance.now(),D=1100;
+  const fmt=v=>{let s=v.toFixed(dec);if(comma)s=Number(s).toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec});return s+suf};
+  const step=now=>{const k=Math.min(1,(now-st)/D);const e=1-Math.pow(1-k,3);el.textContent=fmt(end*e);if(k<1)requestAnimationFrame(step);else el.textContent=t};el.textContent=fmt(0);requestAnimationFrame(step)})}
+function tagC(t){if(TAG_C[t])return TAG_C[t];const i=Store.EVENT_TAGS.indexOf(t);return PAL[(i<0?0:i)%PAL.length]}
+window.UI={RM,tagC,reveal,countUp,$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,renderFiles,FS,pick,withAI,download,chart,charts,PAL,PLAT_C,TAG_C,accentFrom,applyAccent,slider,player};
+})();

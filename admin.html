@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>황이현 아카이브 · 관리</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/NanumSquareNeo-Rg.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="#today"><span class="mono" id="sideMono">H</span><span><b id="sideName">황이현</b><small>Career Archive</small></span></a>
+    <nav class="nav" id="nav">
+      <a href="#today" data-v="today">오늘</a>
+      <a href="#careers" data-v="careers">경력</a>
+      <a href="#certs" data-v="certs">자격증</a>
+      <a href="#works" data-v="works">제작물</a>
+      <a href="#stats" data-v="stats">성과</a>
+      <a href="#fame" data-v="fame">명예의 전당</a>
+      <a href="#calendar" data-v="calendar">캘린더</a>
+      <a href="#lab" data-v="lab">뷰티 랩</a>
+      <a href="#collab" data-v="collab">협찬</a>
+      <a href="#apply" data-v="apply">지원 현황</a>
+      <a href="#essay" data-v="essay">자기소개서</a>
+      <a href="#docs" data-v="docs">문서함</a>
+      <a href="#settings" data-v="settings">관리자</a>
+    </nav>
+    <div class="sidefoot">
+      <a class="btn sm" href="index.html#preview" target="_blank" rel="noopener">포트폴리오 미리보기</a>
+      <p class="sm dim" id="saveState">저장됨</p>
+    </div>
+  </aside>
+  <main class="main" id="main"><p class="mut" style="padding:40px">불러오는 중…</p></main>
+</div>
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true"><div id="mbody"></div></div></div>
+<input type="file" id="hiddenFile" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="js/store.js"></script>
+<script src="js/music.js"></script>
+<script src="js/cutout.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/views1.js"></script>
+<script src="js/views2.js"></script>
+<script src="js/views3.js"></script>
+<script src="js/views4.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+/* 화면: 자격증 */
+(function(){
+const St=Store,{S,esc,fmtD,today,addDays,diffDays}=St;
+const {$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,pick,withAI}=UI;
+const main=()=>document.getElementById('main');
+const XF={kind:'',st:'',q:''};
+
+/* 한 줄 입력 자동 분류 */
+function guessKind(t){const R=[['어학',/토익|TOEIC|토플|TOEFL|오픽|OPIc|텝스|TEPS|JLPT|JPT|HSK|DELF|IELTS|스피킹|TOEIC Speaking/i],['디자인 · 영상',/GTQ|포토샵|일러스트|컬러리스트|영상편집|프리미어|애프터|디자인|색채/i],['IT · 디지털',/컴퓨터활용|컴활|ITQ|정보처리|SQL|코딩|파이썬|정보기기|워드프로세서|DIAT|MOS/i],['마케팅 · 광고',/검색광고|애널리틱스|GA4?|SNS\s*마케팅|마케팅|광고|사회조사/i],['뷰티',/미용|메이크업|피부|네일|화장품|조향|뷰티/i],['국가기술',/기사|기능사|산업기사|기술사/]];
+  for(const [k,re] of R)if(re.test(t)){const v=St.L(k);return St.CERT_KINDS.includes(v)?v:St.CERT_KINDS[0]}return St.CERT_KINDS.includes(St.L('기타'))?St.L('기타'):St.CERT_KINDS[St.CERT_KINDS.length-1]}
+function parseLine(t){const p=St.parsePeriod(t);let rest=p.rest;const g=rest.match(/(\d+\s*점|\d급|[1-3]\s*급|Level\s*\d|IH|IM[1-3]?|IL|AL|N[1-5]|[A-C]\s*등급|합격)/i);const grade=g?g[1].replace(/\s+/g,''):'';if(g)rest=rest.replace(g[0],' ');
+  const date=p.start&&p.start.length===7?p.start+'-01':p.start;const st=date&&date>today()?St.L('응시 예정'):St.L('취득');
+  return {name:rest.replace(/(응시|시험\s*예정|예정|취득|합격)/g,' ').replace(/[,·]+/g,' ').replace(/\s+/g,' ').trim(),grade,date,kind:guessKind(t),status:st,public:true}}
+
+V.certs={render(){
+  const C=S.certs,t=today(),alertD=S.settings.certAlert||60;
+  const got=C.filter(c=>c.status===St.L('취득')).length;
+  const soon=C.filter(c=>(c.status!==St.L('취득')&&c.date&&c.date>=t&&diffDays(c.date,t)<=30)||(c.expiry&&diffDays(c.expiry,t)<=alertD));
+  const q=XF.q.toLowerCase();
+  const L=C.filter(c=>(!XF.kind||c.kind===XF.kind)&&(!XF.st||c.status===XF.st)&&(!q||(c.name+(c.issuer||'')+(c.grade||'')).toLowerCase().includes(q))).sort((a,b)=>{const o=x=>x.status===St.L('취득')?1:0;return o(a)-o(b)||((b.date||'')<(a.date||'')?-1:1)});
+  main().innerHTML=`<div class="ph"><div><h1>자격증</h1><p>취득 ${got}개 · 준비 중 ${C.length-got}개 · 한 줄로 적으면 분야와 날짜를 알아서 채워요</p></div>
+    <div class="row"><button class="btn" id="xPhoto">자격증 사진으로 추가</button><button class="btn pri" id="xAdd">+ 자격증 추가</button></div></div>
+  <form class="quick" id="xQuick" style="margin-bottom:18px"><input id="xQuickIn" placeholder="예: 2026.08 GTQ 포토샵 1급 / 2027.01.18 토익 스피킹 응시" aria-label="한 줄 자격증 입력"><button class="btn pri sm">분류하기</button></form>
+  ${soon.length?`<div class="card" style="margin-bottom:18px;border-color:var(--warn)"><h3>확인이 필요한 자격증</h3><div style="margin-top:10px">${soon.map(c=>{const ex=c.expiry&&diffDays(c.expiry,t)<=alertD;const dd=ex?diffDays(c.expiry,t):diffDays(c.date,t);return `<div class="erow" data-x="${c.id}" style="--c:var(--warn)"><span class="tag ${ex&&dd<0?'bad':'warn'}">${ex?(dd<0?'만료됨':'만료 D-'+dd):'시험 D-'+dd}</span><span style="flex:1"><b>${esc(c.name)}</b></span><span class="sm dim nowrap">${fmtD(ex?c.expiry:c.date)}</span></div>`}).join('')}</div></div>`:''}
+  <div class="toolbar">
+    <div class="row"><span class="lab">분야</span><div class="chips" data-xf="kind">${['',...St.CERT_KINDS].map(k=>`<button class="chip ${XF.kind===k?'on':''}" data-v="${esc(k)}">${k?esc(k)+` <span class="dim">${C.filter(c=>c.kind===k).length}</span>`:'전체'}</button>`).join('')}</div></div>
+    <div class="row"><span class="lab">상태</span><div class="chips" data-xf="st">${['',...St.CERT_ST.map(St.L)].map(k=>`<button class="chip ${XF.st===k?'on':''}" data-v="${esc(k)}">${k||'전체'}</button>`).join('')}</div><input id="xQ" placeholder="검색" value="${esc(XF.q)}" style="width:180px"></div>
+  </div>
+  ${L.length?`<div class="grid g3">${L.map(card).join('')}</div>`:`<div class="empty">${C.length?'조건에 맞는 자격증이 없어요.':'취득한 자격증이나 준비 중인 시험을 적어보세요. 시험일은 캘린더에 자동으로 들어가요.'}</div>`}`;
+  $$('[data-xf]').forEach(g=>g.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;XF[g.dataset.xf]=b.dataset.v;V.certs.render()});
+  $('#xQ').oninput=e=>{XF.q=e.target.value;clearTimeout(V.certs.t);V.certs.t=setTimeout(()=>{V.certs.render();const i=$('#xQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)};
+  $('#xAdd').onclick=()=>edit({status:St.L('취득'),public:true});
+  $('#xPhoto').onclick=photo;
+  $('#xQuick').onsubmit=e=>{e.preventDefault();const v=$('#xQuickIn').value.trim();if(!v)return;edit(parseLine(v),true)};
+  $$('[data-x]').forEach(x=>x.onclick=e=>{if(e.target.closest('[data-xe]'))return;edit(S.certs.find(c=>c.id===x.dataset.x))});
+  $$('[data-xe]').forEach(b=>b.onclick=e=>{e.stopPropagation();edit(S.certs.find(c=>c.id===b.dataset.xe))});
+}};
+function card(c){const t=today(),got=c.status===St.L('취득');const exD=c.expiry?diffDays(c.expiry,t):null;const exD2=c.date&&!got?diffDays(c.date,t):null;
+  return `<div class="card click" data-x="${c.id}" style="display:grid;gap:6px;align-content:start"><div class="row between"><span class="tag">${esc(c.kind||'')}</span><span class="tag ${got?'ok':'warn'}">${esc(c.status||'')}${exD2!=null&&exD2>=0?' · D-'+exD2:''}</span></div>
+  <h3 style="font-size:18px">${esc(c.name)}</h3>${c.grade?`<div style="font-family:var(--disp);font-size:28px;line-height:1.1">${esc(c.grade)}</div>`:''}
+  <p class="sm mut">${[esc(c.issuer||''),c.date?fmtD(c.date)+(got?' 취득':' 시험'):''].filter(Boolean).join(' · ')}</p>
+  ${c.expiry?`<p class="sm ${exD<0?'':''}" style="color:${exD<0?'var(--bad)':exD<=(S.settings.certAlert||60)?'var(--warn)':'var(--mut)'}">${exD<0?'유효기간 지남':'유효기간 '+fmtD(c.expiry)+'까지 (D-'+exD+')'}</p>`:''}
+  <div class="row" style="gap:4px">${(c.files||[]).length?`<span class="tag">사본 ${c.files.length}</span>`:''}${c.public===false?'<span class="tag">비공개</span>':''}<button class="btn ghost sm" data-xe="${c.id}" style="min-height:28px;margin-left:auto">✎ 수정</button></div></div>`}
+const XFIELDS=()=>[
+  {k:'name',label:'자격증 · 시험 이름',full:true,ph:'예: GTQ 포토샵, 토익, 컴퓨터활용능력'},
+  {k:'issuer',label:'발급 · 주관 기관',ph:'예: 한국생산성본부'},
+  {k:'kind',label:'분야',t:'select',opts:St.CERT_KINDS},
+  {k:'status',label:'상태',t:'select',opts:St.CERT_ST.map(St.L)},
+  {k:'date',label:'취득일 · 시험일',t:'date'},
+  {k:'grade',label:'등급 · 점수',ph:'1급, 900점, IH …'},
+  {k:'expiry',label:'유효기간 (있을 때)',t:'date'},
+  {k:'number',label:'자격번호 (나만 봄)'},
+  {k:'files',label:'자격증 사본 · 성적표',t:'files',full:true},
+  {k:'note',label:'메모 (공부법, 준비 기간 등)',t:'textarea',full:true},
+  {k:'public',label:'포트폴리오에 공개 (취득한 것만 보여요)',t:'toggle'},
+  {k:'showFile',label:'사본 이미지도 공개',t:'toggle'}
+];
+function edit(c,isNew){
+  const ex=c.id?S.certs.find(x=>x.id===c.id):null;
+  openModal(head(ex?'자격증 수정':'자격증 추가',isNew?'자동으로 채운 내용이에요. 확인하고 저장하세요.':'')+form(XFIELDS(),Object.assign({kind:St.CERT_KINDS[0],status:St.L('취득'),public:true},c))+
+    `<div class="mfoot">${ex?'<button class="btn ghost danger" id="xDel">삭제</button>':'<span></span>'}<div class="row">${ex&&ex.status!==St.L('취득')?'<button class="btn" id="xPlan">시험 준비 일정 만들기</button>':''}<button class="btn" data-close>취소</button><button class="btn pri" id="xSave">저장</button></div></div>`,{wide:true});
+  wireForm();
+  $('#ff_name').addEventListener('change',e=>{if(!ex)$('#ff_kind').value=guessKind(e.target.value)});
+  $('#ff_date').addEventListener('change',e=>{if(!ex&&e.target.value>today())$('#ff_status').value=St.L('응시 예정')});
+  $('#xSave').onclick=()=>{const d=collect(XFIELDS());if(!d.name){toast('이름을 적어주세요');return}
+    let it=ex;if(ex)Object.assign(ex,d);else{it=Object.assign({id:St.uid()},d);S.certs.push(it)}
+    // 시험일 → 캘린더
+    let ev=S.events.find(e=>e.certId===it.id&&e.auto);
+    if(it.status!==St.L('취득')&&it.date){if(!ev){ev={id:St.uid(),certId:it.id,auto:true,done:false};S.events.push(ev)}Object.assign(ev,{title:it.name+' 시험',date:it.date,tag:St.EVENT_TAGS.includes(St.L('자격증'))?St.L('자격증'):St.L('개인'),final:true})}
+    else if(ev&&it.status===St.L('취득'))ev.done=true;
+    St.save('events');St.save('certs');closeModal();toast(it.status!==St.L('취득')&&it.date?'저장했어요 · 시험일을 캘린더에 넣었어요':'저장했어요');V.certs.render()};
+  const pl=$('#xPlan');if(pl)pl.onclick=()=>V.calendar.project({title:ex.name+' 시험',deadline:ex.date||addDays(today(),30),tpl:'자격증',tag:St.EVENT_TAGS.includes(St.L('자격증'))?St.L('자격증'):St.L('개인')});
+  const dl=$('#xDel');if(dl)dl.onclick=async()=>{if(await ask('이 자격증을 삭제할까요?','삭제',true)){S.certs=S.certs.filter(x=>x.id!==ex.id);S.events=S.events.filter(e=>!(e.certId===ex.id&&e.auto));St.save('certs');St.save('events');closeModal();V.certs.render()}};
+}
+async function photo(){
+  const [f]=await pick('image/*');if(!f)return;const fid=await St.putFile(f);
+  if(!St.aiReady()&&!(await St.claudeSample())){toast('사진을 첨부해 뒀어요. AI를 연결하면 내용도 자동으로 읽어요');edit({files:[fid],status:St.L('취득'),public:true});return}
+  toast('자격증 내용을 읽는 중…',4000);
+  try{const r=await St.ai(`이 이미지는 자격증, 어학 성적표, 합격증 중 하나입니다. 내용을 읽어 JSON으로 주세요: {"name":"자격증 또는 시험 이름","issuer":"발급 기관","date":"취득일 또는 시험일 YYYY-MM-DD","grade":"등급이나 점수","expiry":"유효기간 만료일 YYYY-MM-DD, 없으면 빈 문자열","number":"자격번호, 없으면 빈 문자열"}`,{json:true,images:[f]});
+    edit({name:r.name||'',issuer:r.issuer||'',date:r.date||'',grade:r.grade||'',expiry:r.expiry||'',number:r.number||'',kind:guessKind((r.name||'')+' '+(r.issuer||'')),status:St.L('취득'),files:[fid],public:true},true)}
+  catch(e){toast(e.message);edit({files:[fid],status:St.L('취득'),public:true})}
+}
+})();

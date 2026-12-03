@@ -1,0 +1,263 @@
+/* 화면: 제작물 · 성과 · 명예의 전당 · 캘린더 */
+(function(){
+const St=Store,{S,esc,fmtN,fmtD,today,addDays,diffDays,latest,engagement}=St;
+const {$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,FS,pick,withAI,chart,PAL,PLAT_C,TAG_C,slider,player}=UI;
+const main=()=>document.getElementById('main');
+const chanL=c=>c==='other'?'남의 계정':'내 계정';
+const stars=n=>n?'<span class="stars" aria-label="'+n+'점">'+'★'.repeat(n)+'<span style="color:var(--line2)">'+'★'.repeat(5-n)+'</span></span>':'';
+
+/* ================= 제작물 ================= */
+const WF={kind:'',chan:'',plat:'',fmt:'',q:'',sort:'new'};
+V.works={async render(){
+  main().innerHTML=`<div class="ph"><div><h1>제작물</h1><p>${S.works.length}개 · 링크를 붙이면 사이트 안에서 바로 재생돼요</p></div><button class="btn pri" id="wAdd">+ 제작물 추가</button></div>
+  <div class="toolbar">
+    <div class="row"><span class="lab">유형</span><div class="chips" data-f="kind">${['',...St.WORK_KINDS].map(k=>`<button class="chip ${WF.kind===k?'on':''}" data-v="${esc(k)}">${k||'전체'}</button>`).join('')}</div></div>
+    <div class="row"><span class="lab">채널</span><div class="chips" data-f="chan">${[['','전체'],['mine','내 계정'],['other','남의 계정']].map(([k,l])=>`<button class="chip ${WF.chan===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="chips" data-f="plat">${['',...St.PLATFORMS].map(k=>`<button class="chip ${WF.plat===k?'on':''}" data-v="${esc(k)}">${k||'모든 플랫폼'}</button>`).join('')}</div></div>
+    <div class="row"><span class="lab">형식</span><div class="chips" data-f="fmt">${['',...new Set([...St.FORMATS,...S.works.flatMap(w=>w.formats||[])])].map(k=>`<button class="chip ${WF.fmt===k?'on':''}" data-v="${esc(k)}">${k||'전체'}</button>`).join('')}</div></div>
+    <div class="row"><input id="wQ" placeholder="검색" value="${esc(WF.q)}" style="width:200px"><select id="wSort" style="width:auto">${[['new','최신순'],['views','조회수순'],['er','참여율순'],['rating','별점순']].map(([k,l])=>`<option value="${k}" ${WF.sort===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  </div><div id="wList"></div>`;
+  $$('.toolbar [data-f]').forEach(g=>g.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;WF[g.dataset.f]=b.dataset.v;V.works.render()});
+  $('#wQ').oninput=e=>{WF.q=e.target.value;wlist()};$('#wSort').onchange=e=>{WF.sort=e.target.value;wlist()};
+  $('#wAdd').onclick=()=>edit({});
+  wlist();
+},edit,detail};
+async function wlist(){
+  const q=WF.q.toLowerCase();
+  let L=S.works.filter(w=>(!WF.kind||w.kind===WF.kind)&&(!WF.chan||w.channel===WF.chan)&&(!WF.plat||w.platform===WF.plat)&&(!WF.fmt||(w.formats||[]).includes(WF.fmt))&&(!q||(w.title+(w.caption||'')+(w.hashtags||'')).toLowerCase().includes(q)));
+  const key={new:w=>w.uploadDate||'',views:w=>+latest(w).views||0,er:engagement,rating:w=>w.rating||0}[WF.sort];
+  L.sort((a,b)=>key(b)>key(a)?1:key(b)<key(a)?-1:0);
+  const el=$('#wList');
+  if(!L.length){el.innerHTML=`<div class="empty">${S.works.length?'조건에 맞는 제작물이 없어요.':'아직 제작물이 없어요. 릴스 링크나 카드뉴스 이미지를 올려보세요.'}</div>`;return}
+  const cards=[];for(const w of L){const tid=w.thumb||(w.images||[])[0];const u=tid?await St.fileURL(tid):'';const m=latest(w);
+    cards.push(`<div class="wcard" data-w="${w.id}"><div class="th" style="${u?`background-image:url('${u}')`:''}">${u?'':esc(w.platform||w.kind||'')}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span></div><div class="bd"><b>${esc(w.title)}</b><div class="row between sm"><span class="mut">${esc(w.kind||'')} · ${fmtD(w.uploadDate)}</span>${stars(w.rating)}</div><div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div><div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`)}
+  el.innerHTML=`<div class="grid g4">${cards.join('')}</div>`;
+  $$('[data-w]',el).forEach(x=>x.onclick=()=>detail(x.dataset.w));
+}
+const WFIELDS=()=>[
+  {k:'title',label:'제목',full:true},
+  {k:'kind',label:'유형',t:'select',opts:St.WORK_KINDS},
+  {k:'platform',label:'플랫폼',t:'select',opts:St.PLATFORMS},
+  {k:'channel',label:'업로드 계정',t:'select',opts:[['mine','내 계정'],['other','남의 계정 (공식·브랜드·단체)']]},
+  {k:'account',label:'계정 이름',ph:'@olhyiioh'},
+  {k:'url',label:'게시물 링크',full:true,ph:'인스타 · 틱톡 · 유튜브 링크'},
+  {k:'uploadDate',label:'업로드 날짜',t:'date'},
+  {k:'careerId',label:'관련 경력',t:'select',opts:[['','없음'],...S.careers.slice().sort((a,b)=>(b.start||'')<(a.start||'')?-1:1).map(c=>[c.id,c.title.slice(0,40)])]},
+  {k:'formats',label:'형식',t:'multi',opts:[...new Set([...St.FORMATS,...S.works.flatMap(w=>w.formats||[])])],add:true,full:true},
+  {k:'productId',label:'사용 제품',t:'select',opts:[['','없음'],...S.products.map(p=>[p.id,p.brand?p.brand+' '+p.name:p.name])]},
+  {k:'collabId',label:'협찬 건',t:'select',opts:[['','없음'],...S.collabs.map(c=>[c.id,c.brand])]},
+  {k:'images',label:'카드뉴스 · 이미지 (순서대로)',t:'files',accept:'image/*',full:true},
+  {k:'video',label:'영상 파일 (링크 재생이 안 될 때)',t:'file',accept:'video/*'},
+  {k:'thumb',label:'썸네일',t:'file',accept:'image/*'},
+  {k:'plans',label:'기획안 · 콘티 (나만 봄)',t:'files',full:true},
+  {k:'caption',label:'캡션',t:'textarea',full:true},
+  {k:'hashtags',label:'해시태그',full:true,ph:'#스킨케어 #수분크림'},
+  {k:'public',label:'포트폴리오에 공개',t:'toggle'}
+];
+function edit(w){
+  const ex=w.id?S.works.find(x=>x.id===w.id):null;
+  const v=Object.assign({kind:'릴스/숏폼',platform:'인스타그램',channel:'mine',account:(S.profile.sns[0]||{}).handle||'',uploadDate:today(),public:true},w);
+  openModal(head(ex?'제작물 수정':'제작물 추가','링크만 넣어도 돼요. 나머지는 나중에 채워도 괜찮아요.')+form(WFIELDS(),v)+`<div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="wSave">저장</button></div></div>`,{wide:true});
+  wireForm();
+  $('#ff_url').addEventListener('change',e=>{const u=e.target.value;if(/tiktok/.test(u))$('#ff_platform').value='틱톡';else if(/youtu/.test(u))$('#ff_platform').value='유튜브';else if(/instagram/.test(u))$('#ff_platform').value='인스타그램';const m=u.match(/instagram\.com\/([\w.]+)\/(?:p|reel)/);if(m)$('#ff_account').value='@'+m[1]});
+  $('#ff_channel').onchange=e=>{if(e.target.value==='other'&&$('#ff_account').value===(S.profile.sns[0]||{}).handle)$('#ff_account').value=''};
+  $('#wSave').onclick=()=>{const d=collect(WFIELDS());if(!d.title){toast('제목을 적어주세요');return}
+    if(ex)Object.assign(ex,d);else{const n=Object.assign({id:St.uid(),metrics:[],rating:0,tried:'',regret:'',next:'',insight:''},d);S.works.push(n);w.id=n.id;if(d.collabId){const c=S.collabs.find(x=>x.id===d.collabId);if(c){c.workIds=[...(c.workIds||[]),n.id];St.save('collabs')}}}
+    St.save('works');closeModal();toast('저장했어요');if(location.hash==='#works')V.works.render();if(w._after)w._after(w.id)};
+}
+async function detail(id){
+  const w=S.works.find(x=>x.id===id);if(!w)return;
+  const imgs=[];for(const i of w.images||[])imgs.push(await St.fileURL(i));
+  const vid=w.video?await St.fileURL(w.video):'';
+  const plans=[];for(const p of w.plans||[]){const f=await St.getFile(p);if(f)plans.push({n:f.name,u:await St.fileURL(p)})}
+  const ms=(w.metrics||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const m=latest(w);
+  const car=S.careers.find(c=>c.id===w.careerId),prod=S.products.find(p=>p.id===w.productId);const MK=St.metricsFor(w.kind);
+  openModal(head(w.title,`${esc(w.kind||'')} · ${esc(w.platform||'')} · ${chanL(w.channel)} ${esc(w.account||'')} · ${fmtD(w.uploadDate)}`)+`
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start">
+    <div class="stack">${imgs.length?slider(imgs):''}${player(w.url,vid)||(!imgs.length?'<div class="empty">링크나 파일을 올리면 여기서 볼 수 있어요</div>':'')}
+      ${w.caption?`<div class="card" style="background:var(--s2)"><h4>캡션</h4><p class="sm" style="white-space:pre-wrap;margin-top:6px">${esc(w.caption)}</p>${w.hashtags?`<p class="sm" style="color:var(--ac2)">${esc(w.hashtags)}</p>`:''}</div>`:''}
+      ${plans.length?`<div class="card" style="background:var(--s2)"><h4>기획안 · 콘티 ${w.showPlans?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h4><div class="stack" style="margin-top:8px;gap:4px">${plans.map(p=>`<a href="${p.u}" target="_blank" rel="noopener" class="sm">${esc(p.n)}</a>`).join('')}</div></div>`:''}
+      <div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag ac">${esc(f)}</span>`).join('')}${car?`<span class="tag">경력: ${esc(car.title.slice(0,24))}</span>`:''}${prod?`<span class="tag">제품: ${esc(prod.name)}</span>`:''}</div>
+    </div>
+    <div class="stack">
+      <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${MK.slice(0,5).map(k=>[St.METRICS[k],m[k]]).concat([['참여율',engagement(w).toFixed(1)+'%']]).map(([l,v])=>`<div class="card kpi" style="padding:12px"><div class="l">${l}</div><div class="v" style="font-size:20px">${typeof v==='string'?v:fmtN(v||0)}</div></div>`).join('')}</div>
+      <div class="card" style="background:var(--s2)"><div class="row between"><h3>성과 입력</h3><button class="btn sm" id="mShot">인사이트 캡처로 입력</button></div>
+        <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px">${[['date','날짜','date'],...MK.map(k=>[k,St.METRICS[k]])].map(([k,l,t])=>`<label class="f">${l}<input id="m_${k}" type="${t||'number'}" inputmode="decimal" step="any" ${k==='date'?`value="${today()}"`:''}></label>`).join('')}<div class="f" style="align-self:end"><button class="btn pri" id="mAdd">추가</button></div></div>
+        ${ms.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>날짜</th>${MK.slice(0,5).map(k=>`<th class="r">${St.METRICS[k]}</th>`).join('')}<th></th></tr></thead><tbody>${ms.map((x,i)=>`<tr><td class="nowrap">${fmtD(x.date)}</td>${MK.slice(0,5).map(k=>`<td class="r">${x[k]!=null?fmtN(x[k]):'-'}</td>`).join('')}<td><button class="btn ghost sm" data-mx="${i}" aria-label="삭제">×</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>
+      <div class="card" style="background:var(--s2)"><h3>셀프 평가 ${w.showReview?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h3><div class="form" style="margin-top:10px">${form([{k:'rating',label:'별점',t:'stars',full:true},{k:'tried',label:'새롭게 시도한 점 (포폴 공개)',t:'textarea',full:true},{k:'regret',label:'아쉬운 점',t:'textarea'},{k:'next',label:'다음 개선 방향',t:'textarea'}],w).replace(/^<div class="form">|<\/div>$/g,'')}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm" id="rSave">평가 저장</button></div></div>
+      <div class="card" style="background:var(--s2)"><div class="row between"><div><h3>포폴용 인사이트</h3><p class="sm mut">형식 → 결과 → 배운 점</p></div><button class="btn sm" id="iGen">AI로 쓰기</button></div><textarea id="iTxt" style="margin-top:10px" placeholder="예: POV 형식으로 첫 3초에 고민을 제시해 평균 대비 조회수 3배">${esc(w.insight||'')}</textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" id="iSave">저장</button></div></div>
+    </div></div>
+  <div class="mfoot"><button class="btn ghost danger" id="wDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="wPub" ${w.public?'checked':''}> 포폴 공개</label><label class="switch"><input type="checkbox" id="wRv" ${w.showReview?'checked':''}> 셀프 평가 공개</label><label class="switch"><input type="checkbox" id="wPl" ${w.showPlans?'checked':''}> 기획안 공개</label><button class="btn" id="wEdit">정보 수정</button></div></div>`,{wide:true});
+  const rd=k=>{const v=$('#m_'+k).value;return v===''?undefined:(k==='date'?v:+v)};
+  $('#mAdd').onclick=()=>{const r={};['date',...MK].forEach(k=>{const v=rd(k);if(v!==undefined)r[k]=v});if(Object.keys(r).length<2){toast('숫자를 하나 이상 넣어주세요');return}(w.metrics=w.metrics||[]).push(r);St.save('works');detail(id)};
+  $$('[data-mx]').forEach(b=>b.onclick=()=>{w.metrics=ms.filter((_,i)=>i!==+b.dataset.mx);St.save('works');detail(id)});
+  $('#mShot').onclick=e=>shot(e.target,r=>{for(const k in r)if($('#m_'+k)&&r[k]!=null)$('#m_'+k).value=r[k];toast('숫자를 채웠어요. 확인 후 추가를 누르세요')});
+  $('#rSave').onclick=()=>{Object.assign(w,{rating:FS.rating,tried:$('#ff_tried').value,regret:$('#ff_regret').value,next:$('#ff_next').value});St.save('works');toast('평가 저장')};
+  $('#iSave').onclick=()=>{w.insight=$('#iTxt').value.trim();St.save('works');toast('저장')};
+  $('#iGen').onclick=e=>withAI(e.target,async()=>{const avg=St.totals(S.works.filter(x=>x.id!==w.id&&latest(x).views)).views/Math.max(1,S.works.filter(x=>x.id!==w.id&&latest(x).views).length);
+    $('#iTxt').value=await St.ai(`포트폴리오용 콘텐츠 케이스 한 문단(2~3문장)을 써주세요. "어떤 형식/시도 → 어떤 결과(수치) → 배운 점" 순서. 과장 금지.\n제목: ${w.title}\n형식: ${(w.formats||[]).join(', ')}\n시도한 점: ${$('#ff_tried').value}\n성과: 조회 ${m.views||0}, 좋아요 ${m.likes||0}, 저장 ${m.saves||0}, 공유 ${m.shares||0}, 참여율 ${engagement(w).toFixed(1)}%\n내 다른 콘텐츠 평균 조회: ${Math.round(avg)||'자료 없음'}`)});
+  $('#wPub').onchange=e=>{w.public=e.target.checked;St.save('works')};
+  $('#wRv').onchange=e=>{w.showReview=e.target.checked;St.save('works')};$('#wPl').onchange=e=>{w.showPlans=e.target.checked;St.save('works')};
+  $('#wEdit').onclick=()=>edit(w);
+  $('#wDel').onclick=async()=>{if(await ask('이 제작물을 삭제할까요?','삭제',true)){S.works=S.works.filter(x=>x.id!==id);St.save('works');closeModal();if(location.hash==='#works')V.works.render()}};
+}
+/* 인사이트 캡처 읽기 */
+async function shot(btn,cb){
+  const fs=await pick('image/*',true);if(!fs.length)return;
+  if(!St.aiReady()&&!(await St.claudeSample())){toast('캡처 읽기는 AI 연결이 필요해요. 관리자 › AI 연결');return}
+  withAI(btn,async()=>{const r=await St.ai(`인스타그램/틱톡/유튜브 인사이트 화면 캡처입니다. 보이는 숫자를 읽어 JSON으로 주세요. 없는 값은 null. "1.2만"은 12000, "1.2K"는 1200으로 변환.\n{"views":조회수 또는 재생수,"impressions":노출,"reach":도달한 계정,"likes":좋아요,"comments":댓글,"saves":저장,"shares":공유,"follows":팔로우,"profile":프로필 방문,"watch":시청 시간(시간 단위),"avgView":평균 시청 시간(초 단위),"ctr":노출 클릭률(%),"subs":구독자 증가,"completion":끝까지 본 비율(%),"swipe":카드를 끝까지 넘긴 비율(%),"followers":총 팔로워(프로필 화면일 때)}`,{json:true,images:fs});cb(r)});
+}
+V.shot=shot;
+
+/* ================= 성과 ================= */
+const SF={chan:'',kind:'',gran:'month',range:12,a:'',b:''};
+V.stats={render(){
+  const W0=S.works.filter(w=>!SF.chan||w.channel===SF.chan);const W=W0.filter(w=>!SF.kind||w.kind===SF.kind);
+  const plats=St.PLATFORMS.filter(p=>W.some(w=>w.platform===p));
+  const tot=St.totals(W);
+  main().innerHTML=`<div class="ph"><div><h1>성과</h1><p>입력한 인사이트를 플랫폼별·기간별로 모아봐요</p></div>
+    <div class="row"><div class="chips" id="sKind">${['',...St.WORK_KINDS].map(k=>`<button class="chip ${SF.kind===k?'on':''}" data-v="${esc(k)}">${k||'모든 유형'}</button>`).join('')}</div><div class="chips" id="sChan">${[['','전체 계정'],['mine','내 계정'],['other','남의 계정']].map(([k,l])=>`<button class="chip ${SF.chan===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div></div>
+  <div class="kpis">
+    <div class="card kpi" style="border-color:var(--ac)"><div class="l">전체 합산 조회</div><div class="v">${fmtN(tot.views)}</div><div class="sm dim">좋아요 ${fmtN(tot.likes)} · 저장 ${fmtN(tot.saves)} · 공유 ${fmtN(tot.shares)}</div></div>
+    ${plats.map(p=>{const t=St.totals(W.filter(w=>w.platform===p));return `<div class="card kpi"><div class="l" style="color:${PLAT_C[p]}">${p}</div><div class="v">${fmtN(t.views)}</div><div class="sm dim">콘텐츠 ${t.count} · 좋아요 ${fmtN(t.likes)} · 댓글 ${fmtN(t.comments)}</div></div>`}).join('')}
+  </div>
+  ${byKind(W0)}
+  <div class="card sec"><div class="row between"><div><h3>기간별 조회수</h3><p class="sm mut">업로드 시점 기준, 각 콘텐츠의 최신 수치 합계</p></div>
+    <div class="row"><div class="chips" id="sGran">${[['week','주간'],['month','월별']].map(([k,l])=>`<button class="chip ${SF.gran===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div><select id="sRange" style="width:auto">${[[3,'최근 3개월'],[6,'최근 6개월'],[12,'최근 1년'],[0,'전체']].map(([k,l])=>`<option value="${k}" ${SF.range==k?'selected':''}>${l}</option>`).join('')}</select></div></div>
+    <div class="fig" style="margin-top:12px"><canvas id="chTime"></canvas></div></div>
+  <div class="grid g2 sec">
+    <div class="card"><h3>형식별 평균 조회수</h3><p class="sm mut">어떤 형식이 내 계정에서 잘 되는지</p><div class="fig" style="margin-top:10px;min-height:240px"><canvas id="chFmt"></canvas></div></div>
+    <div class="card"><div class="row between"><div><h3>계정 성장</h3><p class="sm mut">팔로워 추이와 마일스톤</p></div><div class="row"><button class="btn sm" id="fShot">캡처로 입력</button><button class="btn sm" id="fAdd">+ 팔로워 기록</button></div></div><div class="fig" style="margin-top:10px;min-height:240px"><canvas id="chFol"></canvas></div></div>
+  </div>
+  <div class="grid g2 sec">
+    <div class="card"><h3>해시태그 성과</h3><p class="sm mut">2번 이상 쓴 태그의 평균 조회수</p><div id="hTbl" style="margin-top:10px"></div></div>
+    <div class="card"><h3>형식 실험 비교</h3><p class="sm mut">두 콘텐츠를 나란히 놓고 비교해요</p><div class="row" style="margin-top:10px;flex-wrap:nowrap"><select id="cmpA">${opts(SF.a)}</select><select id="cmpB">${opts(SF.b)}</select></div><div id="cmpOut" style="margin-top:12px"></div></div>
+  </div>`;
+  $('#sChan').onclick=e=>{const b=e.target.closest('.chip');if(b){SF.chan=b.dataset.v;V.stats.render()}};
+  $('#sKind').onclick=e=>{const b=e.target.closest('.chip');if(b){SF.kind=b.dataset.v;V.stats.render()}};
+  $('#sGran').onclick=e=>{const b=e.target.closest('.chip');if(b){SF.gran=b.dataset.v;V.stats.render()}};
+  $('#sRange').onchange=e=>{SF.range=+e.target.value;V.stats.render()};
+  $('#fAdd').onclick=()=>folAdd();$('#fShot').onclick=e=>shot(e.target,r=>folAdd(r.followers));
+  $('#cmpA').onchange=e=>{SF.a=e.target.value;cmp()};$('#cmpB').onchange=e=>{SF.b=e.target.value;cmp()};
+  /* 기간 차트 */
+  const keyOf=d=>{if(SF.gran==='month')return d.slice(0,7);const x=St.parseD(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return St.ymd(x)};
+  const from=SF.range?addDays(today(),-SF.range*30.4|0):'0000';
+  const Wr=W.filter(w=>w.uploadDate&&w.uploadDate>=from);
+  const keys=[...new Set(Wr.map(w=>keyOf(w.uploadDate)))].sort();
+  if(keys.length){chart('chTime',{type:'bar',data:{labels:keys.map(k=>SF.gran==='month'?k.replace('-','.'):fmtD(k).slice(5)+' 주'),datasets:plats.map(p=>({label:p,data:keys.map(k=>Wr.filter(w=>w.platform===p&&keyOf(w.uploadDate)===k).reduce((s,w)=>s+(+latest(w).views||0),0)),backgroundColor:PLAT_C[p],borderRadius:4,stack:'v'}))},options:{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,ticks:{callback:v=>fmtN(v)}}}}})}else $('#chTime').parentElement.innerHTML='<div class="empty">제작물에 업로드 날짜와 조회수를 넣으면 그래프가 그려져요.</div>';
+  const fs=St.formatStats(W);
+  if(fs.length)chart('chFmt',{type:'bar',data:{labels:fs.map(f=>f.format+' ('+f.n+')'),datasets:[{label:'평균 조회',data:fs.map(f=>f.avg),backgroundColor:fs.map((_,i)=>i?'#bdb9b1':'#121212'),borderRadius:4}]},options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{callback:v=>fmtN(v)}},y:{grid:{display:false}}}}});else $('#chFmt').parentElement.innerHTML='<div class="empty">제작물에 형식 태그를 달면 비교돼요.</div>';
+  const F=S.followers.slice().sort((a,b)=>a.date<b.date?-1:1);
+  if(F.length){const fp=[...new Set(F.map(f=>f.platform))];const dates=[...new Set(F.map(f=>f.date))];
+    chart('chFol',{type:'line',data:{labels:dates.map(d=>fmtD(d).slice(2)),datasets:fp.map(p=>({label:p,data:dates.map(d=>{const x=F.find(f=>f.platform===p&&f.date===d);return x?+x.count:null}),borderColor:PLAT_C[p]||'#121212',backgroundColor:PLAT_C[p]||'#121212',spanGaps:true,tension:.3,pointRadius:3}))}});
+  }else $('#chFol').parentElement.innerHTML='<div class="empty">팔로워 수를 가끔 기록하면 성장 곡선이 그려져요.</div>';
+  /* 해시태그 */
+  const tg={};for(const w of W){const v=+latest(w).views;if(!v)continue;for(const t of (w.hashtags||'').match(/#[^\s#]+/g)||[]){(tg[t]=tg[t]||[]).push(v)}}
+  const tr=Object.entries(tg).filter(([,a])=>a.length>=2).map(([t,a])=>[t,a.length,Math.round(a.reduce((s,x)=>s+x,0)/a.length)]).sort((a,b)=>b[2]-a[2]).slice(0,12);
+  $('#hTbl').innerHTML=tr.length?`<table><thead><tr><th>태그</th><th class="r">사용</th><th class="r">평균 조회</th></tr></thead><tbody>${tr.map(r=>`<tr><td>${esc(r[0])}</td><td class="r">${r[1]}</td><td class="r">${fmtN(r[2])}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">해시태그를 기록한 제작물이 2개 이상 쌓이면 보여요.</div>';
+  cmp();
+}};
+/* 유형별 성과 비교: 카드뉴스 · 릴스 · 롱폼 등 */
+function byKind(W){const kinds=St.WORK_KINDS.filter(k=>W.some(w=>w.kind===k&&(w.metrics||[]).length));if(!kinds.length)return '';
+  const sum=(ws,k)=>ws.reduce((s,w)=>s+(+latest(w)[k]||0),0);
+  return `<div class="card sec"><h3>유형별 성과</h3><p class="sm mut">카드뉴스는 노출·도달, 영상은 조회를 주요 지표로 써요</p><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>유형</th><th class="r">개수</th><th class="r">주요 지표 합계</th><th class="r">평균</th><th class="r">평균 저장</th><th class="r">평균 참여율</th><th>추가 지표</th></tr></thead><tbody>${kinds.map(k=>{const ws=W.filter(w=>w.kind===k&&(w.metrics||[]).length);const tv=sum(ws,'views');const ex=St.metricsFor(k).filter(m=>['watch','subs','profile','follows','swipe','completion','ctr','avgView'].includes(m)).map(m=>{const v=sum(ws,m);if(!v)return '';const avgOnly=['swipe','completion','ctr','avgView'].includes(m);return `${St.METRICS[m]} ${avgOnly?(v/ws.length).toFixed(1):fmtN(v)}`}).filter(Boolean).join(' · ');
+    return `<tr><td><b>${esc(k)}</b> <span class="sm dim">${esc(St.mainLabel(k))} 기준</span></td><td class="r">${ws.length}</td><td class="r">${fmtN(tv)}</td><td class="r">${fmtN(Math.round(tv/ws.length))}</td><td class="r">${fmtN(Math.round(sum(ws,'saves')/ws.length))}</td><td class="r">${(ws.reduce((s,w)=>s+engagement(w),0)/ws.length).toFixed(1)}%</td><td class="sm mut">${ex||'-'}</td></tr>`}).join('')}</tbody></table></div></div>`}
+function opts(sel){return `<option value="">선택</option>`+S.works.map(w=>`<option value="${w.id}" ${sel===w.id?'selected':''}>${esc(w.title.slice(0,30))}</option>`).join('')}
+function cmp(){const a=S.works.find(w=>w.id===SF.a),b=S.works.find(w=>w.id===SF.b);const el=$('#cmpOut');if(!el)return;if(!a||!b){el.innerHTML='<p class="sm dim">두 콘텐츠를 고르세요.</p>';return}
+  const rows=[['형식',w=>(w.formats||[]).join(', ')||'-'],['시도한 점',w=>w.tried||'-'],['조회',w=>fmtN(latest(w).views||0)],['좋아요',w=>fmtN(latest(w).likes||0)],['저장',w=>fmtN(latest(w).saves||0)],['공유',w=>fmtN(latest(w).shares||0)],['참여율',w=>engagement(w).toFixed(1)+'%']];
+  el.innerHTML=`<table><thead><tr><th></th><th>${esc(a.title.slice(0,20))}</th><th>${esc(b.title.slice(0,20))}</th></tr></thead><tbody>${rows.map(([l,f])=>`<tr><td class="mut">${l}</td><td>${esc(f(a))}</td><td>${esc(f(b))}</td></tr>`).join('')}</tbody></table>`}
+function folAdd(n){
+  const F=[{k:'date',label:'날짜',t:'date',def:today()},{k:'platform',label:'플랫폼',t:'select',opts:St.PLATFORMS},{k:'count',label:'팔로워 수',t:'number'},{k:'note',label:'메모 (예: 10만뷰 릴스 직후)',full:true}];
+  openModal(head('팔로워 기록')+form(F,{count:n||''})+`<div class="mfoot"><span></span><button class="btn pri" id="fSave">저장</button></div>`);
+  $('#fSave').onclick=()=>{const d=collect(F);if(!d.count){toast('팔로워 수를 넣어주세요');return}S.followers.push(Object.assign({id:St.uid()},d));St.save('followers');closeModal();V.stats.render()};
+}
+
+/* ================= 명예의 전당 ================= */
+let FM='views';
+V.fame={render(){
+  const W=S.works.filter(w=>(w.metrics||[]).length);
+  const key={views:w=>+latest(w).views||0,likes:w=>+latest(w).likes||0,saves:w=>+latest(w).saves||0,er:engagement}[FM];
+  const top=W.slice().sort((a,b)=>key(b)-key(a)).slice(0,5);
+  const bd=St.badges();
+  const months={};for(const w of W){if(!w.uploadDate)continue;const k=w.uploadDate.slice(0,7);if(!months[k]||+latest(w).views>+latest(months[k]).views)months[k]=w}
+  const fs=St.formatStats(W);
+  const tro=[];for(const c of S.careers)for(const h of c.honors||[])if(h.kind===St.L('수상')||h.kind===St.L('우수활동자'))tro.push({c,h});
+  tro.sort((a,b)=>(b.c.start||'')<(a.c.start||'')?-1:1);
+  main().innerHTML=`<div class="ph"><div><h1>명예의 전당</h1><p>최고 기록과 달성한 순간들</p></div></div>
+  ${bd.length?`<div class="grid g4">${bd.map(b=>`<div class="trophy"><div class="k">${b.date?fmtD(b.date):'누적'}</div><div class="g">${esc(b.label)}</div><div class="sm mut">${esc(b.sub||'')}</div></div>`).join('')}</div>`:''}
+  <div class="card sec"><div class="row between"><h3>TOP 5</h3><div class="chips" id="fmK">${[['views','조회수'],['likes','좋아요'],['saves','저장'],['er','참여율']].map(([k,l])=>`<button class="chip ${FM===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div>
+    <div style="margin-top:14px">${top.length?top.map((w,i)=>`<div class="row" data-w="${w.id}" style="padding:12px 4px;border-top:1px solid var(--line);cursor:pointer;flex-wrap:nowrap"><span style="font-family:var(--serif);font-size:28px;width:40px;color:${i?'var(--dim)':'var(--ac)'}">${i+1}</span><div style="flex:1"><b>${esc(w.title)}</b><div class="sm mut">${esc(w.platform||'')} · ${chanL(w.channel)} · ${(w.formats||[]).join(', ')}</div></div><span class="num" style="font-size:20px">${FM==='er'?engagement(w).toFixed(1)+'%':fmtN(key(w))}</span></div>`).join(''):'<div class="empty">성과를 입력한 제작물이 생기면 순위가 매겨져요.</div>'}</div></div>
+  <div class="grid g2 sec">
+    <div class="card"><h3>월간 베스트</h3><div style="margin-top:10px">${Object.keys(months).sort().reverse().slice(0,12).map(k=>`<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)" data-w="${months[k].id}"><span class="mut nowrap">${k.replace('-','.')}</span><span style="flex:1;margin:0 10px">${esc(months[k].title)}</span><span class="num">${fmtN(latest(months[k]).views||0)}</span></div>`).join('')||'<p class="mut sm">기록 없음</p>'}</div></div>
+    <div class="card"><h3>형식별 챔피언</h3><div style="margin-top:10px">${fs.map(f=>`<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><span class="tag ac">${esc(f.format)}</span><span style="flex:1;margin:0 10px">${esc(f.best.title)}</span><span class="num">${fmtN(latest(f.best).views)}</span></div>`).join('')||'<p class="mut sm">기록 없음</p>'}</div></div>
+  </div>
+  <div class="sec"><h2>트로피 진열장</h2><div class="grid g3" style="margin-top:14px">${tro.map(({c,h})=>`<div class="trophy"><div class="k">${esc(h.kind)} · ${St.yearOf(c)}</div><div class="g">${esc(h.label)}</div><div class="sm mut">${esc(c.title)}</div></div>`).join('')}</div></div>`;
+  $('#fmK').onclick=e=>{const b=e.target.closest('.chip');if(b){FM=b.dataset.v;V.fame.render()}};
+  $$('[data-w]').forEach(x=>x.onclick=()=>V.works.detail(x.dataset.w));
+}};
+
+/* ================= 캘린더 ================= */
+const CL={m:today().slice(0,7),view:'month',tags:[]};
+V.calendar={render(){
+  const [y,mo]=CL.m.split('-').map(Number);const first=new Date(y,mo-1,1);const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
+  const days=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(St.ymd(d))}
+  const E=S.events.filter(e=>!CL.tags.length||CL.tags.includes(e.tag));const t=today();
+  main().innerHTML=`<div class="ph"><div><h1>캘린더</h1><p>마감일만 넣으면 단계별 일정을 거꾸로 짜줘요</p></div><div class="row"><button class="btn" id="eAdd">+ 일정</button><button class="btn pri" id="pAdd">+ 마감 역산 일정</button></div></div>
+  <div class="row between" style="margin-bottom:14px"><div class="row"><button class="btn sm" id="mPrev" aria-label="이전 달">‹</button><h2 style="min-width:140px;text-align:center">${y}. ${mo}</h2><button class="btn sm" id="mNext" aria-label="다음 달">›</button><button class="btn ghost sm" id="mToday">오늘</button></div>
+    <div class="row"><div class="chips" id="tagF">${St.EVENT_TAGS.map(g=>`<button class="chip ${CL.tags.includes(g)?'on':''}" data-v="${g}" style="${CL.tags.includes(g)?`border-color:${UI.tagC(g)};color:${UI.tagC(g)}`:''}">${g}</button>`).join('')}</div><div class="chips" id="vF">${[['month','월'],['list','목록']].map(([k,l])=>`<button class="chip ${CL.view===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div></div>
+  ${CL.view==='month'?`<div class="cal">${['월','화','수','목','금','토','일'].map(d=>`<div class="dh">${d}</div>`).join('')}${days.map(d=>`<div class="d ${d.slice(0,7)!==CL.m?'out':''} ${d===t?'td':''}" data-d="${d}"><span class="dn">${+d.slice(8)}</span>${E.filter(e=>e.date===d).map(e=>`<div class="ev ${e.done?'done':''}" data-e="${e.id}" style="--c:${UI.tagC(e.tag)||'var(--ac)'}" title="${esc(e.title)}">${esc(e.group?e.title.replace(e.group+' · ','')+' · '+e.group:e.title)}</div>`).join('')}</div>`).join('')}</div>`
+  :`<div class="agenda">${agenda(E)}</div>`}`;
+  $('#mPrev').onclick=()=>{const d=new Date(y,mo-2,1);CL.m=St.ymd(d).slice(0,7);V.calendar.render()};
+  $('#mNext').onclick=()=>{const d=new Date(y,mo,1);CL.m=St.ymd(d).slice(0,7);V.calendar.render()};
+  $('#mToday').onclick=()=>{CL.m=t.slice(0,7);V.calendar.render()};
+  $('#tagF').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const i=CL.tags.indexOf(b.dataset.v);i<0?CL.tags.push(b.dataset.v):CL.tags.splice(i,1);V.calendar.render()};
+  $('#vF').onclick=e=>{const b=e.target.closest('.chip');if(b){CL.view=b.dataset.v;V.calendar.render()}};
+  $('#eAdd').onclick=()=>evEdit({date:t});$('#pAdd').onclick=()=>project({});
+  $$('[data-e]').forEach(x=>x.onclick=e=>{e.stopPropagation();evDetail(x.dataset.e)});
+  $$('[data-d]').forEach(x=>x.onclick=()=>evEdit({date:x.dataset.d}));
+},project,evEdit};
+function agenda(E){const t=today();const L=E.filter(e=>(!e.done&&e.date<t)||(e.date>=t&&e.date<=addDays(t,45))).sort((a,b)=>a.date<b.date?-1:1);if(!L.length)return '<div class="empty">앞으로 45일 일정이 없어요.</div>';const by={};L.forEach(e=>(by[e.date]=by[e.date]||[]).push(e));const W='일월화수목금토';
+  return Object.keys(by).map(d=>`<div class="day"><div class="ds"><b>${+d.slice(5,7)}.${+d.slice(8)}</b>${W[St.parseD(d).getDay()]}요일${d<t?' · <span style="color:var(--bad)">지남</span>':d===t?' · 오늘':''}</div><div>${by[d].map(e=>`<div class="erow" data-e="${e.id}" style="--c:${UI.tagC(e.tag)||'var(--ac)'}"><span class="tag">${esc(e.tag)}</span><span style="flex:1;${e.done?'text-decoration:line-through;opacity:.5':''}">${esc(e.title)}</span>${e.group?`<span class="sm dim">${esc(e.group)}</span>`:''}</div>`).join('')}</div></div>`).join('')}
+const EFIELDS=()=>[{k:'title',label:'일정',full:true,ph:'예: 넘버즈인 릴스 촬영'},{k:'date',label:'날짜',t:'date'},{k:'tag',label:'태그 (자동 분류)',t:'select',opts:St.EVENT_TAGS},{k:'note',label:'메모',t:'textarea',full:true},{k:'files',label:'필요한 자료 (콘티, 기획안, 가이드)',t:'files',full:true},{k:'done',label:'완료',t:'toggle'},{k:'public',label:'포트폴리오 진행 중 목록에 공개',t:'toggle'}];
+function evEdit(e){
+  const ex=e.id?S.events.find(x=>x.id===e.id):null;
+  openModal(head(ex?'일정 수정':'일정 추가')+form(EFIELDS(),Object.assign({tag:'개인'},e))+`<div class="mfoot">${ex?'<button class="btn ghost danger" id="eDel">삭제</button>':'<button class="btn ghost sm" id="toProj">마감 역산으로 바꾸기</button>'}<div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="eSave">저장</button></div></div>`);
+  wireForm();
+  $('#ff_title').addEventListener('input',x=>{if(!ex)$('#ff_tag').value=St.tagEvent(x.target.value)});
+  $('#eSave').onclick=()=>{const d=collect(EFIELDS());if(!d.title){toast('일정을 적어주세요');return}if(ex)Object.assign(ex,d);else S.events.push(Object.assign({id:St.uid()},d));St.save('events');closeModal();rerender()};
+  const tp=$('#toProj');if(tp)tp.onclick=()=>project({title:$('#ff_title').value,deadline:$('#ff_date').value});
+  const dl=$('#eDel');if(dl)dl.onclick=async()=>{if(await ask('이 일정을 삭제할까요?','삭제',true)){S.events=S.events.filter(x=>x.id!==ex.id);St.save('events');closeModal();rerender()}};
+}
+function rerender(){const h=location.hash.slice(1)||'today';if(V[h])V[h].render()}
+async function evDetail(id){
+  const e=S.events.find(x=>x.id===id);if(!e)return;
+  const grp=e.gid?S.events.filter(x=>x.gid===e.gid).sort((a,b)=>a.date<b.date?-1:1):[];
+  const files=[];for(const f of [...(e.files||[]),...(e.gid?(grp.find(x=>x.final)||{}).pfiles||[]:[])]){const fi=await St.getFile(f);if(fi)files.push({n:fi.name,u:await St.fileURL(f)})}
+  const isUp=/업로드|게시/.test(e.title);
+  openModal(head(e.title,`${fmtD(e.date)} · ${esc(e.tag)}${e.group?' · '+esc(e.group):''}`)+`
+   ${e.note?`<p style="white-space:pre-wrap">${esc(e.note)}</p>`:''}
+   ${grp.length?`<div class="card" style="background:var(--s2)"><h4>${esc(e.group)} 진행 단계</h4><div class="stack" style="gap:6px;margin-top:10px">${grp.map(g=>`<label class="row" style="flex-wrap:nowrap"><input type="checkbox" data-gd="${g.id}" ${g.done?'checked':''}><span style="flex:1;${g.id===e.id?'color:var(--ac2);font-weight:600':''}">${esc(g.title.replace(e.group+' · ',''))}</span><input type="date" data-gdt="${g.id}" value="${g.date}" style="width:160px;padding:4px 8px"></label>`).join('')}</div></div>`:''}
+   ${files.length?`<div class="sec"><h4>자료</h4><div class="stack" style="gap:4px;margin-top:6px">${files.map(f=>`<a class="sm" href="${f.u}" target="_blank" rel="noopener">${esc(f.n)}</a>`).join('')}</div></div>`:''}
+   <div class="mfoot"><div class="row">${isUp?'<button class="btn pri" id="toWork">업로드 완료 · 제작물로 등록</button>':''}</div><div class="row"><label class="switch"><input type="checkbox" id="eDone" ${e.done?'checked':''}> 완료</label><button class="btn" id="eEd">수정</button></div></div>`);
+  $$('[data-gd]').forEach(c=>c.onchange=()=>{S.events.find(x=>x.id===c.dataset.gd).done=c.checked;St.save('events');rerender()});
+  $$('[data-gdt]').forEach(c=>c.onchange=()=>{S.events.find(x=>x.id===c.dataset.gdt).date=c.value;St.save('events');rerender()});
+  $('#eDone').onchange=x=>{e.done=x.target.checked;St.save('events');rerender()};
+  $('#eEd').onclick=()=>evEdit(e);
+  const tw=$('#toWork');if(tw)tw.onclick=()=>{e.done=true;St.save('events');const fin=grp.find(x=>x.final)||e;V.works.edit({title:e.group||e.title.replace(/업로드/,'').trim(),uploadDate:e.date,plans:[...(fin.pfiles||[]),...(e.files||[])],collabId:fin.collabId||'',_after:wid=>{fin.workId=wid;St.save('events')}})};
+}
+function project(p){
+  const tpl=S.settings.templates;
+  const F=[{k:'title',label:'무엇을 마감하나요',full:true,ph:'예: 넘버즈인 3번 세럼 릴스'},{k:'deadline',label:'마감 · 업로드 날짜',t:'date'},{k:'tpl',label:'단계 템플릿',t:'select',opts:Object.keys(tpl)},{k:'tag',label:'태그 (자동 분류)',t:'select',opts:St.EVENT_TAGS},{k:'pfiles',label:'기획안 · 콘티 · 가이드',t:'files',full:true},{k:'note',label:'메모',t:'textarea',full:true}];
+  const guess=x=>/카드뉴스/.test(x)?'카드뉴스':/과제|레포트|보고서|발표/.test(x)?'과제':/지원|서류/.test(x)?'지원서':'영상 업로드';
+  openModal(head('마감 역산 일정','마감일만 넣으면 단계별 날짜를 자동으로 나눠요. 날짜는 아래에서 고칠 수 있어요.')+form(F,Object.assign({deadline:addDays(today(),7),tpl:guess(p.title||''),tag:St.tagEvent(p.title||'')},p))+`<div id="pv" class="sec"></div><div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="pSave">캘린더에 넣기</button></div></div>`);
+  wireForm();
+  let plan=[];
+  const draw=()=>{const dl=$('#ff_deadline').value;if(!dl){$('#pv').innerHTML='';return}plan=St.planStages(dl,tpl[$('#ff_tpl').value]||[]);$('#pv').innerHTML=`<h4>단계</h4><div class="stack" style="gap:6px;margin-top:8px">${plan.map((s,i)=>`<div class="row" style="flex-wrap:nowrap"><input data-pn="${i}" value="${esc(s.name)}"><input type="date" data-pd="${i}" value="${s.date}" style="width:170px"></div>`).join('')}</div>${plan[0]&&plan[0].date<today()?'<p class="sm" style="color:var(--warn);margin-top:6px">시작일이 이미 지났어요. 날짜를 조정해 주세요.</p>':''}`;$$('[data-pn]').forEach(x=>x.oninput=()=>plan[+x.dataset.pn].name=x.value);$$('[data-pd]').forEach(x=>x.onchange=()=>plan[+x.dataset.pd].date=x.value)};
+  draw();$('#ff_deadline').onchange=draw;$('#ff_tpl').onchange=draw;
+  $('#ff_title').addEventListener('input',e=>{$('#ff_tag').value=St.tagEvent(e.target.value);const g=guess(e.target.value);if(tpl[g]){$('#ff_tpl').value=g;draw()}});
+  $('#pSave').onclick=()=>{const d=collect(F);if(!d.title||!plan.length){toast('제목과 마감일을 넣어주세요');return}const gid=St.uid();
+    plan.forEach((s,i)=>S.events.push({id:St.uid(),gid,group:d.title,title:d.title+' · '+s.name,date:s.date,tag:d.tag,done:false,final:i===plan.length-1,note:i===plan.length-1?d.note:'',pfiles:i===plan.length-1?d.pfiles:[],collabId:p.collabId||'',appId:p.appId||''}));
+    St.save('events');closeModal();toast(plan.length+'개 단계를 캘린더에 넣었어요');if(p._after)p._after();else{CL.m=plan[0].date.slice(0,7);location.hash='#calendar';V.calendar.render()}};
+}
+})();

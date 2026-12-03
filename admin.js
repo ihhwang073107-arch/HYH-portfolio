@@ -1,0 +1,304 @@
+/* 시작 · 라우터 · 첫 화면 설정 · 관리자(설정/발행/백업) */
+(function(){
+const St=Store,{S,esc,today,fmtD,diffDays}=St;
+const {$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,FS,pick,withAI,download,accentFrom,applyAccent}=UI;
+const main=()=>document.getElementById('main');
+
+const PF_URL='index.html';
+let NAVDEF=null;
+function navItems(){NAVDEF=NAVDEF||[...document.querySelectorAll('#nav a')].map(a=>({k:a.dataset.v,label:a.textContent}));const saved=S.settings.nav||[];const out=saved.filter(x=>NAVDEF.some(n=>n.k===x.k)).map(x=>({...NAVDEF.find(n=>n.k===x.k),label:x.label||NAVDEF.find(n=>n.k===x.k).label,show:x.show!==false}));NAVDEF.forEach(n=>{if(!out.some(o=>o.k===n.k))out.push({...n,show:true})});return out}
+function drawNav(){const it=navItems();$('#nav').innerHTML=it.filter(n=>n.show||n.k==='settings').map(n=>`<a href="#${n.k}" data-v="${n.k}">${esc(n.label)}</a>`).join('');const v=location.hash.slice(1)||'today';$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+async function side(){
+  const p=S.profile;drawNav();$('#sideName').textContent=p.name||'내 아카이브';
+  const m=$('#sideMono');m.style.backgroundImage=`url('${await St.photoURL()}')`;m.textContent=''
+  const lb=S.settings.lastBackup;const st=$('#saveState');
+  if(!St.persistent){st.textContent='이 화면에서는 저장이 유지되지 않아요';st.style.color='var(--warn)'}
+  else if(!lb||diffDays(today(),lb)>14){st.innerHTML=`<a href="#settings" style="color:var(--warn)">백업한 지 ${lb?diffDays(today(),lb)+'일':'오래'} 됐어요</a>`}
+  else st.textContent='마지막 백업 '+fmtD(lb);
+  applyAccent(p.accent);
+}
+function route(){
+  const v=(location.hash.slice(1)||'today');const name=V[v]&&typeof V[v].render==='function'?v:'today';
+  $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===name));
+  Object.values(UI.charts).forEach(c=>{try{c.destroy()}catch(e){}});for(const k in UI.charts)delete UI.charts[k];
+  const mn=main();mn.classList.remove('enter');void mn.offsetWidth;mn.classList.add('enter');clearTimeout(route.t);route.t=setTimeout(()=>mn.classList.remove('enter'),1200);
+  Promise.resolve(V[name].render()).then(()=>{UI.countUp(main())}).catch(e=>{console.error(e);main().innerHTML=`<div class="empty">화면을 그리다 문제가 생겼어요: ${esc(e.message)}</div>`});
+  window.scrollTo(0,0);
+}
+
+
+/* ================= 화면 편집: 버튼 · 분류 항목 ================= */
+const PAGE_LISTS={certs:['CERT_KINDS'],careers:['TYPES','HONORS','FIELDS','SCOPES'],works:['WORK_KINDS','PLATFORMS','FORMATS'],stats:['PLATFORMS','WORK_KINDS'],fame:[],calendar:['EVENT_TAGS'],lab:['FORMATS','IDEA_ST','SCORES'],collab:['COLLAB_ST'],apply:['APP_CATS','APP_STAGES'],essay:[],docs:['DOC_KINDS']};
+const PAGE_NAME={certs:'자격증',careers:'경력',works:'제작물',stats:'성과',fame:'명예의 전당',calendar:'캘린더',lab:'뷰티 랩',collab:'협찬',apply:'지원 현황',essay:'자기소개서',docs:'문서함'};
+const PROTECT={HONORS:['수상','우수활동자','발탁·임명'],COLLAB_ST:['업로드','완료']};
+const keyOf=el=>el.id||('v:'+(el.dataset.v||'all'));
+const editable=root=>$$('.ph button[id]:not(#uiEdit), .ph a.btn[id], .ph .chips .chip, .subtabs button[data-v]',root);
+function firstText(el){for(const n of el.childNodes)if(n.nodeType===3&&n.nodeValue.trim())return n;return null}
+function getLabel(el){const t=firstText(el);return (t?t.nodeValue:el.textContent).trim()}
+function setLabel(el,v){const t=firstText(el);if(t)t.nodeValue=v+(el.children.length?' ':'');else el.textContent=v}
+function applyUI(name){
+  const nl=(S.settings.nav||[]).find(n=>n.k===name);const h1=$('.ph h1',main());if(nl&&nl.label&&h1&&NAVDEF&&nl.label!==(NAVDEF.find(d=>d.k===name)||{}).label)h1.textContent=nl.label;
+  if(!PAGE_LISTS[name])return;const m=main();const cfg=(S.settings.ui||{})[name]||{};
+  const els=editable(m);els.forEach(el=>{if(!el.dataset.def)el.dataset.def=getLabel(el);const k=keyOf(el);
+    if((cfg.label||{})[k])setLabel(el,cfg.label[k]);el.hidden=(cfg.hide||[]).includes(k)});
+  if(cfg.order){const groups=new Set(els.map(e=>e.parentElement));groups.forEach(g=>{const kids=[...g.children].filter(c=>els.includes(c));kids.sort((a,b)=>{const ia=cfg.order.indexOf(keyOf(a)),ib=cfg.order.indexOf(keyOf(b));return (ia<0?999:ia)-(ib<0?999:ib)});kids.forEach(c=>g.appendChild(c))})}
+  const ph=$('.ph',m);if(ph&&!$('#uiEdit',m)){const b=document.createElement('button');b.className='btn ghost sm';b.id='uiEdit';b.type='button';b.textContent='✎ 화면 편집';b.title='이 화면의 버튼과 분류 항목 고치기';b.onclick=()=>pageEdit(name);const tgt=ph.querySelector('.row')||ph;tgt.appendChild(b)}
+}
+function pageEdit(name){
+  const m=main();const els=editable(m);const cfg=JSON.parse(JSON.stringify((S.settings.ui||{})[name]||{}));cfg.label=cfg.label||{};cfg.hide=cfg.hide||[];
+  const groups=[...new Set(els.map(e=>e.parentElement))].map(g=>els.filter(e=>e.parentElement===g).map(e=>({k:keyOf(e),def:e.dataset.def||getLabel(e)})));
+  const nl=(S.settings.nav||[]).find(n=>n.k===name);openModal(head(((nl&&nl.label)||PAGE_NAME[name])+' 화면 편집','버튼 이름 · 순서 · 보이기와 이 화면에서 쓰는 분류 항목을 고칠 수 있어요.')+
+   (groups.length?`<h3>버튼</h3><div id="peBtns" class="stack" style="gap:14px;margin:10px 0 22px"></div>`:'')+
+   (PAGE_LISTS[name].length?`<h3>분류 항목</h3><p class="sm mut" style="margin:4px 0 10px">이름을 바꾸면 이미 저장된 항목도 같이 바뀌어요.</p><div id="peLists" class="stack" style="gap:18px"></div>`:'')+
+   `<div class="mfoot"><button class="btn ghost" id="peReset">버튼 처음대로</button><button class="btn pri" id="peDone">완료</button></div>`,{wide:true});
+  const drawB=()=>{const el=$('#peBtns');if(!el)return;el.innerHTML=groups.map((g,gi)=>`<div class="stack" style="gap:6px">${g.map((it,i)=>`<div class="row" style="flex-wrap:nowrap;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:6px 8px"><input type="checkbox" data-bs="${gi}:${i}" ${cfg.hide.includes(it.k)?'':'checked'} aria-label="보이기"><input data-bl="${gi}:${i}" value="${esc(cfg.label[it.k]||it.def)}" placeholder="${esc(it.def)}" style="padding:6px 10px"><button class="btn ghost sm" data-bu="${gi}:${i}" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn ghost sm" data-bd="${gi}:${i}" ${i<g.length-1?'':'disabled'} aria-label="아래로">↓</button></div>`).join('')}</div>`).join('');
+    const at=s=>s.split(':').map(Number);
+    $$('[data-bs]',el).forEach(x=>x.onchange=()=>{const[g,i]=at(x.dataset.bs);const k=groups[g][i].k;cfg.hide=cfg.hide.filter(h=>h!==k);if(!x.checked)cfg.hide.push(k)});
+    $$('[data-bl]',el).forEach(x=>x.oninput=()=>{const[g,i]=at(x.dataset.bl);const it=groups[g][i];const v=x.value.trim();if(!v||v===it.def)delete cfg.label[it.k];else cfg.label[it.k]=v});
+    const mv=(s,d)=>{const[g,i]=at(s);const a=groups[g];[a[i],a[i+d]]=[a[i+d],a[i]];drawB()};
+    $$('[data-bu]',el).forEach(x=>x.onclick=()=>mv(x.dataset.bu,-1));$$('[data-bd]',el).forEach(x=>x.onclick=()=>mv(x.dataset.bd,1))};
+  drawB();
+  const drawL=()=>{const el=$('#peLists');if(!el)return;el.innerHTML=PAGE_LISTS[name].map(k=>listBox(k)).join('');wireLists(el,drawL)};drawL();
+  const save=()=>{cfg.order=groups.flat().map(x=>x.k);S.settings.ui=S.settings.ui||{};S.settings.ui[name]=cfg;St.save('settings')};
+  $('#peDone').onclick=()=>{save();closeModal();route()};
+  $('#peReset').onclick=()=>{if(S.settings.ui)delete S.settings.ui[name];St.save('settings');closeModal();route()};
+}
+function listBox(k){const L=St.LISTS[k];const prot=(PROTECT[k]||[]).map(St.L);
+  return `<div class="card" style="background:var(--s2);padding:14px" data-list="${k}"><h4 style="color:var(--ink);font-weight:800">${esc(L.label)}</h4><div class="stack" style="gap:6px;margin-top:8px">${L.arr.map((v,i)=>{const n=St.countUse(k,v);return `<div class="row" style="flex-wrap:nowrap" data-row="${i}"><input data-ln="${i}" value="${esc(v)}" style="padding:6px 10px"><span class="sm dim nowrap" style="min-width:52px">${n?n+'개 사용':''}</span><button class="btn ghost sm" data-lu="${i}" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn ghost sm" data-ld="${i}" ${i<L.arr.length-1?'':'disabled'} aria-label="아래로">↓</button>${prot.includes(v)?'<span class="sm dim" title="기능에 쓰이는 항목이라 지울 수 없어요" style="width:44px;text-align:center">고정</span>':`<button class="btn ghost sm danger" data-lx="${i}">삭제</button>`}</div>`}).join('')}</div>
+  <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input data-la placeholder="새 항목 이름" style="padding:6px 10px"><button class="btn sm" data-ladd>추가</button></div></div>`}
+function wireLists(root,redraw){
+  $$('[data-list]',root).forEach(box=>{const k=box.dataset.list;const A=St.LISTS[k].arr;
+    $$('[data-ln]',box).forEach(x=>x.onchange=()=>{const old=A[+x.dataset.ln];if(x.value.trim()===old)return;if(St.renameItem(k,old,x.value))toast(`'${old}' → '${x.value.trim()}' 로 바꿨어요`);else{x.value=old;toast('같은 이름이 이미 있거나 비어 있어요')}redraw()});
+    $$('[data-lu]',box).forEach(x=>x.onclick=()=>{St.moveItem(k,+x.dataset.lu,-1);redraw()});$$('[data-ld]',box).forEach(x=>x.onclick=()=>{St.moveItem(k,+x.dataset.ld,1);redraw()});
+    $$('[data-lx]',box).forEach(x=>x.onclick=()=>{const i=+x.dataset.lx,v=A[i],n=St.countUse(k,v);if(!n){St.removeItem(k,v);redraw();return}
+      const row=box.querySelector(`[data-row="${i}"]`);row.innerHTML=`<span class="sm" style="flex:1">'${esc(v)}' 항목 ${n}개를</span><select data-rp style="width:auto">${['',...A.filter(a=>a!==v)].map(o=>`<option value="${esc(o)}">${o?esc(o)+'(으)로 옮기기':'분류 없이 두기'}</option>`).join('')}</select><button class="btn sm danger" data-rok>삭제</button><button class="btn ghost sm" data-rno>취소</button>`;
+      row.querySelector('[data-rno]').onclick=redraw;row.querySelector('[data-rok]').onclick=()=>{St.removeItem(k,v,row.querySelector('[data-rp]').value);toast('삭제했어요');redraw()}});
+    const add=()=>{const inp=box.querySelector('[data-la]');if(St.addItem(k,inp.value)){toast('추가했어요');redraw()}else toast('비어 있거나 이미 있는 이름이에요')};
+    box.querySelector('[data-ladd]').onclick=add;box.querySelector('[data-la]').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+  })
+}
+let pendingEdit=null;
+
+/* ================= 첫 화면 설정 ================= */
+const TAGS=['숫자로 증명하는 뷰티 콘텐츠 크리에이터','기획하고, 찍고, 편집하는 사람','브랜드의 이야기를 숏폼으로 번역합니다','작은 화면 안에서 브랜드를 키웁니다'];
+function onboarding(){
+  const p=S.profile;document.querySelector('.app').style.display='none';
+  const wrap=document.createElement('div');wrap.className='onb';wrap.id='onb';
+  wrap.innerHTML=`<div class="box">
+    <div class="hero" id="obHero" style="min-height:300px"><div class="ph-img" id="obImg"></div><div class="in"><p class="mut">Portfolio</p><h1 id="obName">${esc(p.name)}</h1><p class="tl" id="obTl">${esc(p.tagline||TAGS[0])}</p></div></div>
+    <p class="mut">처음 한 번만 입력하면 돼요. 나중에 관리자 페이지에서 언제든 바꿀 수 있어요.<br><span class="sm">사진은 배경을 지운 누끼 PNG면 포트폴리오 표지에서 글자 앞에 서 있는 모습이 돼요.</span></p>
+    <div class="row" style="flex-wrap:nowrap;gap:16px"><button class="ph-pick" id="obPick" type="button" aria-label="사진 올리기">사진 올리기</button><div class="stack" style="flex:1"><label class="f">이름<input id="obN" value="${esc(p.name)}"></label><label class="f">영문 이름 (선택)<input id="obE" value="${esc(p.nameEn||'')}" placeholder="Hwang Yihyun"></label></div></div>
+    <label class="f">카피 한 줄<input id="obT" value="${esc(p.tagline||'')}" placeholder="${esc(TAGS[0])}"></label>
+    <div class="chips">${TAGS.map(t=>`<button type="button" class="chip" data-tl="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="form"><label class="f">학교<input id="obS" placeholder="건국대학교 글로컬캠퍼스"></label><label class="f">전공 · 재학 기간<input id="obM" placeholder="신문방송학과 · 2025 ~"></label></div>
+    <label class="f">약력 한 줄<input id="obB" value="${esc(p.bio||'')}" placeholder="학생홍보대사 콘텐츠 팀장 · 뷰티 크리에이터 · 서포터즈 우수활동자 3회"></label>
+    <label class="f">자기소개 (선택)<textarea id="obI" placeholder="포트폴리오의 자기소개 칸에 들어가요">${esc(p.intro||'')}</textarea></label>
+    <div class="row between"><button class="btn ghost" id="obSkip">나중에 할게요</button><button class="btn pri" id="obGo">시작하기</button></div></div>`;
+  document.body.appendChild(wrap);
+  let photo=p.photo,accent=p.accent;
+  St.photoURL().then(u=>{$('#obImg').style.backgroundImage=`url('${u}')`;$('#obPick').style.backgroundImage=`url('${u}')`;$('#obPick').textContent=''});
+  const upd=()=>{$('#obName').textContent=$('#obN').value||'이름';$('#obTl').textContent=$('#obT').value||TAGS[0]};
+  ['obN','obT'].forEach(i=>$('#'+i).oninput=upd);
+  $$('[data-tl]').forEach(b=>b.onclick=()=>{$('#obT').value=b.dataset.tl;upd()});
+  $('#obPick').onclick=async()=>{const [f]=await pick('image/*');if(!f)return;photo=await St.putFile(f);const u=await St.fileURL(photo);$('#obImg').style.backgroundImage=`url('${u}')`;$('#obPick').style.backgroundImage=`url('${u}')`;$('#obPick').textContent='';accent=await accentFrom(f);applyAccent(accent)};
+  const fin=async(skip)=>{if(!skip){Object.assign(p,{name:$('#obN').value.trim()||p.name,nameEn:$('#obE').value.trim(),tagline:$('#obT').value.trim()||TAGS[0],bio:$('#obB').value.trim(),intro:$('#obI').value.trim(),photo,accent});const s=$('#obS').value.trim();if(s)p.education=[{school:s,major:$('#obM').value.trim(),period:''}]}
+    p.onboarded=true;await St.saveNow('profile');wrap.remove();document.querySelector('.app').style.display='';await side();route()};
+  $('#obGo').onclick=()=>fin(false);$('#obSkip').onclick=()=>fin(true);
+}
+
+/* ================= 관리자 ================= */
+let ED=[],SNS=[];
+V.settings={async render(){
+  const p=S.profile,se=S.settings,ai=se.ai,gh=se.gh;
+  ED=(p.education||[]).map(e=>({...e}));SNS=(p.sns||[]).map(e=>({...e}));
+  const photo=await St.photoURL();const cover=await St.coverURL();
+  main().innerHTML=`<div class="ph"><div><h1>관리자</h1><p>프로필, AI 연결, 포트폴리오 발행, 백업</p></div></div>
+  <div class="card"><h2>프로필</h2><p class="sm mut" style="margin:6px 0 16px">포트폴리오 첫 화면과 약력에 들어가요</p>
+    <div class="row" style="gap:18px;align-items:flex-start;flex-wrap:nowrap"><div class="stack" style="gap:8px;justify-items:center;flex:none"><button class="ph-pick" id="sPh" style="background-image:url('${photo}')" type="button" aria-label="프로필 사진 바꾸기"></button><span class="sm mut">프로필 사진</span><button class="ph-pick cov" id="sCv" style="background-image:url('${cover}')" type="button" aria-label="표지 사진 바꾸기"></button><span class="sm mut">표지 사진 (누끼)</span></div>
+    <div class="form" style="flex:1">
+      <label class="f">이름<input id="pName" value="${esc(p.name)}"></label><label class="f">영문 이름<input id="pEn" value="${esc(p.nameEn||'')}"></label>
+      <label class="f full">카피 한 줄<input id="pTl" value="${esc(p.tagline||'')}"></label>
+      <label class="f">표지 큰 글자<input id="pCw" value="${esc(p.coverWord||'')}" placeholder="Portfolio."></label>
+      <label class="f">표지 아래 세 단어<input id="pCws" value="${esc(p.coverWords||'')}" placeholder="Plan. Shoot. Prove."></label>
+      <p class="sm mut full" style="margin:0">배경을 지운 PNG(누끼) 사진을 올리면 표지에서 큰 글자 앞에 서 있는 모습이 돼요. 일반 사진은 아치 모양 액자에 담겨요. 아이폰은 사진 속 사람을 길게 눌러 "공유 → 이미지 저장"하면 누끼 PNG가 만들어져요.</p>
+      <label class="f full">약력 한 줄<input id="pBio" value="${esc(p.bio||'')}"></label>
+      <label class="f full">자기소개<textarea id="pIntro" rows="5">${esc(p.intro||'')}</textarea></label>
+      <label class="f full">연락처 이메일 (포폴·미디어킷에 표시)<input id="pMail" type="email" value="${esc(p.email||'')}"></label>
+    </div></div>
+    <div class="stack sec" style="gap:20px"><div><h4>학력</h4><div id="edEd" class="stack" style="gap:6px;margin-top:8px"></div><button class="btn sm" id="edAdd" style="margin-top:8px">+ 학력</button></div>
+      <div><h4>SNS 계정</h4><div id="snsEd" class="stack" style="gap:6px;margin-top:8px"></div><button class="btn sm" id="snsAdd" style="margin-top:8px">+ 계정</button></div></div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn pri" id="pSave">프로필 저장</button></div></div>
+
+  <div class="card sec"><h2>표지 사진 · 버튼 배치</h2><p class="sm mut" style="margin:6px 0 14px">움직이면 오른쪽 미리보기에 바로 반영돼요.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start">
+      <div class="stack">
+        ${[['lx','좌우 위치',-30,30,1,se.layout.x],['ly','세로 위치',-20,30,1,se.layout.y],['ls','크기',60,150,1,Math.round((se.layout.scale||1)*100)],['lf','사진 초점 (위 ↔ 아래)',0,100,1,se.layout.focus??25],['lfd','아래쪽 흐림 정도',0,50,1,se.layout.fade??22]].map(([id,l,mn,mx,st,v])=>`<label class="f">${l} <span class="dim" id="${id}v">${v}</span><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${v}" style="padding:0"></label>`).join('')}
+        <label class="switch"><input type="checkbox" id="lfront" ${se.layout.front!==false?'checked':''}> 사진을 글자 앞에 세우기</label>
+        <button class="btn sm" id="lreset" style="justify-self:start">위치 처음대로</button>
+        <h4 style="margin-top:8px">표지 버튼</h4><div id="btnOrd" class="stack" style="gap:6px"></div>
+        <label class="f">버튼 정렬<select id="lalign">${[['center','가운데'],['left','왼쪽'],['right','오른쪽']].map(([k,l])=>`<option value="${k}" ${se.layout.btnAlign===k?'selected':''}>${l}</option>`).join('')}</select></label>
+      </div>
+      <div><div style="border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);aspect-ratio:4/3.4"><iframe id="pfPrev" title="표지 미리보기" src="${PF_URL}#preview" style="width:100%;height:100%;border:0"></iframe></div><p class="sm dim" style="margin-top:6px">미리보기는 공개 항목만 보여요.</p></div>
+    </div></div>
+
+  <div class="card sec"><h2>배경음악</h2><p class="sm mut" style="margin:6px 0 14px">기본 곡은 바흐 평균율 1권 프렐류드 C장조(BWV 846)를 하프시코드와 현악 음색으로 연주한 버전이에요. 방문자가 음악 버튼을 눌러야 재생돼요.</p>
+    <div class="stack"><label class="switch"><input type="checkbox" id="muP" ${se.music.portfolio!==false?'checked':''}> 포트폴리오에 음악 버튼 보이기</label>
+    <label class="switch"><input type="checkbox" id="muA" ${se.music.admin?'checked':''}> 관리 사이트에도 음악 버튼 보이기</label>
+    <label class="f">볼륨 <span class="dim" id="muVv">${Math.round((se.music.vol??.6)*100)}</span><input type="range" id="muV" min="0" max="100" value="${Math.round((se.music.vol??.6)*100)}" style="padding:0"></label>
+    <div class="row"><span class="sm">곡: <b id="muName">${se.music.file?esc(se.music.title||'직접 올린 음악'):'바흐 · 프렐류드 C장조 (기본)'}</b></span><button class="btn sm" id="muUp">음악 파일 올리기</button>${se.music.file?'<button class="btn ghost sm" id="muDef">기본 곡으로</button>':''}<button class="btn sm" id="muTry">미리 듣기</button></div></div></div>
+
+  <div class="card sec"><h2>공개 범위</h2><p class="sm mut" style="margin:6px 0 12px">항목마다 "포트폴리오에 공개"를 켜고 끌 수 있고, 여기서 한 번에 바꿀 수도 있어요. 원고료는 항상 비공개예요.</p><div id="visTbl"></div></div>
+
+  <div class="card sec"><h2>경력 필터 설정</h2><p class="sm mut" style="margin:6px 0 12px">경력 화면 필터 줄의 이름·순서·보이기, 항목 추가·이름 바꾸기·삭제, 나만의 필터 줄 만들기. 활동 하나하나의 분류는 경력 화면에서 "✎ 분류"를 눌러 바꿔요.</p><div id="cfEd" class="stack" style="gap:10px"></div></div>
+
+  <div class="card sec"><h2>화면 · 분류 편집</h2><p class="sm mut" style="margin:6px 0 12px">각 화면의 버튼 이름·순서·보이기와 분류 항목(활동 유형, 형식, 태그, 진행 단계 등)을 고쳐요. 각 화면 오른쪽 위 "✎ 화면 편집"으로도 열 수 있어요.</p><div class="chips" id="peGo">${Object.entries(PAGE_NAME).map(([k,l])=>`<button class="chip" data-v="${k}">${l}</button>`).join('')}</div>
+    <details style="margin-top:14px"><summary style="cursor:pointer" class="sm">모든 분류 항목 한 번에 보기</summary><div id="allLists" class="grid g2" style="margin-top:12px"></div></details></div>
+
+  <div class="card sec"><h2>관리 사이트 메뉴 이름 · 순서</h2><p class="sm mut" style="margin:6px 0 12px">메뉴 이름을 바꾸면 그 화면 제목도 같이 바뀌어요. 예: 경력 → 활동 기록</p><div id="navOrd" class="stack" style="gap:6px"></div></div>
+
+  <div class="card sec"><h2>AI 연결</h2><p class="sm mut" style="margin:6px 0 14px">요약, 자동 분류, 성분 분석, 인사이트 캡처 읽기에 쓰여요. 키는 이 브라우저에만 저장되고 다른 곳으로 보내지지 않아요.</p>
+    <div class="form"><label class="f">서비스<select id="aiP">${[['none','연결 안 함'],['gemini','Google Gemini (무료 한도 있음)'],['anthropic','Claude API (Anthropic)']].map(([k,l])=>`<option value="${k}" ${ai.provider===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="f">모델 (비워두면 기본값)<input id="aiM" value="${esc(ai.model||'')}" placeholder="${ai.provider==='anthropic'?'claude-haiku-5-5':'gemini-2.5-flash'}"></label>
+    <label class="f full">API 키<input id="aiK" type="password" value="${esc(ai.key||'')}" autocomplete="off"></label></div>
+    <details style="margin-top:10px" class="sm mut"><summary style="cursor:pointer">키 발급 방법</summary><p style="margin-top:8px">Gemini: Google AI Studio(aistudio.google.com) 로그인 → Get API key → Create API key → 복사해서 위에 붙여넣기.<br>Claude: console.anthropic.com → API Keys → Create Key. 사용한 만큼 요금이 나가요.</p></details>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="aiT">연결 테스트</button><button class="btn pri" id="aiS">저장</button></div></div>
+
+  <div class="card sec"><h2>포트폴리오 발행</h2><p class="sm mut" style="margin:6px 0 14px">공개로 표시한 항목만 정리해서 GitHub의 포트폴리오 사이트에 올려요. 기획안, 일정, 지원 현황, 셀프 평가는 절대 올라가지 않아요.</p>
+    <h4>포트폴리오 섹션 순서 · 보이기</h4><p class="sm mut">위아래 화살표로 순서를 바꾸고, 체크를 끄면 숨겨져요. 메뉴 순서도 같이 바뀌어요.</p><div id="secOrd" class="stack" style="gap:6px;margin:10px 0 16px"></div>
+    <label class="row sm" style="margin-bottom:16px"><input type="checkbox" id="mkShow" ${se.pfSections.mediakit?'checked':''}> 미디어킷 페이지 포함</label>
+    <div class="form"><label class="f">GitHub 사용자 이름<input id="ghO" value="${esc(gh.owner)}" placeholder="예: yihyun"></label><label class="f">저장소 이름<input id="ghR" value="${esc(gh.repo)}" placeholder="예: portfolio"></label>
+      <label class="f">브랜치<input id="ghB" value="${esc(gh.branch||'main')}"></label><label class="f full">포트폴리오 주소 (Vercel을 쓰면 그 주소)<input id="ghU" value="${esc(gh.site||'')}" placeholder="https://hwangyihyun.vercel.app"></label><label class="f">토큰<input id="ghT" type="password" value="${esc(gh.token||'')}" autocomplete="off" placeholder="github_pat_…"></label></div>
+    <label class="row sm" style="margin-top:12px"><input type="checkbox" id="pfAuto" ${se.pfAuto!==false?'checked':''}> 발행할 때 포폴 요약이 없는 경력은 AI로 자동 요약 (AI 연결 시)</label>
+    <div class="row" style="justify-content:space-between;margin-top:14px"><div class="row"><a class="btn" href="index.html#preview" target="_blank" rel="noopener">미리보기</a><button class="btn" id="pfDl">데이터 파일 받기</button></div><div class="row"><button class="btn" id="ghS">설정 저장</button><button class="btn pri" id="pfPub">포트폴리오 발행</button></div></div>
+    <div id="pubLog" class="sm mut" style="margin-top:10px;white-space:pre-wrap"></div>
+    ${se.lastPublish?`<p class="sm dim">마지막 발행 ${fmtD(se.lastPublish)}${gh.site&&/^https:\/\//.test(gh.site)?` · <a href="${esc(gh.site)}" target="_blank" rel="noopener">${esc(gh.site)}</a>`:gh.owner&&gh.repo?` · <a href="https://${esc(gh.owner)}.github.io/${esc(gh.repo)}/" target="_blank" rel="noopener">${esc(gh.owner)}.github.io/${esc(gh.repo)}</a>`:''}</p>`:''}</div>
+
+  <div class="card sec"><h2>백업 · 옮기기</h2><p class="sm mut" style="margin:6px 0 14px">모든 데이터와 첨부 파일이 파일 하나로 저장돼요. 다른 기기나 브라우저에서 "가져오기"하면 그대로 이어서 쓸 수 있어요.</p>
+    <div class="row"><button class="btn pri" id="bkE">백업 파일 받기</button><button class="btn" id="bkI">백업 가져오기</button><label class="row sm"><input type="checkbox" id="bkK"> API 키·토큰도 포함</label></div></div>
+
+  <div class="card sec"><h2>일정 템플릿</h2><p class="sm mut" style="margin:6px 0 14px">마감 역산 일정의 단계. 한 줄에 "단계 이름, 마감 며칠 전" (마감 당일은 0)</p>
+    <div class="grid g2">${Object.entries(se.templates).map(([k,v])=>`<label class="f"><span>${esc(k)}</span><textarea data-tp="${esc(k)}" rows="6">${esc(v.map(s=>s[0]+', '+s[1]).join('\n'))}</textarea></label>`).join('')}</div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn" id="tpNew">+ 새 템플릿</button><button class="btn pri" id="tpS">템플릿 저장</button></div></div>
+
+  <div class="card sec" style="border-color:rgba(255,133,144,.3)"><h3>초기화</h3><p class="sm mut" style="margin:6px 0 12px">이 브라우저의 모든 데이터를 지워요. 먼저 백업하세요.</p><button class="btn danger" id="rst">전체 초기화</button></div>`;
+  drawEd();drawSns();
+  if(V.careerFilterEditor)V.careerFilterEditor($('#cfEd'));
+  $('#peGo').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pendingEdit=b.dataset.v;location.hash='#'+b.dataset.v};
+  const drawAll=()=>{const el=$('#allLists');el.innerHTML=Object.keys(St.LISTS).map(listBox).join('');wireLists(el,drawAll)};drawAll();
+  /* 순서 편집기 */
+  const ordList=(el,items,{label=false,onChange})=>{const draw=()=>{el.innerHTML=items.map((it,i)=>`<div class="row" style="flex-wrap:nowrap;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:6px 8px"><input type="checkbox" data-os="${i}" ${it.show!==false?'checked':''} aria-label="보이기">${label?`<input data-ol="${i}" value="${esc(it.label)}" style="padding:6px 10px">`:`<span style="flex:1">${esc(it.label)}</span>`}<button class="btn ghost sm" data-ou="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="btn ghost sm" data-od="${i}" aria-label="아래로" ${i<items.length-1?'':'disabled'}>↓</button></div>`).join('');
+    $$('[data-os]',el).forEach(x=>x.onchange=()=>{items[+x.dataset.os].show=x.checked;onChange()});$$('[data-ol]',el).forEach(x=>x.oninput=()=>{items[+x.dataset.ol].label=x.value;onChange()});
+    $$('[data-ou]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.ou;[items[i-1],items[i]]=[items[i],items[i-1]];draw();onChange()});$$('[data-od]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.od;[items[i+1],items[i]]=[items[i],items[i+1]];draw();onChange()})};draw()};
+  const L=se.layout;let pv=null;const refresh=()=>{St.save('settings');clearTimeout(pv);pv=setTimeout(()=>{const f=$('#pfPrev');if(!f)return;try{f.contentWindow.location.reload()}catch(e){f.src=PF_URL+'#preview'}},450)};
+  const SECL={certs:'자격증',apps:'도전 기록 (지원 현황)',essays:'자기소개서',docs:'자료 (이력서·포폴 파일)',refs:'레퍼런스 보드',ideas:'아이디어 노트',events:'진행 중인 일정',careers:'경력',honors:'수상 · 선정',fame:'명예의 전당',works:'콘텐츠 케이스',data:'성과 데이터',collabs:'함께한 브랜드',products:'제품 분석',trends:'트렌드 노트'};
+  const secItems=L.order.concat(Object.keys(SECL).filter(k=>!L.order.includes(k))).map(k=>({k,label:SECL[k],show:k==='data'?(se.pfSections.formats||se.pfSections.growth):se.pfSections[k]!==false}));
+  ordList($('#secOrd'),secItems,{onChange:()=>{L.order=secItems.map(x=>x.k);secItems.forEach(x=>{if(x.k==='data'){se.pfSections.formats=se.pfSections.growth=x.show}else se.pfSections[x.k]=x.show});refresh()}});
+  $('#mkShow').onchange=e=>{se.pfSections.mediakit=e.target.checked;refresh()};
+  ordList($('#btnOrd'),L.buttons,{label:true,onChange:refresh});
+  [['lx','x',1],['ly','y',1],['ls','scale',.01],['lf','focus',1],['lfd','fade',1]].forEach(([id,k,m])=>$('#'+id).oninput=e=>{L[k]=+e.target.value*m;$('#'+id+'v').textContent=e.target.value;refresh()});
+  $('#lfront').onchange=e=>{L.front=e.target.checked;refresh()};$('#lalign').onchange=e=>{L.btnAlign=e.target.value;refresh()};
+  $('#lreset').onclick=()=>{Object.assign(L,{x:0,y:0,scale:1,focus:25,fade:22,front:true});St.save('settings');V.settings.render()};
+  const VIS=[['careers','경력',x=>x.public!==false],['certs','자격증',x=>x.public!==false],['works','제작물',x=>!!x.public],['collabs','협업 브랜드',x=>x.public!==false],['products','제품 분석',x=>!!x.public],['trends','트렌드 노트',x=>!!x.public],['apps','지원 현황',x=>!!x.public],['essays','자기소개서',x=>!!x.public],['docs','문서함',x=>!!x.public],['refs','레퍼런스',x=>!!x.public],['ideas','아이디어',x=>!!x.public],['events','일정',x=>!!x.public]];
+  const drawVis=()=>{$('#visTbl').innerHTML=`<table class="stack"><thead><tr><th>항목</th><th class="r">공개 / 전체</th><th></th></tr></thead><tbody>${VIS.map(([c,l,f])=>`<tr><td><b>${l}</b></td><td class="r">${S[c].filter(f).length} / ${S[c].length}</td><td style="text-align:right"><button class="btn sm" data-va="${c}">전부 공개</button> <button class="btn ghost sm" data-vn="${c}">전부 비공개</button></td></tr>`).join('')}</tbody></table>`;
+    $$('[data-va]').forEach(b=>b.onclick=()=>{S[b.dataset.va].forEach(x=>x.public=true);St.save(b.dataset.va);drawVis();refresh()});$$('[data-vn]').forEach(b=>b.onclick=()=>{S[b.dataset.vn].forEach(x=>x.public=false);St.save(b.dataset.vn);drawVis();refresh()})};
+  drawVis();
+  const nav=navItems();ordList($('#navOrd'),nav,{label:true,onChange:()=>{se.nav=nav.map(n=>({k:n.k,label:(n.label||'').trim()||NAVDEF.find(d=>d.k===n.k).label,show:n.k==='settings'?true:n.show}));St.save('settings');drawNav()}});
+  /* 음악 */
+  const M=se.music;
+  $('#muP').onchange=e=>{M.portfolio=e.target.checked;St.save('settings')};
+  $('#muA').onchange=e=>{M.admin=e.target.checked;St.save('settings');toast(e.target.checked?'새로고침하면 왼쪽 아래에 음악 버튼이 생겨요':'새로고침하면 음악 버튼이 사라져요')};
+  $('#muV').oninput=e=>{M.vol=+e.target.value/100;$('#muVv').textContent=e.target.value;if(window.BGM)BGM.setVol(M.vol);St.save('settings')};
+  $('#muUp').onclick=async()=>{const [f]=await pick('audio/*');if(!f)return;if(f.size>20*1024*1024){toast('20MB 이하 음악 파일만 올릴 수 있어요');return}M.file=await St.putFile(f);M.title=f.name.replace(/\.[^.]+$/,'');St.save('settings');V.settings.render()};
+  const md=$('#muDef');if(md)md.onclick=()=>{M.file='';M.title='';St.save('settings');V.settings.render()};
+  $('#muTry').onclick=async e=>{if(!window.BGM)return;if(BGM.playing){BGM.stop();e.target.textContent='미리 듣기';return}const ok=await BGM.preview({file:M.file?await St.fileURL(M.file):'',vol:M.vol??.6});if(ok)e.target.textContent='정지'};
+  let photoId=p.photo,coverId=p.cover,acc=p.accent;
+  $('#sCv').onclick=async()=>{const [f]=await pick('image/*');if(!f)return;
+    const setCover=async blob=>{coverId=await St.putFile(blob instanceof File?blob:new File([blob],'cover.png',{type:'image/png'}));$('#sCv').style.backgroundImage=`url('${await St.fileURL(coverId)}')`;p.cover=coverId;await St.saveNow('profile');toast('표지 사진을 바꿨어요');const fr=$('#pfPrev');if(fr)try{fr.contentWindow.location.reload()}catch(e){}};
+    if(!window.Cutout||await Cutout.hasAlpha(f)){await setCover(f);return}
+    cutoutDialog(f,setCover)};
+  $('#sPh').onclick=async()=>{const [f]=await pick('image/*');if(!f)return;photoId=await St.putFile(f);const u=await St.fileURL(photoId);$('#sPh').style.backgroundImage=`url('${u}')`;acc=await accentFrom(f);applyAccent(acc)};
+  $('#edAdd').onclick=()=>{ED.push({school:'',major:'',period:''});drawEd()};$('#snsAdd').onclick=()=>{SNS.push({platform:'인스타그램',handle:'',url:''});drawSns()};
+  $('#pSave').onclick=async()=>{Object.assign(p,{name:$('#pName').value.trim(),nameEn:$('#pEn').value.trim(),tagline:$('#pTl').value.trim(),coverWord:$('#pCw').value.trim(),coverWords:$('#pCws').value.trim(),bio:$('#pBio').value.trim(),intro:$('#pIntro').value.trim(),email:$('#pMail').value.trim(),education:ED.filter(e=>e.school.trim()),sns:SNS.filter(s=>s.handle.trim()||s.url.trim()),photo:photoId,cover:coverId,accent:acc});await St.saveNow('profile');side();toast('프로필 저장')};
+  const saveAI=()=>{Object.assign(ai,{provider:$('#aiP').value,model:$('#aiM').value.trim(),key:$('#aiK').value.trim()});St.save('settings')};
+  $('#aiS').onclick=()=>{saveAI();toast('AI 설정 저장')};
+  $('#aiT').onclick=e=>{saveAI();withAI(e.target,async()=>{const r=await St.ai('연결 테스트입니다. "연결됐어요" 라고만 답하세요.');toast('응답: '+r.slice(0,40))})};
+  const saveGH=()=>{Object.assign(gh,{site:$('#ghU').value.trim(),owner:$('#ghO').value.trim(),repo:$('#ghR').value.trim(),branch:$('#ghB').value.trim()||'main',token:$('#ghT').value.trim()});se.pfAuto=$('#pfAuto').checked;St.save('settings')};
+  $('#ghS').onclick=()=>{saveGH();toast('발행 설정 저장')};
+  $('#pfPub').onclick=e=>{saveGH();publish(e.target)};
+  $('#pfDl').onclick=async()=>{const pf=St.buildPortfolio({});download(new Blob([JSON.stringify(pf,null,1)],{type:'application/json'}),'portfolio.json');toast('사진은 GitHub 발행 때 함께 올라가요')};
+  $('#bkE').onclick=async e=>{e.target.disabled=true;e.target.textContent='만드는 중…';try{const b=await St.exportAll($('#bkK').checked);download(b,`archive-backup-${today()}.json`);se.lastBackup=today();St.save('settings');side();toast('백업 파일을 받았어요')}finally{e.target.disabled=false;e.target.textContent='백업 파일 받기'}};
+  $('#bkI').onclick=async()=>{const [f]=await pick('.json,application/json');if(!f)return;if(!(await ask('지금 데이터를 백업 파일 내용으로 바꿀까요?','가져오기')))return;try{await St.importAll(JSON.parse(await f.text()));toast('가져왔어요');await side();route()}catch(e){toast(e.message||'파일을 읽지 못했어요')}};
+  $('#tpS').onclick=()=>{$$('[data-tp]').forEach(t=>{const st=t.value.split('\n').map(l=>l.split(',')).filter(a=>a[0].trim()).map(a=>[a[0].trim(),-Math.abs(parseInt(a[1])||0)]);if(st.length)se.templates[t.dataset.tp]=st});St.save('settings');toast('템플릿 저장')};
+  $('#tpNew').onclick=()=>{openModal(head('새 템플릿')+form([{k:'n',label:'템플릿 이름',full:true,ph:'예: 브랜드 협찬 릴스'}])+`<div class="mfoot"><span></span><button class="btn pri" id="tpOk">만들기</button></div>`);$('#tpOk').onclick=()=>{const n=$('#ff_n').value.trim();if(!n)return;se.templates[n]=[['기획',-3],['제작',-1],['마감',0]];St.save('settings');closeModal();V.settings.render()}};
+  $('#rst').onclick=async()=>{if(await ask('정말 전부 지울까요? 되돌릴 수 없어요.','전부 삭제',true)){await St.resetAll();location.reload()}};
+}};
+function drawEd(){const el=$('#edEd');el.innerHTML=ED.map((e,i)=>`<div class="row" style="flex-wrap:nowrap"><input data-es="${i}" value="${esc(e.school)}" placeholder="학교"><input data-em="${i}" value="${esc(e.major)}" placeholder="전공"><input data-ep="${i}" value="${esc(e.period)}" placeholder="2025 ~" style="width:120px;flex:none"><button class="btn ghost sm" data-ex="${i}" aria-label="삭제">×</button></div>`).join('')||'<p class="sm dim">없음</p>';
+  $$('[data-es]',el).forEach(x=>x.oninput=()=>ED[+x.dataset.es].school=x.value);$$('[data-em]',el).forEach(x=>x.oninput=()=>ED[+x.dataset.em].major=x.value);$$('[data-ep]',el).forEach(x=>x.oninput=()=>ED[+x.dataset.ep].period=x.value);$$('[data-ex]',el).forEach(x=>x.onclick=()=>{ED.splice(+x.dataset.ex,1);drawEd()})}
+function drawSns(){const el=$('#snsEd');el.innerHTML=SNS.map((e,i)=>`<div class="row" style="flex-wrap:nowrap"><select data-sp="${i}" style="width:130px;flex:none">${St.PLATFORMS.map(p=>`<option ${p===e.platform?'selected':''}>${p}</option>`).join('')}</select><input data-sh="${i}" value="${esc(e.handle)}" placeholder="@계정"><input data-su="${i}" value="${esc(e.url)}" placeholder="https://"><button class="btn ghost sm" data-sx="${i}" aria-label="삭제">×</button></div>`).join('')||'<p class="sm dim">없음</p>';
+  $$('[data-sp]',el).forEach(x=>x.onchange=()=>SNS[+x.dataset.sp].platform=x.value);$$('[data-sh]',el).forEach(x=>x.oninput=()=>SNS[+x.dataset.sh].handle=x.value);$$('[data-su]',el).forEach(x=>x.oninput=()=>SNS[+x.dataset.su].url=x.value);$$('[data-sx]',el).forEach(x=>x.onclick=()=>{SNS.splice(+x.dataset.sx,1);drawSns()})}
+
+/* 자동 누끼 미리보기 */
+function cutoutDialog(file,done){
+  let sens=1,res=null;const orig=URL.createObjectURL(file);
+  openModal(head('배경 자동 지우기','사진 가장자리 색을 배경으로 보고 사람만 남겨요. 단색 배경 사진에서 가장 잘 돼요.')+`
+   <div class="grid g2" style="align-items:start"><div><h4>원본</h4><img src="${orig}" alt="" style="max-height:52vh;margin:8px auto 0;border-radius:10px"></div>
+   <div><h4>누끼 결과</h4><div id="coOut" style="margin-top:8px;min-height:200px;border-radius:10px;display:grid;place-items:center;background:repeating-conic-gradient(#ddd 0 25%,#f6f6f6 0 50%) 0 0/18px 18px"><span class="sm mut">계산 중…</span></div></div></div>
+   <label class="f" style="margin-top:14px">배경 지우는 강도 <span class="dim" id="coSv">보통</span><input type="range" id="coS" min="50" max="180" value="100" style="padding:0"></label>
+   <p class="sm mut" id="coMsg"></p>
+   <div class="mfoot"><button class="btn ghost" id="coRaw">원본 그대로 쓰기</button><button class="btn pri" id="coOk" disabled>누끼 적용</button></div>`,{wide:true,close:()=>URL.revokeObjectURL(orig)});
+  const run=async()=>{$('#coOk').disabled=true;$('#coOut').innerHTML='<span class="sm mut">계산 중…</span>';
+    try{res=await Cutout.cutout(file,{sens});if(!res.blob)throw new Error('사람을 찾지 못했어요');const u=URL.createObjectURL(res.blob);$('#coOut').innerHTML=`<img src="${u}" alt="누끼 결과" style="max-height:52vh">`;$('#coOk').disabled=false;
+      $('#coMsg').textContent=res.plain?'남은 배경이 보이면 강도를 올리고, 몸이 잘려 나가면 강도를 내려보세요.':'배경이 복잡한 사진이라 결과가 거칠 수 있어요. 단색 배경 사진을 쓰거나 remove.bg 같은 서비스로 딴 PNG를 올리면 더 깔끔해요.'}
+    catch(e){$('#coOut').innerHTML=`<span class="sm" style="color:var(--bad)">${esc(e.message)}</span>`}};
+  let tm=null;$('#coS').oninput=e=>{sens=+e.target.value/100;$('#coSv').textContent=sens<.8?'약하게':sens>1.25?'강하게':'보통';clearTimeout(tm);tm=setTimeout(run,250)};
+  $('#coOk').onclick=async()=>{await done(res.blob);closeModal()};
+  $('#coRaw').onclick=async()=>{await done(file);closeModal()};
+  setTimeout(run,60);
+}
+
+/* GitHub로 발행 */
+async function publish(btn){
+  const gh=S.settings.gh;const log=$('#pubLog');const say=t=>{log.textContent+=t+'\n'};log.textContent='';
+  if(!gh.owner||!gh.repo||!gh.token){toast('GitHub 사용자 이름, 저장소, 토큰을 넣어주세요');return}
+  btn.disabled=true;
+  const base=`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/`;
+  const H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
+  const sha=async path=>{const r=await fetch(base+path+'?ref='+encodeURIComponent(gh.branch),{headers:H});if(r.status===404)return null;if(!r.ok)throw new Error('GitHub 접근 실패 ('+r.status+'): 토큰 권한과 저장소 이름을 확인하세요');return (await r.json()).sha};
+  const putB64=async(path,content,msg)=>{const s=await sha(path);const r=await fetch(base+path,{method:'PUT',headers:Object.assign({'content-type':'application/json'},H),body:JSON.stringify({message:msg,content,branch:gh.branch,...(s?{sha:s}:{})})});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error('업로드 실패: '+path+' '+(j.message||r.status))}};
+  try{
+    /* 1. 포폴 요약 자동 생성 */
+    if(S.settings.pfAuto!==false&&(St.aiReady()||await St.claudeSample())){
+      const need=S.careers.filter(c=>c.public!==false&&!(c.pf&&c.pf.headline));
+      if(need.length){say(`경력 ${need.length}개를 포폴용으로 요약하는 중…`);
+        for(let i=0;i<need.length;i+=15){const ch=need.slice(i,i+15);
+          const r=await St.ai(`다음 활동들을 포트폴리오 문장으로 정리해 주세요. 사실만, 수치는 앞에, 명사형 종결. JSON 배열(입력 순서 유지): [{"headline":"35자 이내","bullets":["핵심 성과 1~3개, 각 40자 이내"]}]\n\n${ch.map((c,j)=>`${j+1}. ${c.title} / ${(c.honors||[]).map(h=>h.label).join(', ')} / 역할: ${c.role} / 기록: ${(c.notes||[]).map(n=>n.text).join('; ')}`).join('\n')}`,{json:true});
+          if(Array.isArray(r))ch.forEach((c,j)=>{if(r[j]&&r[j].headline)c.pf={headline:r[j].headline,bullets:r[j].bullets||[],auto:true}})}
+        await St.saveNow('careers');say('요약 완료')}}
+    /* 2. 공개 이미지 올리기 */
+    const pre=St.buildPortfolio(null);const ids=new Set();
+    const addId=x=>{if(x&&String(x).startsWith('f_'))ids.add(x)};
+    addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
+    const map={};gh.uploaded=gh.uploaded||{};let n=0;
+    for(const id of ids){const f=await St.getFile(id);if(!f)continue;if(f.size>24*1024*1024){say('건너뜀(24MB 초과): '+f.name+' → 영상은 링크로 연결하세요');continue}
+      const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path='media/'+id+'.'+ext;
+      if(gh.uploaded[id]!==path){say('올리는 중: '+f.name);await putB64(path,await St.b64(f.blob),'media: '+f.name);gh.uploaded[id]=path;n++}
+      map[id]=path}
+    St.save('settings');
+    /* 3. 데이터 파일 */
+    const pf=St.buildPortfolio(map);say('포트폴리오 데이터 올리는 중…');
+    await putB64('data/portfolio.json',await St.b64(new Blob([JSON.stringify(pf)],{type:'application/json'})),'portfolio update '+today());
+    S.settings.lastPublish=today();St.save('settings');
+    say(`완료! 새 파일 ${n}개 · 1~2분 뒤 ${gh.site||`https://${gh.owner}.github.io/${gh.repo}/`} 에 반영돼요.`);toast('포트폴리오를 발행했어요');
+  }catch(e){say('⚠ '+e.message);toast(e.message)}finally{btn.disabled=false}
+}
+
+/* 시작 */
+(async()=>{
+  await St.load();
+  for(const k in V){if(V[k]&&typeof V[k].render==='function'){const o=V[k].render;V[k].render=async function(...a){const r=await o.apply(this,a);try{applyUI(k)}catch(e){console.error(e)}if(pendingEdit===k){pendingEdit=null;pageEdit(k)}return r}}}
+  await side();
+  const mu=S.settings.music||{};if(window.BGM&&mu.admin)BGM.init({vol:mu.vol,file:mu.file?await St.fileURL(mu.file):'',title:mu.title});
+  window.addEventListener('hashchange',route);
+  if(!S.profile.onboarded)onboarding();else route();
+})();
+})();
