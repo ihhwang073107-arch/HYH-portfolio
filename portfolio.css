@@ -141,3 +141,9 @@ LAYOUT: 표지는 가운데 정렬 한 장, 아래는 1240px 섹션.
 .cert{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:grid;gap:6px;align-content:start}
 .cert h3{font-size:18px;font-weight:800}
 .cert .gr{font-family:var(--disp);font-size:28px;line-height:1.1;margin:2px 0}
+.cts{display:grid;gap:10px}
+.ct{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s}
+a.ct:hover{border-color:var(--ink);transform:translateY(-2px)}
+.ct .pl{font-size:13px;color:var(--mut);min-width:72px}
+.ct b{font-size:19px;font-weight:800;letter-spacing:-.01em;flex:1;text-decoration:none}
+.ct .go{font-size:18px;color:var(--mut)}

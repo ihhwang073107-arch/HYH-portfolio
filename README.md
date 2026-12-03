@@ -26,9 +26,8 @@
 3. **Public** 선택 → **Create repository**
 4. 만들어진 화면에서 **uploading an existing file** 링크 클릭
 5. 압축 푼 폴더 **안의** 것들을 전부 끌어다 놓기
-   - `index.html`, `admin.html`, `README.md`, `css`, `js`, `fonts`, `assets` 폴더
-   - 폴더째로 끌어다 놓으면 안의 파일까지 같이 올라가요
-   - ⚠️ 바깥 폴더(예: `career-archive`)째 올리면 주소가 꼬여요. **안의 내용물**만 올리세요
+   - 폴더 안의 파일 전부(약 25개)를 Ctrl+A로 선택해서 끌어다 놓으면 돼요. 하위 폴더는 없어요
+   - ⚠️ 바깥 폴더(예: `career-archive`)째 올리면 주소가 꼬여요. **안의 파일들**만 올리세요
 6. 아래 **Commit changes** 클릭
 
 ## 2단계-A. GitHub Pages로 공개하기 (가장 간단)

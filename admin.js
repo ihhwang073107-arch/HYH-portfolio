@@ -123,7 +123,7 @@ V.settings={async render(){
       <p class="sm mut full" style="margin:0">배경을 지운 PNG(누끼) 사진을 올리면 표지에서 큰 글자 앞에 서 있는 모습이 돼요. 일반 사진은 아치 모양 액자에 담겨요. 아이폰은 사진 속 사람을 길게 눌러 "공유 → 이미지 저장"하면 누끼 PNG가 만들어져요.</p>
       <label class="f full">약력 한 줄<input id="pBio" value="${esc(p.bio||'')}"></label>
       <label class="f full">자기소개<textarea id="pIntro" rows="5">${esc(p.intro||'')}</textarea></label>
-      <label class="f full">연락처 이메일 (포폴·미디어킷에 표시)<input id="pMail" type="email" value="${esc(p.email||'')}"></label>
+      <label class="f full">연락처 이메일 (나만 봄 · 포트폴리오에는 안 보여요)<input id="pMail" type="email" value="${esc(p.email||'')}"></label>
     </div></div>
     <div class="stack sec" style="gap:20px"><div><h4>학력</h4><div id="edEd" class="stack" style="gap:6px;margin-top:8px"></div><button class="btn sm" id="edAdd" style="margin-top:8px">+ 학력</button></div>
       <div><h4>SNS 계정</h4><div id="snsEd" class="stack" style="gap:6px;margin-top:8px"></div><button class="btn sm" id="snsAdd" style="margin-top:8px">+ 계정</button></div></div>
@@ -156,6 +156,10 @@ V.settings={async render(){
 
   <div class="card sec"><h2>관리 사이트 메뉴 이름 · 순서</h2><p class="sm mut" style="margin:6px 0 12px">메뉴 이름을 바꾸면 그 화면 제목도 같이 바뀌어요. 예: 경력 → 활동 기록</p><div id="navOrd" class="stack" style="gap:6px"></div></div>
 
+  <div class="card sec"><h2>비밀번호</h2><p class="sm mut" style="margin:6px 0 14px">관리 사이트에 들어올 때와 포트폴리오에서 관리자로 넘어갈 때 묻는 4자리 숫자예요. 처음 비밀번호는 0503이에요.</p>
+    <div class="form" style="max-width:520px"><label class="f">지금 비밀번호<input id="pinOld" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><span></span><label class="f">새 비밀번호 (숫자 4자리)<input id="pinNew" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><label class="f">새 비밀번호 한 번 더<input id="pinNew2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="pinSave">비밀번호 바꾸기</button><span class="sm dim">잊어버리면 이 브라우저에서는 들어올 수 없으니 꼭 기억해 두세요.</span></div></div>
+
   <div class="card sec"><h2>AI 연결</h2><p class="sm mut" style="margin:6px 0 14px">요약, 자동 분류, 성분 분석, 인사이트 캡처 읽기에 쓰여요. 키는 이 브라우저에만 저장되고 다른 곳으로 보내지지 않아요.</p>
     <div class="form"><label class="f">서비스<select id="aiP">${[['none','연결 안 함'],['gemini','Google Gemini (무료 한도 있음)'],['anthropic','Claude API (Anthropic)']].map(([k,l])=>`<option value="${k}" ${ai.provider===k?'selected':''}>${l}</option>`).join('')}</select></label>
     <label class="f">모델 (비워두면 기본값)<input id="aiM" value="${esc(ai.model||'')}" placeholder="${ai.provider==='anthropic'?'claude-haiku-5-5':'gemini-2.5-flash'}"></label>
@@ -182,6 +186,11 @@ V.settings={async render(){
 
   <div class="card sec" style="border-color:rgba(255,133,144,.3)"><h3>초기화</h3><p class="sm mut" style="margin:6px 0 12px">이 브라우저의 모든 데이터를 지워요. 먼저 백업하세요.</p><button class="btn danger" id="rst">전체 초기화</button></div>`;
   drawEd();drawSns();
+  $('#pinSave').onclick=()=>{const o=$('#pinOld').value,n=$('#pinNew').value,n2=$('#pinNew2').value;
+    if(Lock.hash(o)!==Lock.current()){toast('지금 비밀번호가 달라요');return}
+    if(!/^\d{4}$/.test(n)){toast('새 비밀번호는 숫자 4자리로 해주세요');return}
+    if(n!==n2){toast('새 비밀번호 두 번이 서로 달라요');return}
+    se.pinHash=Lock.setPin(n);St.save('settings');['pinOld','pinNew','pinNew2'].forEach(i=>$('#'+i).value='');toast('비밀번호를 바꿨어요')};
   if(V.careerFilterEditor)V.careerFilterEditor($('#cfEd'));
   $('#peGo').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pendingEdit=b.dataset.v;location.hash='#'+b.dataset.v};
   const drawAll=()=>{const el=$('#allLists');el.innerHTML=Object.keys(St.LISTS).map(listBox).join('');wireLists(el,drawAll)};drawAll();
@@ -296,6 +305,9 @@ async function publish(btn){
 (async()=>{
   await St.load();
   for(const k in V){if(V[k]&&typeof V[k].render==='function'){const o=V[k].render;V[k].render=async function(...a){const r=await o.apply(this,a);try{applyUI(k)}catch(e){console.error(e)}if(pendingEdit===k){pendingEdit=null;pageEdit(k)}return r}}}
+  if(S.settings.pinHash&&!(()=>{try{return localStorage.getItem('hyh-pin-h')}catch(e){return null}})()){try{localStorage.setItem('hyh-pin-h',S.settings.pinHash)}catch(e){}}
+  if(window.Lock&&!Lock.isOpen()){await Lock.prompt({title:'Archive.',sub:'비밀번호 4자리를 입력하세요'})}
+  const lb=$('#lockNow');if(lb)lb.onclick=()=>{Lock.lock();location.reload()};
   await side();
   const mu=S.settings.music||{};if(window.BGM&&mu.admin)BGM.init({vol:mu.vol,file:mu.file?await St.fileURL(mu.file):'',title:mu.title});
   window.addEventListener('hashchange',route);

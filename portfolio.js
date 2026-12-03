@@ -67,7 +67,7 @@ async function render(){
     <div class="sns">${(p.sns||[]).map(s=>/^https:\/\//.test(s.url||'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.platform)} ${esc(s.handle)}</a>`:`<span class="mut">${esc(s.platform)} ${esc(s.handle)}</span>`).join('')}</div></section>
   <div class="nums">${[[D.stats.careers,'활동'],[D.stats.awards,'수상'],[D.stats.excellent,'우수활동자 선정'],D.stats.certs?[D.stats.certs,'자격증']:null,[D.stats.collabs,'브랜드 협업'],tot.views?[fmtN(tot.views),'누적 조회수']:null].filter(Boolean).map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
   ${order.filter(k=>show[k]&&blocks[k]).map(k=>blocks[k]()).join('')}
-  <footer class="foot"><h2>${esc(p.tagline||p.name)}</h2>${p.email?`<p style="margin-top:12px"><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></p>`:''}<p class="sm dim" style="margin-top:20px">${esc(p.name)} · ${new Date(D.generated).getFullYear()}</p></footer>`;
+  <footer class="foot"><h2>${esc(p.tagline||p.name)}</h2><p class="sm dim" style="margin-top:20px">${esc(p.name)} · ${new Date(D.generated).getFullYear()}</p></footer>`;
   wire(W,C);
   placeSubject();
   if(window.BGM&&D.music&&D.music.on!==false)BGM.init({vol:D.music.vol,file:D.music.file?await src(D.music.file):'',title:D.music.title});
@@ -121,6 +121,7 @@ function brandHTML(c,full){const W=(D.works||[]).filter(w=>(c.works||[]).include
   <div class="row" style="gap:4px;margin-top:8px">${c.paid?'<span class="tag ok">유가 협업</span>':''}${!c.done&&c.status?`<span class="tag warn">${esc(c.status)}</span>`:''}${W.length?`<span class="tag">콘텐츠 ${W.length}</span>`:''}</div>
   ${full&&W.length?`<div class="works" style="margin-top:16px">${wcards(W)}</div>`:(W.length?'<p class="sm dim" style="margin-top:8px">눌러서 콘텐츠 보기</p>':'')}`}
 function wire(W,C){
+  const adm=document.querySelector('.adm');if(adm&&window.Lock)adm.addEventListener('click',async e=>{if(Lock.isOpen())return;e.preventDefault();if(await Lock.prompt({popup:true,title:'Admin',sub:'관리 페이지 비밀번호를 입력하세요'}))location.href=adm.getAttribute('href')});
   const bc=document.getElementById('bcard');
   if(bc){const find=el=>D.collabs.find(c=>(c.id||c.brand)===el.dataset.co);
     $$('.bchip').forEach(el=>{
@@ -152,7 +153,7 @@ function workModal(w){if(!w)return;const m=w.metrics;
 function panel(k){const p=D.profile;if(k==='mediakit'){mediakit();return}
   if(k==='intro')openModal(head('자기소개')+`<p style="white-space:pre-wrap;font-size:17px;line-height:1.8">${esc(p.intro||p.bio||'')}</p>`);
   if(k==='edu')openModal(head('학력 · 약력')+`<div class="panel-grid">${(p.education||[]).length?`<div class="edu"><h4>학력</h4>${p.education.map(e=>`<div><span><b>${esc(e.school)}</b> ${esc(e.major||'')}</span><span class="mut nowrap">${esc(e.period||'')}</span></div>`).join('')}</div>`:''}${p.bio?`<div><h4>약력</h4><p style="margin-top:6px">${esc(p.bio)}</p></div>`:''}<div class="edu"><h4>주요 경력</h4>${(D.careers||[]).filter(c=>c.featured||(c.honors||[]).length).slice(0,10).map(c=>`<div><span>${esc(c.title)}</span><span class="mut nowrap">${yr(c)}</span></div>`).join('')}</div></div>`);
-  if(k==='contact')openModal(head('연락하기')+`<div class="stack">${p.email?`<p>이메일 <b>${esc(p.email)}</b></p>`:''}${(p.sns||[]).map(s=>`<p>${esc(s.platform)} ${/^https:\/\//.test(s.url||'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.handle||s.url)}</a>`:esc(s.handle)}</p>`).join('')}</div>`);
+  if(k==='contact'){const L=(p.sns||[]).filter(x=>x.handle||x.url);openModal(head('연락하기','DM으로 편하게 연락 주세요')+(L.length?`<div class="cts">${L.map(x=>{const ok=/^https:\/\//.test(x.url||'');return `<${ok?'a':'div'} class="ct"${ok?` href="${esc(x.url)}" target="_blank" rel="noopener"`:''}><span class="pl">${esc(x.platform||'')}</span><b>${esc(x.handle||x.url)}</b>${ok?'<span class="go" aria-hidden="true">↗</span>':''}</${ok?'a':'div'}>`}).join('')}</div>`:'<p class="mut">연락처가 아직 없어요.</p>'))}
 }
 async function mediakit(){const p=D.profile,W=(D.works||[]).filter(w=>w.channel!=='other'&&w.metrics.views);const views=W.reduce((s,w)=>s+w.metrics.views,0);const er=W.length?(W.reduce((s,w)=>s+w.er,0)/W.length).toFixed(1):0;const fol={};(D.followers||[]).forEach(f=>fol[f.platform]=f);const photo=await src(p.photo);
   openModal(`<div class="mk">${head('Media Kit')}<div class="row" style="gap:18px;flex-wrap:nowrap">${photo?`<img src="${esc(photo)}" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover">`:''}<div><h2>${esc(p.name)}</h2><p class="mut">${(p.sns||[]).map(s=>esc(s.platform+' '+s.handle)).join(' · ')}</p><p style="color:var(--ac2)">${esc(p.tagline||'')}</p></div></div>
@@ -160,6 +161,6 @@ async function mediakit(){const p=D.profile,W=(D.works||[]).filter(w=>w.channel!
   ${(D.formats||[]).length?`<h4 style="margin-top:20px">강한 형식</h4><p>${D.formats.slice(0,3).map(f=>esc(f.format)+' · 평균 '+fmtN(f.avg)).join('  /  ')}</p>`:''}
   ${W.length?`<h4 style="margin-top:16px">대표 콘텐츠</h4>${W.slice().sort((a,b)=>b.metrics.views-a.metrics.views).slice(0,3).map(w=>`<p>· ${esc(w.title)} — ${fmtN(w.metrics.views)}회</p>`).join('')}`:''}
   <h4 style="margin-top:16px">함께한 브랜드 ${(D.collabs||[]).length}</h4><p>${(D.collabs||[]).map(c=>esc(c.brand.replace(/\s*\(.*\)/,''))).join(' · ')}</p>
-  ${p.email?`<h4 style="margin-top:16px">문의</h4><p>${esc(p.email)}</p>`:''}</div>`,{wide:true})}
+  </div>`,{wide:true})}
 render().catch(e=>{console.error(e);document.getElementById('pf').innerHTML='<section class="cover"><div class="cin"><p class="mut">불러오지 못했어요.</p></div></section>'});
 })();

@@ -9,6 +9,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
 <link rel="preload" href="NanumSquareNeo-Rg.woff" as="font" type="font/woff" crossorigin>
+<link rel="manifest" href="admin.webmanifest">
+<meta name="theme-color" content="#ebeae6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="이현 아카이브">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="admin.css">
 </head>
@@ -33,6 +39,7 @@
     </nav>
     <div class="sidefoot">
       <a class="btn sm" href="index.html#preview" target="_blank" rel="noopener">포트폴리오 미리보기</a>
+      <button class="btn ghost sm" id="lockNow" type="button">🔒 잠그기</button>
       <p class="sm dim" id="saveState">저장됨</p>
     </div>
   </aside>
@@ -50,6 +57,8 @@
 <script src="views2.js"></script>
 <script src="views3.js"></script>
 <script src="views4.js"></script>
+<script src="lock.js"></script>
 <script src="admin.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
