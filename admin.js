@@ -123,7 +123,9 @@ V.settings={async render(){
       <p class="sm mut full" style="margin:0">배경을 지운 PNG(누끼) 사진을 올리면 표지에서 큰 글자 앞에 서 있는 모습이 돼요. 일반 사진은 아치 모양 액자에 담겨요. 아이폰은 사진 속 사람을 길게 눌러 "공유 → 이미지 저장"하면 누끼 PNG가 만들어져요.</p>
       <label class="f full">약력 한 줄<input id="pBio" value="${esc(p.bio||'')}"></label>
       <label class="f full">자기소개<textarea id="pIntro" rows="5">${esc(p.intro||'')}</textarea></label>
-      <label class="f full">연락처 이메일 (나만 봄 · 포트폴리오에는 안 보여요)<input id="pMail" type="email" value="${esc(p.email||'')}"></label>
+      <label class="f">이메일<input id="pMail" type="email" value="${esc(p.email||'')}" placeholder="name@example.com"></label>
+      <label class="f">전화번호<input id="pPhone" type="tel" value="${esc(p.phone||'')}" placeholder="010-0000-0000"></label>
+      <div class="f full row" style="gap:18px"><label class="switch"><input type="checkbox" id="pShowMail" ${p.showEmail!==false?'checked':''}> 포트폴리오에 이메일 보이기</label><label class="switch"><input type="checkbox" id="pShowPhone" ${p.showPhone?'checked':''}> 포트폴리오에 전화번호 보이기</label></div>
     </div></div>
     <div class="stack sec" style="gap:20px"><div><h4>학력</h4><div id="edEd" class="stack" style="gap:6px;margin-top:8px"></div><button class="btn sm" id="edAdd" style="margin-top:8px">+ 학력</button></div>
       <div><h4>SNS 계정</h4><div id="snsEd" class="stack" style="gap:6px;margin-top:8px"></div><button class="btn sm" id="snsAdd" style="margin-top:8px">+ 계정</button></div></div>
@@ -162,9 +164,9 @@ V.settings={async render(){
 
   <div class="card sec"><h2>AI 연결</h2><p class="sm mut" style="margin:6px 0 14px">요약, 자동 분류, 성분 분석, 인사이트 캡처 읽기에 쓰여요. 키는 이 브라우저에만 저장되고 다른 곳으로 보내지지 않아요.</p>
     <div class="form"><label class="f">서비스<select id="aiP">${[['none','연결 안 함'],['gemini','Google Gemini (무료 한도 있음)'],['anthropic','Claude API (Anthropic)']].map(([k,l])=>`<option value="${k}" ${ai.provider===k?'selected':''}>${l}</option>`).join('')}</select></label>
-    <label class="f">모델 (비워두면 기본값)<input id="aiM" value="${esc(ai.model||'')}" placeholder="${ai.provider==='anthropic'?'claude-haiku-5-5':'gemini-2.5-flash'}"></label>
+    <label class="f">모델 (비워두면 기본값)<input id="aiM" value="${esc(ai.model||'')}" placeholder="${ai.provider==='anthropic'?'claude-haiku-5-5':'비워두면 자동으로 골라요'}"></label>
     <label class="f full">API 키<input id="aiK" type="password" value="${esc(ai.key||'')}" autocomplete="off"></label></div>
-    <details style="margin-top:10px" class="sm mut"><summary style="cursor:pointer">키 발급 방법</summary><p style="margin-top:8px">Gemini: Google AI Studio(aistudio.google.com) 로그인 → Get API key → Create API key → 복사해서 위에 붙여넣기.<br>Claude: console.anthropic.com → API Keys → Create Key. 사용한 만큼 요금이 나가요.</p></details>
+    <details style="margin-top:10px" class="sm mut"><summary style="cursor:pointer">키 발급 방법</summary><p style="margin-top:8px">Gemini: aistudio.google.com/apikey 에서 Google 로그인 → Create API key → 복사해서 위에 붙여넣기. 모델 칸은 비워두면 지금 쓸 수 있는 무료 모델을 알아서 골라요.<br>Claude: console.anthropic.com → API Keys → Create Key. 사용한 만큼 요금이 나가요.</p></details>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="aiT">연결 테스트</button><button class="btn pri" id="aiS">저장</button></div></div>
 
   <div class="card sec"><h2>포트폴리오 발행</h2><p class="sm mut" style="margin:6px 0 14px">공개로 표시한 항목만 정리해서 GitHub의 포트폴리오 사이트에 올려요. 기획안, 일정, 지원 현황, 셀프 평가는 절대 올라가지 않아요.</p>
@@ -227,7 +229,7 @@ V.settings={async render(){
     cutoutDialog(f,setCover)};
   $('#sPh').onclick=async()=>{const [f]=await pick('image/*');if(!f)return;photoId=await St.putFile(f);const u=await St.fileURL(photoId);$('#sPh').style.backgroundImage=`url('${u}')`;acc=await accentFrom(f);applyAccent(acc)};
   $('#edAdd').onclick=()=>{ED.push({school:'',major:'',period:''});drawEd()};$('#snsAdd').onclick=()=>{SNS.push({platform:'인스타그램',handle:'',url:''});drawSns()};
-  $('#pSave').onclick=async()=>{Object.assign(p,{name:$('#pName').value.trim(),nameEn:$('#pEn').value.trim(),tagline:$('#pTl').value.trim(),coverWord:$('#pCw').value.trim(),coverWords:$('#pCws').value.trim(),bio:$('#pBio').value.trim(),intro:$('#pIntro').value.trim(),email:$('#pMail').value.trim(),education:ED.filter(e=>e.school.trim()),sns:SNS.filter(s=>s.handle.trim()||s.url.trim()),photo:photoId,cover:coverId,accent:acc});await St.saveNow('profile');side();toast('프로필 저장')};
+  $('#pSave').onclick=async()=>{Object.assign(p,{name:$('#pName').value.trim(),nameEn:$('#pEn').value.trim(),tagline:$('#pTl').value.trim(),coverWord:$('#pCw').value.trim(),coverWords:$('#pCws').value.trim(),bio:$('#pBio').value.trim(),intro:$('#pIntro').value.trim(),email:$('#pMail').value.trim(),phone:$('#pPhone').value.trim(),showEmail:$('#pShowMail').checked,showPhone:$('#pShowPhone').checked,education:ED.filter(e=>e.school.trim()),sns:SNS.filter(s=>s.handle.trim()||s.url.trim()),photo:photoId,cover:coverId,accent:acc});await St.saveNow('profile');side();toast('프로필 저장')};
   const saveAI=()=>{Object.assign(ai,{provider:$('#aiP').value,model:$('#aiM').value.trim(),key:$('#aiK').value.trim()});St.save('settings')};
   $('#aiS').onclick=()=>{saveAI();toast('AI 설정 저장')};
   $('#aiT').onclick=e=>{saveAI();withAI(e.target,async()=>{const r=await St.ai('연결 테스트입니다. "연결됐어요" 라고만 답하세요.');toast('응답: '+r.slice(0,40))})};

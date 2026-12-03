@@ -206,11 +206,18 @@ async function ai(prompt,{images=[],json=false}={}){
   const sys='당신은 뷰티 콘텐츠 크리에이터이자 미디어커뮤니케이션 전공 대학생의 커리어 비서입니다. 한국어로 간결하고 구체적으로 답합니다.'+(json?' 반드시 JSON만 출력하고 다른 말은 하지 마세요.':'');
   let text='';
   if(a.provider==='gemini'&&a.key){
-    const model=a.model||'gemini-2.5-flash';
+    /* 모델 이름이 바뀌어도 알아서 지금 쓸 수 있는 Flash 모델을 찾아 씀 */
+    const pickModel=async()=>{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(a.key));const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'Gemini 모델 목록을 못 불러왔어요');
+      const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
+      const score=n=>{const v=parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);return v*10+(/flash/.test(n)?5:0)-(/lite/.test(n)?3:0)-(/preview|exp|tts|image|live|audio|embedding|thinking/.test(n)?20:0)};
+      ok.sort((x,y)=>score(y)-score(x));if(!ok.length)throw new Error('쓸 수 있는 Gemini 모델이 없어요');a.model=ok[0];save('settings');return a.model};
+    const model=a.model||await pickModel();
     const parts=[{text:sys+'\n\n'+prompt}];
     for(const im of images)parts.push({inline_data:{mime_type:im.type||'image/png',data:await blobToB64(im)}});
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(a.key),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:json?{responseMimeType:'application/json'}:{}})});
-    const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'AI 요청 실패');
+    const call=m=>fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent?key='+encodeURIComponent(a.key),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:json?{responseMimeType:'application/json'}:{}})});
+    let r=await call(model);let j=await r.json();
+    if(!r.ok&&(r.status===404||/not found|not supported|deprecated|no longer/i.test((j.error&&j.error.message)||''))){a.model='';const m2=await pickModel();r=await call(m2);j=await r.json()}
+    if(!r.ok)throw new Error((j.error&&j.error.message)||'AI 요청 실패');
     text=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
   }else if(a.provider==='anthropic'&&a.key){
     const content=[];
@@ -275,7 +282,7 @@ async function coverURL(){return S.profile.cover?(await fileURL(S.profile.cover)
 function buildPortfolio(fileMap){
   const p=S.profile,sec=S.settings.pfSections;const fm=id=>id?(fileMap?fileMap[id]||'':id):'';
   const pubW=S.works.filter(w=>w.public);
-  const out={generated:new Date().toISOString(),profile:{coverWord:p.coverWord||'',coverWords:p.coverWords||'',name:p.name,nameEn:p.nameEn,tagline:p.tagline,bio:p.bio,intro:p.intro,education:p.education,sns:p.sns,photo:fm(p.photo)||DEF_PHOTO,cover:fm(p.cover)||DEF_COVER,accent:p.accent},sections:sec};
+  const out={generated:new Date().toISOString(),profile:{coverWord:p.coverWord||'',coverWords:p.coverWords||'',name:p.name,nameEn:p.nameEn,tagline:p.tagline,bio:p.bio,intro:p.intro,education:p.education,sns:p.sns,photo:fm(p.photo)||DEF_PHOTO,cover:fm(p.cover)||DEF_COVER,accent:p.accent,email:p.showEmail===false?'':(p.email||''),phone:p.showPhone?(p.phone||''):''},sections:sec};
   out.careers=S.careers.filter(c=>c.public!==false).map(c=>{const s=c.pf&&c.pf.headline?c.pf:pfSummaryFallback(c);return {id:c.id,title:c.title,org:c.org||'',start:c.start,end:c.end,type:c.type,scope:c.scope,fields:c.fields||[],honors:c.honors||[],headline:s.headline,bullets:s.bullets||[],featured:!!c.featured,works:pubW.filter(w=>w.careerId===c.id).map(w=>w.id)}});
   out.works=pubW.map(w=>{const m=latest(w);return {id:w.id,title:w.title,kind:w.kind,formats:w.formats||[],platform:w.platform,channel:w.channel,account:w.account||'',url:w.url||'',uploadDate:w.uploadDate,images:(w.images||[]).map(fm),video:fm(w.video),thumb:fm(w.thumb||(w.images||[])[0]),tried:w.tried||'',insight:w.insight||'',regret:w.showReview?w.regret||'':'',next:w.showReview?w.next||'':'',plans:w.showPlans?(w.plans||[]).map(fm):[],metrics:Object.assign({},...Object.keys(METRICS).filter(k=>m[k]!=null&&m[k]!=='').map(k=>({[k]:+m[k]})),{views:+m.views||0,likes:+m.likes||0,comments:+m.comments||0,saves:+m.saves||0,shares:+m.shares||0}),mainLabel:mainLabel(w.kind),mkeys:metricsFor(w.kind),er:+engagement(w).toFixed(1),rating:w.rating||0,career:(S.careers.find(c=>c.id===w.careerId)||{}).title||'',product:(S.products.find(x=>x.id===w.productId)||{}).name||''}});
   out.totals=(()=>{const by={};for(const w of pubW){const k=w.platform||'기타';by[k]=by[k]||[];by[k].push(w)}const r={all:totals(pubW),platforms:{}};for(const k in by)r.platforms[k]=totals(by[k]);return r})();
