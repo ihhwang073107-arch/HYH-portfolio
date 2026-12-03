@@ -210,14 +210,21 @@ async function ai(prompt,{images=[],json=false}={}){
     const pickModel=async()=>{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(a.key));const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'Gemini 모델 목록을 못 불러왔어요');
       const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
       const score=n=>{const v=parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);return v*10+(/flash/.test(n)?5:0)-(/lite/.test(n)?3:0)-(/preview|exp|tts|image|live|audio|embedding|thinking/.test(n)?20:0)};
-      ok.sort((x,y)=>score(y)-score(x));if(!ok.length)throw new Error('쓸 수 있는 Gemini 모델이 없어요');a.model=ok[0];save('settings');return a.model};
+      ok.sort((x,y)=>score(y)-score(x));if(!ok.length)throw new Error('쓸 수 있는 Gemini 모델이 없어요');a.cands=ok.filter(n=>score(n)>0).slice(0,5);a.model=ok[0];save('settings');return a.model};
     const model=a.model||await pickModel();
     const parts=[{text:sys+'\n\n'+prompt}];
     for(const im of images)parts.push({inline_data:{mime_type:im.type||'image/png',data:await blobToB64(im)}});
     const call=m=>fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent?key='+encodeURIComponent(a.key),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:json?{responseMimeType:'application/json'}:{}})});
-    let r=await call(model);let j=await r.json();
-    if(!r.ok&&(r.status===404||/not found|not supported|deprecated|no longer/i.test((j.error&&j.error.message)||''))){a.model='';const m2=await pickModel();r=await call(m2);j=await r.json()}
-    if(!r.ok)throw new Error((j.error&&j.error.message)||'AI 요청 실패');
+    const msg=j=>(j&&j.error&&j.error.message)||'';
+    const busy=(r,j)=>r.status===503||r.status===429||r.status===500||/high demand|overloaded|unavailable|try again|resource.?exhausted/i.test(msg(j));
+    const wait=ms=>new Promise(z=>setTimeout(z,ms));
+    let r=await call(model);let j=await r.json().catch(()=>({}));
+    if(!r.ok&&(r.status===404||/not found|not supported|deprecated|no longer/i.test(msg(j)))){a.model='';const m2=await pickModel();r=await call(m2);j=await r.json().catch(()=>({}))}
+    /* 사용량이 몰리면: 잠깐 기다렸다 다시 → 그래도 안 되면 다른 무료 모델로 */
+    if(!r.ok&&busy(r,j)){await wait(1500);r=await call(a.model||model);j=await r.json().catch(()=>({}))}
+    if(!r.ok&&busy(r,j)){if(!a.cands||!a.cands.length){try{const keep=a.model;await pickModel();a.model=keep}catch(e){}}
+      for(const m of (a.cands||[]).filter(m=>m!==(a.model||model))){r=await call(m);j=await r.json().catch(()=>({}));if(r.ok)break;if(!busy(r,j))break;await wait(800)}}
+    if(!r.ok){if(busy(r,j))throw new Error('지금 AI 사용량이 많아서 잠깐 막혔어요. 1~2분 뒤 다시 눌러주세요.');if(r.status===400&&/api key/i.test(msg(j)))throw new Error('API 키가 맞지 않아요. 관리자 › AI 연결에서 키를 다시 붙여넣어 주세요.');throw new Error(msg(j)||'AI 요청 실패')}
     text=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
   }else if(a.provider==='anthropic'&&a.key){
     const content=[];
