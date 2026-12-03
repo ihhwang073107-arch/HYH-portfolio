@@ -269,7 +269,7 @@ function pfSummaryFallback(c){
   const role=c.role||'';const parts=role.split(/,\s*/).map(s=>s.trim()).filter(Boolean);
   return {headline:parts[0]||c.title,bullets:parts.slice(1,4)};
 }
-const DEF_PHOTO='assets/profile.jpg',DEF_COVER='assets/cover.png';
+const DEF_PHOTO='profile.jpg',DEF_COVER='cover.png';
 async function photoURL(){return S.profile.photo?(await fileURL(S.profile.photo))||DEF_PHOTO:DEF_PHOTO}
 async function coverURL(){return S.profile.cover?(await fileURL(S.profile.cover))||DEF_COVER:DEF_COVER}
 function buildPortfolio(fileMap){

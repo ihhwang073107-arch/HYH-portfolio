@@ -17,10 +17,10 @@ LAYOUT: 왼쪽 내비 + 1240px 콘텐츠, 600px 아래에서 한 줄로 쌓임.
   --sans:"NanumSquare Neo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-@font-face{font-family:"NanumSquare Neo";src:url("../fonts/NanumSquareNeo-Lt.woff") format("woff");font-weight:300;font-display:swap}
-@font-face{font-family:"NanumSquare Neo";src:url("../fonts/NanumSquareNeo-Rg.woff") format("woff");font-weight:400;font-display:swap}
-@font-face{font-family:"NanumSquare Neo";src:url("../fonts/NanumSquareNeo-Bd.woff") format("woff");font-weight:700;font-display:swap}
-@font-face{font-family:"NanumSquare Neo";src:url("../fonts/NanumSquareNeo-Eb.woff") format("woff");font-weight:800;font-display:swap}
+@font-face{font-family:"NanumSquare Neo";src:url("NanumSquareNeo-Lt.woff") format("woff");font-weight:300;font-display:swap}
+@font-face{font-family:"NanumSquare Neo";src:url("NanumSquareNeo-Rg.woff") format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"NanumSquare Neo";src:url("NanumSquareNeo-Bd.woff") format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:"NanumSquare Neo";src:url("NanumSquareNeo-Eb.woff") format("woff");font-weight:800;font-display:swap}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{background:var(--bg) var(--grain);font:15px/1.65 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
