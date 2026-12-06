@@ -57,7 +57,8 @@ function pick(accept='',multiple=false){return new Promise(res=>{const i=$('#hid
 async function withAI(btn,fn){const old=btn.textContent;btn.disabled=true;btn.textContent='AI 작업 중…';try{return await fn()}catch(e){toast(e.message||'AI 오류');console.error(e)}finally{btn.disabled=false;btn.textContent=old}}
 
 /* 파일 내려받기 */
-function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function download(blob,name){if(window.claude&&claude.use){try{const d=await claude.use('downloads');if(d){await d.save({filename:name,data:blob});return}}catch(e){toast('저장이 취소됐어요');return}}dlA(blob,name)}
+function dlA(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 
 /* 차트 */
 const charts={};

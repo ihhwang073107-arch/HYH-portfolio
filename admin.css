@@ -130,3 +130,10 @@
 .wcard .bd b,.kcard b,.erow b{font-weight:800}
 .mbox{animation:fu .35s cubic-bezier(.2,.7,.2,1) both}
 .hero .ph-img{-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 100%);mask-image:linear-gradient(to bottom,#000 78%,transparent 100%)}
+
+@media(max-width:860px){
+  .side .sidefoot{display:flex;flex:none;margin:0 0 0 auto;gap:6px;align-items:center}
+  .sidefoot p,.sidefoot .lg,.sidefoot a[href^="https://"]{display:none}
+  .sidefoot .btn{min-height:34px;padding:6px 10px;white-space:nowrap}
+}
+@media(max-width:860px){.side .nav{flex:1;min-width:0}}

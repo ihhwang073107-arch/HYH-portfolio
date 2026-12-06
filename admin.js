@@ -270,37 +270,55 @@ function cutoutDialog(file,done){
 
 /* GitHub로 발행 */
 async function publish(btn){
-  const gh=S.settings.gh;const log=$('#pubLog');const say=t=>{log.textContent+=t+'\n'};log.textContent='';
+  const gh=S.settings.gh;const log=$('#pubLog');const say=t=>{log.textContent+=t+'\n';log.scrollTop=log.scrollHeight};log.textContent='';
   if(!gh.owner||!gh.repo||!gh.token){toast('GitHub 사용자 이름, 저장소, 토큰을 넣어주세요');return}
-  btn.disabled=true;
-  const base=`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/`;
-  const H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json'};
-  const sha=async path=>{const r=await fetch(base+path+'?ref='+encodeURIComponent(gh.branch),{headers:H});if(r.status===404)return null;if(!r.ok)throw new Error('GitHub 접근 실패 ('+r.status+'): 토큰 권한과 저장소 이름을 확인하세요');return (await r.json()).sha};
-  const putB64=async(path,content,msg)=>{const s=await sha(path);const r=await fetch(base+path,{method:'PUT',headers:Object.assign({'content-type':'application/json'},H),body:JSON.stringify({message:msg,content,branch:gh.branch,...(s?{sha:s}:{})})});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error('업로드 실패: '+path+' '+(j.message||r.status))}};
+  btn.disabled=true;const t0=Date.now();
+  const api=`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/`;
+  const H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json','content-type':'application/json'};
+  const call=async(path,opt={})=>{const r=await fetch(api+path,Object.assign({headers:H},opt));if(!r.ok){const j=await r.json().catch(()=>({}));
+    if(r.status===401)throw new Error('토큰이 만료됐거나 틀렸어요. 새 토큰을 넣어주세요');
+    if(r.status===403||r.status===404)throw new Error('GitHub 접근 실패 ('+r.status+'): 토큰 권한(Contents 읽기·쓰기)과 저장소 이름을 확인하세요');
+    throw new Error('GitHub 오류 ('+r.status+') '+(j.message||''))}return r.json()};
+  /* git이 쓰는 파일 지문(sha1) — 같은 파일이면 다시 안 올림 */
+  const gitSha=async blob=>{const buf=new Uint8Array(await blob.arrayBuffer());const head=new TextEncoder().encode('blob '+buf.length+'\0');const all=new Uint8Array(head.length+buf.length);all.set(head);all.set(buf,head.length);
+    const h=await crypto.subtle.digest('SHA-1',all);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+  const withTimeout=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('시간 초과')),ms))]);
   try{
-    /* 1. 포폴 요약 자동 생성 */
+    /* 1. 포폴 요약 자동 생성 (느리면 건너뜀) */
     if(S.settings.pfAuto!==false&&(St.aiReady()||await St.claudeSample())){
-      const need=S.careers.filter(c=>c.public!==false&&!(c.pf&&c.pf.headline));
-      if(need.length){say(`경력 ${need.length}개를 포폴용으로 요약하는 중…`);
-        for(let i=0;i<need.length;i+=15){const ch=need.slice(i,i+15);
-          const r=await St.ai(`다음 활동들을 포트폴리오 문장으로 정리해 주세요. 사실만, 수치는 앞에, 명사형 종결. JSON 배열(입력 순서 유지): [{"headline":"35자 이내","bullets":["핵심 성과 1~3개, 각 40자 이내"]}]\n\n${ch.map((c,j)=>`${j+1}. ${c.title} / ${(c.honors||[]).map(h=>h.label).join(', ')} / 역할: ${c.role} / 기록: ${(c.notes||[]).map(n=>n.text).join('; ')}`).join('\n')}`,{json:true});
-          if(Array.isArray(r))ch.forEach((c,j)=>{if(r[j]&&r[j].headline)c.pf={headline:r[j].headline,bullets:r[j].bullets||[],auto:true}})}
-        await St.saveNow('careers');say('요약 완료')}}
-    /* 2. 공개 이미지 올리기 */
+      const need=S.careers.filter(c=>c.public!==false&&!(c.pf&&c.pf.headline)&&!c.pfTried);
+      if(need.length){say(`경력 ${need.length}개 포폴 요약 중… (최대 40초, 안 되면 건너뛰어요)`);
+        try{for(let i=0;i<need.length;i+=15){const ch=need.slice(i,i+15);
+          const r=await withTimeout(St.ai(`다음 활동들을 포트폴리오 문장으로 정리해 주세요. 사실만, 수치는 앞에, 명사형 종결. JSON 배열(입력 순서 유지): [{"headline":"35자 이내","bullets":["핵심 성과 1~3개, 각 40자 이내"]}]\n\n${ch.map((c,j)=>`${j+1}. ${c.title} / ${(c.honors||[]).map(h=>h.label).join(', ')} / 역할: ${c.role||''} / 기록: ${(c.notes||[]).map(n=>n.text||n).join(' ').slice(0,300)}`).join('\n')}`,{json:true}),40000);
+          ch.forEach((c,j)=>{if(Array.isArray(r)&&r[j]&&r[j].headline)c.pf={headline:r[j].headline,bullets:r[j].bullets||[],auto:true};else c.pfTried=true})}
+          say('요약 완료')}catch(e){need.forEach(c=>{if(!(c.pf&&c.pf.headline))c.pfTried=true});say('요약은 건너뛰었어요 ('+e.message+')')}
+        await St.saveNow('careers')}}
+    /* 2. 지금 저장소 상태 한 번에 읽기 */
+    say('GitHub 확인 중…');
+    const ref=await call('git/ref/heads/'+encodeURIComponent(gh.branch||'main'));const head=ref.object.sha;
+    const commit=await call('git/commits/'+head);const tree=await call('git/trees/'+commit.tree.sha+'?recursive=1');
+    const have={};(tree.tree||[]).forEach(t=>{if(t.type==='blob')have[t.path]=t.sha});
+    /* 3. 올릴 파일 고르기 (이미 같은 파일이 있으면 건너뜀) */
     const pre=St.buildPortfolio(null);const ids=new Set();
     const addId=x=>{if(x&&String(x).startsWith('f_'))ids.add(x)};
     addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
-    const map={};gh.uploaded=gh.uploaded||{};let n=0;
+    const map={},todo=[];
     for(const id of ids){const f=await St.getFile(id);if(!f)continue;if(f.size>24*1024*1024){say('건너뜀(24MB 초과): '+f.name+' → 영상은 링크로 연결하세요');continue}
-      const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path='media/'+id+'.'+ext;
-      if(gh.uploaded[id]!==path){say('올리는 중: '+f.name);await putB64(path,await St.b64(f.blob),'media: '+f.name);gh.uploaded[id]=path;n++}
-      map[id]=path}
-    St.save('settings');
-    /* 3. 데이터 파일 */
-    const pf=St.buildPortfolio(map);say('포트폴리오 데이터 올리는 중…');
-    await putB64('data/portfolio.json',await St.b64(new Blob([JSON.stringify(pf)],{type:'application/json'})),'portfolio update '+today());
-    S.settings.lastPublish=today();St.save('settings');
-    say(`완료! 새 파일 ${n}개 · 1~2분 뒤 ${gh.site||`https://${gh.owner}.github.io/${gh.repo}/`} 에 반영돼요.`);toast('포트폴리오를 발행했어요');
+      const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path='media/'+id+'.'+ext;map[id]=path;
+      if(have[path]&&have[path]===await gitSha(f.blob))continue;todo.push({path,blob:f.blob,name:f.name})}
+    const pfBlob=new Blob([JSON.stringify(St.buildPortfolio(map))],{type:'application/json'});
+    if(have['data/portfolio.json']!==await gitSha(pfBlob))todo.push({path:'data/portfolio.json',blob:pfBlob,name:'포트폴리오 데이터'});
+    if(!todo.length){say('바뀐 내용이 없어요. 이미 최신이에요.');toast('이미 최신 상태예요');return}
+    /* 4. 파일 올리기 (동시에 4개씩) */
+    say(`올릴 파일 ${todo.length}개`);const entries=[];let k=0;
+    const worker=async()=>{while(k<todo.length){const it=todo[k++];const b=await call('git/blobs',{method:'POST',body:JSON.stringify({content:await St.b64(it.blob),encoding:'base64'})});entries.push({path:it.path,mode:'100644',type:'blob',sha:b.sha});say('✓ '+it.name)}};
+    await Promise.all([worker(),worker(),worker(),worker()]);
+    /* 5. 한 번에 커밋 → Vercel 배포도 한 번만 */
+    const nt=await call('git/trees',{method:'POST',body:JSON.stringify({base_tree:commit.tree.sha,tree:entries})});
+    const nc=await call('git/commits',{method:'POST',body:JSON.stringify({message:'portfolio update '+today(),tree:nt.sha,parents:[head]})});
+    await call('git/refs/heads/'+encodeURIComponent(gh.branch||'main'),{method:'PATCH',body:JSON.stringify({sha:nc.sha})});
+    gh.uploaded={};S.settings.lastPublish=today();St.save('settings');
+    say(`완료! (${Math.round((Date.now()-t0)/1000)}초) 30초~1분 뒤 ${gh.site||`https://${gh.owner}.github.io/${gh.repo}/`} 에 반영돼요.`);toast('포트폴리오를 발행했어요');
   }catch(e){say('⚠ '+e.message);toast(e.message)}finally{btn.disabled=false}
 }
 
