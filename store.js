@@ -253,13 +253,13 @@ async function ai(prompt,{images=[],json=false}={}){
 
 /* ---------- 성과 계산 ---------- */
 /* 유형마다 맞는 성과 항목 */
-const METRICS={views:'조회수',impressions:'노출',reach:'도달',likes:'좋아요',comments:'댓글',saves:'저장',shares:'공유',follows:'팔로우 유입',profile:'프로필 방문',watch:'시청 시간(시간)',avgView:'평균 시청(초)',ctr:'노출 클릭률(%)',subs:'구독자 증가',completion:'끝까지 본 비율(%)',swipe:'끝까지 넘긴 비율(%)'};
-const KIND_METRICS={'릴스/숏폼':['views','likes','comments','saves','shares','follows','avgView','completion'],'카드뉴스':['views','likes','comments','saves','shares','profile','follows','swipe'],'롱폼 영상':['views','watch','avgView','ctr','subs','likes','comments','shares'],'포스터/디자인':['views','likes','comments','saves','shares'],'기획서':['views','likes','comments'],'기타':['views','likes','comments','saves','shares']};
+const METRICS={views:'조회수',impressions:'노출',reach:'도달',likes:'좋아요',comments:'댓글',saves:'저장',shares:'공유',reposts:'리포스트',follows:'팔로우 유입',profile:'프로필 방문',watch:'시청 시간(시간)',avgView:'평균 시청(초)',ctr:'노출 클릭률(%)',subs:'구독자 증가',completion:'끝까지 본 비율(%)',swipe:'끝까지 넘긴 비율(%)'};
+const KIND_METRICS={'릴스/숏폼':['views','likes','comments','saves','shares','reposts','follows','avgView','completion'],'카드뉴스':['views','likes','comments','saves','shares','reposts','profile','follows','swipe'],'롱폼 영상':['views','watch','avgView','ctr','subs','likes','comments','shares'],'포스터/디자인':['views','likes','comments','saves','shares','reposts'],'기획서':['views','likes','comments'],'기타':['views','likes','comments','saves','shares','reposts']};
 function metricsFor(kind){for(const k in KIND_METRICS)if(L(k)===kind)return KIND_METRICS[k];return KIND_METRICS['기타']}
 const mainLabel=kind=>{const k=metricsFor(kind)[0];return k==='views'?'조회수':k==='impressions'?'노출':METRICS[k]};
 const latest=w=>{const m=(w.metrics||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const x=m[m.length-1]||{};return +x.views?x:Object.assign({},x,{views:+x.impressions||+x.reach||0})};
-const engagement=w=>{const m=latest(w);const v=+m.views||+m.reach||0;if(!v)return 0;return ((+m.likes||0)+(+m.comments||0)+(+m.saves||0)+(+m.shares||0))/v*100};
-function totals(works){const t={views:0,likes:0,comments:0,saves:0,shares:0,count:works.length};for(const w of works){const m=latest(w);for(const k of ['views','likes','comments','saves','shares'])t[k]+=+m[k]||0}return t}
+const engagement=w=>{const m=latest(w);const v=+m.views||+m.reach||0;if(!v)return 0;return ((+m.likes||0)+(+m.comments||0)+(+m.saves||0)+(+m.shares||0)+(+m.reposts||0))/v*100};
+function totals(works){const t={views:0,likes:0,comments:0,saves:0,shares:0,reposts:0,count:works.length};for(const w of works){const m=latest(w);for(const k of ['views','likes','comments','saves','shares','reposts'])t[k]+=+m[k]||0}return t}
 function formatStats(works){const g={};for(const w of works){const v=+latest(w).views||0;if(!v)continue;for(const f of (w.formats||[])){(g[f]=g[f]||{n:0,sum:0,best:null});g[f].n++;g[f].sum+=v;if(!g[f].best||v>+latest(g[f].best).views)g[f].best=w}}return Object.entries(g).map(([f,o])=>({format:f,n:o.n,avg:Math.round(o.sum/o.n),best:o.best})).sort((a,b)=>b.avg-a.avg)}
 function badges(){
   const out=[];const ws=S.works.filter(w=>w.uploadDate);

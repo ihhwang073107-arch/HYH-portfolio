@@ -106,7 +106,7 @@ async function detail(id){
 async function shot(btn,cb){
   const fs=await pick('image/*',true);if(!fs.length)return;
   if(!St.aiReady()&&!(await St.claudeSample())){toast('캡처 읽기는 AI 연결이 필요해요. 관리자 › AI 연결');return}
-  withAI(btn,async()=>{const r=await St.ai(`인스타그램/틱톡/유튜브 인사이트 화면 캡처입니다. 보이는 숫자를 읽어 JSON으로 주세요. 없는 값은 null. "1.2만"은 12000, "1.2K"는 1200으로 변환.\n{"views":조회수 또는 재생수,"impressions":노출,"reach":도달한 계정,"likes":좋아요,"comments":댓글,"saves":저장,"shares":공유,"follows":팔로우,"profile":프로필 방문,"watch":시청 시간(시간 단위),"avgView":평균 시청 시간(초 단위),"ctr":노출 클릭률(%),"subs":구독자 증가,"completion":끝까지 본 비율(%),"swipe":카드를 끝까지 넘긴 비율(%),"followers":총 팔로워(프로필 화면일 때)}`,{json:true,images:fs});cb(r)});
+  withAI(btn,async()=>{const r=await St.ai(`인스타그램/틱톡/유튜브 인사이트 화면 캡처입니다. 보이는 숫자를 읽어 JSON으로 주세요. 없는 값은 null. "1.2만"은 12000, "1.2K"는 1200으로 변환.\n{"views":조회수 또는 재생수,"impressions":노출,"reach":도달한 계정,"likes":좋아요,"comments":댓글,"saves":저장,"shares":공유(보내기),"reposts":리포스트,"follows":팔로우,"profile":프로필 방문,"watch":시청 시간(시간 단위),"avgView":평균 시청 시간(초 단위),"ctr":노출 클릭률(%),"subs":구독자 증가,"completion":끝까지 본 비율(%),"swipe":카드를 끝까지 넘긴 비율(%),"followers":총 팔로워(프로필 화면일 때)}`,{json:true,images:fs});cb(r)});
 }
 V.shot=shot;
 
