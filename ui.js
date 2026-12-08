@@ -62,7 +62,10 @@ function dlA(blob,name){const a=document.createElement('a');a.href=URL.createObj
 
 /* 차트 */
 const charts={};
-function chart(id,cfg){if(!window.Chart){const el=document.getElementById(id);if(el)el.parentElement.innerHTML='<p class="mut sm">차트를 불러오지 못했어요(인터넷 연결 확인).</p>';return}if(charts[id])charts[id].destroy();const el=document.getElementById(id);if(!el)return;
+/* 필요할 때만 외부 도구 불러오기 (첫 화면을 가볍게) */
+const _ld={};function loadScript(src){return _ld[src]=_ld[src]||new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete _ld[src];no(new Error('불러오기 실패'))};document.head.appendChild(s)})}
+const CHART_SRC='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',XLSX_SRC='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+function chart(id,cfg){if(!window.Chart){loadScript(CHART_SRC).then(()=>chart(id,cfg)).catch(()=>{const el=document.getElementById(id);if(el)el.parentElement.innerHTML='<p class="mut sm">차트를 불러오지 못했어요(인터넷 연결 확인).</p>'});return}if(charts[id])charts[id].destroy();const el=document.getElementById(id);if(!el)return;
   const cs=getComputedStyle(document.documentElement);const mut=cs.getPropertyValue('--mut').trim(),line=cs.getPropertyValue('--line').trim();
   Chart.defaults.color=mut;Chart.defaults.font.family=cs.getPropertyValue('--sans').trim();Chart.defaults.borderColor=line;
   cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,boxHeight:10,usePointStyle:true}},tooltip:{backgroundColor:'#24222a',borderColor:'#3a3742',borderWidth:1,padding:10}},scales:cfg.type==='doughnut'?undefined:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:line},ticks:{callback:v=>Store.fmtN(v)}}}},cfg.options||{});
@@ -92,5 +95,5 @@ function countUp(root=document,sel='.kpi .v, .nums b'){if(RM)return;$$(sel,root)
   const fmt=v=>{let s=v.toFixed(dec);if(comma)s=Number(s).toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec});return s+suf};
   const step=now=>{const k=Math.min(1,(now-st)/D);const e=1-Math.pow(1-k,3);el.textContent=fmt(end*e);if(k<1)requestAnimationFrame(step);else el.textContent=t};el.textContent=fmt(0);requestAnimationFrame(step)})}
 function tagC(t){if(TAG_C[t])return TAG_C[t];const i=Store.EVENT_TAGS.indexOf(t);return PAL[(i<0?0:i)%PAL.length]}
-window.UI={RM,tagC,reveal,countUp,$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,renderFiles,FS,pick,withAI,download,chart,charts,PAL,PLAT_C,TAG_C,accentFrom,applyAccent,slider,player};
+window.UI={loadScript,XLSX_SRC,RM,tagC,reveal,countUp,$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,renderFiles,FS,pick,withAI,download,chart,charts,PAL,PLAT_C,TAG_C,accentFrom,applyAccent,slider,player};
 })();

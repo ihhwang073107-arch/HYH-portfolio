@@ -12,15 +12,19 @@ LAYOUT: 왼쪽 내비 + 1240px 콘텐츠, 600px 아래에서 한 줄로 쌓임.
   --ac:#121212;--ac2:#121212;--acbg:rgba(18,18,18,.07);--paper:#f4f3f0;
   --ok:#1d6b47;--warn:#8a5d08;--bad:#a3303d;--info:#36578f;
   --r:14px;--r2:10px;
-  --serif:"Playfair Display","NanumSquare Neo",Georgia,serif;
+  --serif:"Playfair Display","NanumSquare Neo","NanumSquare Neo X",Georgia,serif;
   --disp:"Playfair Display",Georgia,"Times New Roman",serif;
-  --sans:"NanumSquare Neo",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --sans:"NanumSquare Neo","NanumSquare Neo X",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 @font-face{font-family:"NanumSquare Neo";src:url("NanumSquareNeo-Lt.woff") format("woff");font-weight:300;font-display:swap}
+@font-face{font-family:"NanumSquare Neo X";src:url("NanumSquareNeo-Lt-x.woff") format("woff");font-weight:300;font-display:swap;unicode-range:U+AC00-D7A3}
 @font-face{font-family:"NanumSquare Neo";src:url("NanumSquareNeo-Rg.woff") format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"NanumSquare Neo X";src:url("NanumSquareNeo-Rg-x.woff") format("woff");font-weight:400;font-display:swap;unicode-range:U+AC00-D7A3}
 @font-face{font-family:"NanumSquare Neo";src:url("NanumSquareNeo-Bd.woff") format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:"NanumSquare Neo X";src:url("NanumSquareNeo-Bd-x.woff") format("woff");font-weight:700;font-display:swap;unicode-range:U+AC00-D7A3}
 @font-face{font-family:"NanumSquare Neo";src:url("NanumSquareNeo-Eb.woff") format("woff");font-weight:800;font-display:swap}
+@font-face{font-family:"NanumSquare Neo X";src:url("NanumSquareNeo-Eb-x.woff") format("woff");font-weight:800;font-display:swap;unicode-range:U+AC00-D7A3}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{background:var(--bg) var(--grain);font:15px/1.65 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}

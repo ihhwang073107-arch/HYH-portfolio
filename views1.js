@@ -103,13 +103,13 @@ V.careers={render(){
   const years=[...new Set(S.careers.map(St.yearOf).filter(Boolean))].sort().reverse();
   main().innerHTML=`
   <div class="ph"><div><h1>경력</h1><p>총 ${S.careers.length}개 · 한 줄로 적으면 기간과 분류를 알아서 채워요</p></div>
-    <div class="row"><button class="btn" id="cBulk">여러 개 한 번에</button><button class="btn" id="cCert">상장·수료증으로 추가</button><button class="btn pri" id="cAdd">+ 경력 추가</button></div></div>
+    <div class="row"><button class="btn" id="cArr">${CF.arr?'✓ 정리 끝내기':'↕ 순서 · 삭제'}</button><button class="btn" id="cBulk">여러 개 한 번에</button><button class="btn" id="cCert">상장·수료증으로 추가</button><button class="btn pri" id="cAdd">+ 경력 추가</button></div></div>
   <form class="quick" id="cQuick" style="margin-bottom:18px"><input id="cQuickIn" placeholder="예: 2026.7~9 토스 멈블 앰버서더, 릴스 10만뷰 우수활동자" aria-label="한 줄 경력 입력"><button class="btn pri sm">분류하기</button></form>
   <div class="toolbar" id="cTb">${toolbar(years)}</div>
   <div id="cList"></div>`;
   wireTb();
   $('#cAdd').onclick=()=>edit({});
-  $('#cBulk').onclick=bulk;$('#cCert').onclick=cert;
+  $('#cArr').onclick=()=>{CF.arr=!CF.arr;CF.pick=new Set();V.careers.render()};$('#cBulk').onclick=bulk;$('#cCert').onclick=cert;
   $('#cQuick').onsubmit=e=>{e.preventDefault();quick($('#cQuickIn').value,e.submitter||$('#cQuick button'))};
   list();
 },detail,edit};
@@ -119,7 +119,7 @@ function tagEdit(id,after){const c=S.careers.find(x=>x.id===id);if(!c)return;
       const on=v=>r.k==='honor'?(c.honors||[]).some(h=>h.kind===v):rMatch(r,c,v);
       return `<div style="display:grid;gap:6px"><span class="sm mut">${esc(rLabel(r))}${single?' <span class="dim">· 하나만</span>':''}</span><div class="chips" data-tr="${esc(r.k)}">${opts.map(v=>`<button type="button" class="chip ${on(v)?'on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}<input data-tadd placeholder="+ 새 항목" style="width:110px;padding:4px 10px;font-size:13px;border-radius:99px"></div></div>`}).join('');
     const per=c.start?(fmtD(c.start)+(c.end?' ~ '+(c.end==='now'?'현재':fmtD(c.end)):'')):'';
-    const html=head('빠른 수정','이름 · 기간 · 분류를 바로 고쳐요')+`<div class="form" style="margin-bottom:18px"><label class="f full">활동 이름<input id="qeT" value="${esc(c.title)}"></label><label class="f">기관 · 브랜드<input id="qeO" value="${esc(c.org||'')}"></label><label class="f">활동 기간<input id="qeP" value="${esc(per)}" placeholder="2026.07 ~ 2026.09"></label></div><div class="stack" style="gap:16px">${rows}</div><div class="mfoot"><span class="sm mut">누르는 즉시 저장돼요</span><button class="btn pri" id="tgDone">완료</button></div>`;
+    const html=head('빠른 수정','이름 · 기간 · 분류를 바로 고쳐요')+`<div class="form" style="margin-bottom:18px"><label class="f full">활동 이름<input id="qeT" value="${esc(c.title)}"></label><label class="f">기관 · 브랜드<input id="qeO" value="${esc(c.org||'')}"></label><label class="f">활동 기간<input id="qeP" value="${esc(per)}" placeholder="2026.07 ~ 2026.09"></label></div><div class="stack" style="gap:16px">${rows}</div><div class="mfoot"><button class="btn ghost danger" id="tgDel" type="button">삭제</button><div class="row"><span class="sm mut">누르는 즉시 저장돼요</span><button class="btn pri" id="tgDone">완료</button></div></div>`;
     if(!$('#modal').hidden&&$('#tgDone'))$('#mbody').innerHTML=html;else openModal(html,{close:after});
     $$('[data-tr]').forEach(g=>{const k=g.dataset.tr;const r=fRows().find(x=>x.k===k);
       g.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;
@@ -134,15 +134,17 @@ function tagEdit(id,after){const c=S.careers.find(x=>x.id===id);if(!c)return;
     $('#qeT').onchange=e=>{const v=e.target.value.trim();if(!v){e.target.value=c.title;toast('이름을 비울 수는 없어요');return}c.title=v;if(c.pf&&c.pf.auto)c.pf=null;St.save('careers');toast('이름을 바꿨어요')};
     $('#qeO').onchange=e=>{c.org=e.target.value.trim();St.save('careers')};
     $('#qeP').onchange=e=>{const t=e.target.value;const p=St.parsePeriod(t.replace(/진행\s*중/,'현재'));c.start=p.start;c.end=/현재/.test(t)?'now':p.end;St.save('careers');toast('기간을 바꿨어요')};
-    $('#tgDone').onclick=()=>closeModal()};
+    $('#tgDone').onclick=()=>closeModal();
+    $('#tgDel').onclick=async()=>{if(!(await ask(`'${c.title}' 경력을 삭제할까요?`,'삭제',true)))return;delCareers([c.id]);closeModal();V.careers.render()}};
   draw()}
 function chip(x,on,n){return `<button class="chip ${on?'on':''}" data-v="${esc(x)}">${esc(x)}${n!=null?` <span class="dim">${n}</span>`:''}</button>`}
 function cnt(fn){return S.careers.filter(fn).length}
-function filtered(){const q=CF.q.toLowerCase();const R=fRows();return S.careers.filter(c=>R.every(r=>{const sel=(CF.sel[r.k]||[]).filter(v=>rOpts(r).includes(v));if(!sel.length)return true;return (BUILTIN[r.k]&&BUILTIN[r.k].all)?sel.every(v=>rMatch(r,c,v)):sel.some(v=>rMatch(r,c,v))})&&(!CF.year||St.yearOf(c)===CF.year||(c.end&&c.end!=='now'?c.end.slice(0,4)>=CF.year&&St.yearOf(c)<=CF.year:c.end==='now'&&St.yearOf(c)<=CF.year))&&(!q||(c.title+c.role+c.org+(c.notes||[]).map(n=>n.text).join(' ')).toLowerCase().includes(q))).sort((a,b)=>(b.start||'')<(a.start||'')?-1:1)}
+function filtered(){const q=CF.q.toLowerCase();const R=fRows();const r=S.careers.filter(c=>R.every(r=>{const sel=(CF.sel[r.k]||[]).filter(v=>rOpts(r).includes(v));if(!sel.length)return true;return (BUILTIN[r.k]&&BUILTIN[r.k].all)?sel.every(v=>rMatch(r,c,v)):sel.some(v=>rMatch(r,c,v))})&&(!CF.year||St.yearOf(c)===CF.year||(c.end&&c.end!=='now'?c.end.slice(0,4)>=CF.year&&St.yearOf(c)<=CF.year:c.end==='now'&&St.yearOf(c)<=CF.year))&&(!q||(c.title+c.role+c.org+(c.notes||[]).map(n=>n.text).join(' ')).toLowerCase().includes(q)));return St.careerOrder(r)}
 function honorTags(c){return Object.values(c.ctags||{}).flat().map(x=>`<span class="tag">#${esc(x)}</span>`).join(' ')+' '+(c.honors||[]).map(h=>`<span class="tag ${h.kind===St.L('수상')?'ac':h.kind===St.L('우수활동자')?'ok':h.kind===St.L('기록 달성')?'info':'warn'}">${esc(h.label)}</span>`).join(' ')}
 function list(){
   const L=filtered(),el=$('#cList');
   if(!L.length){el.innerHTML='<div class="empty">조건에 맞는 경력이 없어요.</div>';return}
+  if(CF.arr){arrange(L,el);return}
   if(CF.view==='trophy'){
     const items=[];for(const c of L)for(const h of (c.honors||[]))if(!(CF.sel.honor||[]).length||CF.sel.honor.includes(h.kind))items.push({c,h});
     el.innerHTML=items.length?`<div class="grid g3">${items.map(({c,h})=>`<div class="trophy card click" data-c="${c.id}"><div class="k">${esc(h.kind)} · ${fmtD(c.start).slice(0,7)}</div><div class="g">${esc(h.label)}</div><div class="sm mut">${esc(c.title)}</div></div>`).join('')}</div>`:'<div class="empty">선정·수상 기록이 없어요.</div>';
@@ -155,6 +157,32 @@ function list(){
   $$('.citem,.card.click[data-c]',el).forEach(x=>{if(x.querySelector('[data-tg]'))return;const b=document.createElement('button');b.type='button';b.className='btn ghost sm';b.dataset.tg=x.dataset.c;b.textContent='✎ 수정';b.title='이름 · 기간 · 분류 바로 고치기';b.style.cssText='min-height:28px;padding:0 10px';(x.querySelector('.row[style*="gap:4px"]')||x).appendChild(b)});
   $$('[data-tg]',el).forEach(b=>b.onclick=e=>{e.stopPropagation();tagEdit(b.dataset.tg,()=>{list();})});
   $$('[data-c]',el).forEach(x=>x.onclick=()=>detail(x.dataset.c));
+}
+
+/* 순서 바꾸기 · 삭제 모드 */
+function delCareers(ids){const set=new Set(ids);S.careers.splice(0,S.careers.length,...S.careers.filter(x=>!set.has(x.id)));S.works.forEach(w=>{if(set.has(w.careerId))w.careerId=''});St.save('careers');St.save('works')}
+function arrange(L,el){
+  CF.pick=CF.pick||new Set();
+  const by={};for(const c of L){const y=St.yearOf(c)||'날짜 없음';(by[y]=by[y]||[]).push(c)}
+  const ys=Object.keys(by).sort().reverse();
+  el.innerHTML=`<div class="card" style="display:grid;gap:12px">
+    <div class="row between"><p class="sm mut">↑↓로 같은 해 안의 순서를 바꿔요. 포트폴리오에도 이 순서로 나와요.</p>
+      <div class="row"><button class="btn sm" id="arSort">날짜순으로 정렬</button><button class="btn sm danger" id="arDel" ${CF.pick.size?'':'disabled'}>선택한 ${CF.pick.size}개 삭제</button></div></div>
+    ${ys.map(y=>`<div><h3 style="margin:6px 0">${y}</h3>${by[y].map((c,i)=>`<div class="row" style="flex-wrap:nowrap;gap:8px;padding:8px 6px;border-top:1px solid var(--line)">
+      <input type="checkbox" data-pk="${c.id}" ${CF.pick.has(c.id)?'checked':''} aria-label="선택" style="width:18px;height:18px;flex:none">
+      <span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.title)}</b><span class="sm dim">${fmtPeriod(c)}</span></span>
+      <button class="btn ghost sm" data-up="${c.id}" ${i?'':'disabled'} aria-label="위로">↑</button>
+      <button class="btn ghost sm" data-dn="${c.id}" ${i<by[y].length-1?'':'disabled'} aria-label="아래로">↓</button>
+      <button class="btn ghost sm danger" data-rm="${c.id}" aria-label="삭제">삭제</button></div>`).join('')}</div>`).join('')}</div>`;
+  const grp=id=>{const c=S.careers.find(x=>x.id===id);const y=St.yearOf(c)||'날짜 없음';return by[y]};
+  const swap=(id,d)=>{if(!S.settings.careerManual){S.careers.splice(0,S.careers.length,...St.careerOrder(S.careers));S.settings.careerManual=true;St.save('settings')}const g=grp(id);const i=g.findIndex(x=>x.id===id);const o=g[i+d];if(!o)return;
+    const a=S.careers.findIndex(x=>x.id===id),b=S.careers.findIndex(x=>x.id===o.id);[S.careers[a],S.careers[b]]=[S.careers[b],S.careers[a]];St.save('careers');list()};
+  $$('[data-up]',el).forEach(b=>b.onclick=()=>swap(b.dataset.up,-1));
+  $$('[data-dn]',el).forEach(b=>b.onclick=()=>swap(b.dataset.dn,1));
+  $$('[data-pk]',el).forEach(b=>b.onchange=()=>{b.checked?CF.pick.add(b.dataset.pk):CF.pick.delete(b.dataset.pk);const d=$('#arDel');d.disabled=!CF.pick.size;d.textContent=`선택한 ${CF.pick.size}개 삭제`});
+  $$('[data-rm]',el).forEach(b=>b.onclick=async()=>{const c=S.careers.find(x=>x.id===b.dataset.rm);if(!(await ask(`'${c.title}' 경력을 삭제할까요?`,'삭제',true)))return;delCareers([c.id]);CF.pick.delete(c.id);toast('삭제했어요');V.careers.render()});
+  $('#arDel').onclick=async()=>{if(!(await ask(`선택한 경력 ${CF.pick.size}개를 삭제할까요? 되돌릴 수 없어요.`,'삭제',true)))return;delCareers([...CF.pick]);toast(CF.pick.size+'개 삭제했어요');CF.pick=new Set();V.careers.render()};
+  $('#arSort').onclick=async()=>{if(!(await ask('모든 경력을 시작 날짜 최신순으로 다시 정렬할까요? 직접 바꾼 순서는 사라져요.','정렬')))return;S.careers.sort((a,b)=>(b.start||'').localeCompare(a.start||''));S.settings.careerManual=false;St.save('settings');St.save('careers');list()};
 }
 
 /* 한 줄 입력 → 분류 */
@@ -233,7 +261,7 @@ async function detail(id){
   const h2=$('#mbody .mhead h2');if(h2){h2.title='눌러서 이름 고치기';h2.style.cursor='text';h2.onclick=()=>tagEdit(id,()=>detail(id))}
   $('#cWork').onclick=()=>V.works.edit({careerId:id});
   $$('[data-w]').forEach(x=>x.onclick=()=>V.works.detail(x.dataset.w));
-  $('#cDel').onclick=async()=>{if(await ask('이 경력을 삭제할까요?','삭제',true)){S.careers=S.careers.filter(x=>x.id!==id);St.save('careers');closeModal();V.careers.render()}};
+  $('#cDel').onclick=async()=>{if(await ask('이 경력을 삭제할까요?','삭제',true)){delCareers([id]);closeModal();V.careers.render()}};
 }
 function ctx(c){const ws=S.works.filter(w=>w.careerId===c.id);return `활동명: ${c.title}\n기간: ${fmtPeriod(c)}\n유형: ${c.type}\n성과: ${(c.honors||[]).map(h=>h.label).join(', ')}\n역할: ${c.role}\n활동 기록:\n${(c.notes||[]).map(n=>'- '+n.date+' '+n.text).join('\n')}\n관련 제작물: ${ws.map(w=>w.title+' (조회 '+(latest(w).views||0)+', 형식 '+(w.formats||[]).join('/')+')').join('; ')}`}
 async function pfAI(c){const r=await St.ai(`아래 활동 정보를 포트폴리오에 넣을 문장으로 정리해 주세요. 과장 없이 사실만, 수치가 있으면 앞에, 명사형 종결.\n${ctx(c)}\nJSON: {"headline":"35자 이내 한 줄","bullets":["핵심 성과 2~3개, 각 40자 이내"]}`,{json:true});return {headline:r.headline||'',bullets:(r.bullets||[]).slice(0,4),auto:true}}
@@ -246,7 +274,7 @@ function bulk(){
   openModal(head('여러 경력 한 번에 추가','한 줄에 하나씩 붙여넣거나, 엑셀 파일을 올리세요')+`<textarea id="bTxt" rows="8" placeholder="2026.07~2026.08 현대약품 랩클 서포터즈 랩메이트 2기, 우수활동자&#10;2025 교내 토론대회 대상"></textarea>
   <div class="row" style="margin-top:10px"><button class="btn" id="bXls">엑셀 파일 올리기</button><button class="btn pri" id="bParse">분류하기</button></div><div id="bOut" style="margin-top:16px"></div>`,{wide:true});
   $('#bParse').onclick=e=>parseLines($('#bTxt').value.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({text:t})),e.target);
-  $('#bXls').onclick=async()=>{const [f]=await pick('.xlsx,.xls,.csv');if(!f)return;if(!window.XLSX){toast('엑셀 도구를 불러오는 중이에요. 잠시 후 다시 눌러주세요');return}const wb=XLSX.read(await f.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});let hi=rows.findIndex(r=>r.some(x=>/활동명|활동 기간|기간/.test(String(x))));const hd=hi>=0?rows[hi].map(String):[];const col=re=>hd.findIndex(x=>re.test(x));const ci={p:col(/기간|일자/),t:col(/활동명|수상명|이름/),r:col(/역할|상세|내용/),n:col(/비고|실적/)};
+  $('#bXls').onclick=async()=>{const [f]=await pick('.xlsx,.xls,.csv');if(!f)return;if(!window.XLSX){try{toast('엑셀 도구를 불러오는 중…');await UI.loadScript(UI.XLSX_SRC)}catch(e){toast('엑셀 도구를 못 불러왔어요. 인터넷 연결을 확인해 주세요');return}}const wb=XLSX.read(await f.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});let hi=rows.findIndex(r=>r.some(x=>/활동명|활동 기간|기간/.test(String(x))));const hd=hi>=0?rows[hi].map(String):[];const col=re=>hd.findIndex(x=>re.test(x));const ci={p:col(/기간|일자/),t:col(/활동명|수상명|이름/),r:col(/역할|상세|내용/),n:col(/비고|실적/)};
     const items=rows.slice(hi+1).filter(r=>r.some(x=>String(x).trim())).map(r=>{const g=i=>i>=0?String(r[i]):'';return {text:[g(ci.p),g(ci.t),g(ci.r),g(ci.n)].join(' , '),period:g(ci.p),title:g(ci.t),role:g(ci.r),note:g(ci.n)}});parseLines(items,$('#bXls'))};
 }
 async function parseLines(items,btn){

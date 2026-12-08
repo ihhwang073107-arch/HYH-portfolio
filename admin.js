@@ -12,7 +12,8 @@ async function side(){
   const p=S.profile;drawNav();$('#sideName').textContent=p.name||'내 아카이브';
   const m=$('#sideMono');m.style.backgroundImage=`url('${await St.photoURL()}')`;m.textContent=''
   const lb=S.settings.lastBackup;const st=$('#saveState');
-  if(!St.persistent){st.textContent='이 화면에서는 저장이 유지되지 않아요';st.style.color='var(--warn)'}
+  if(window.Sync&&Sync.ready()){const i=Sync.info();st.textContent=Sync.status.state==='err'?'⚠ 동기화 오류':i.last?'동기화됨 '+new Date(i.last).toTimeString().slice(0,5):'동기화 켜짐';st.style.color=Sync.status.state==='err'?'var(--warn)':''}
+  else if(!St.persistent){st.textContent='이 화면에서는 저장이 유지되지 않아요';st.style.color='var(--warn)'}
   else if(!lb||diffDays(today(),lb)>14){st.innerHTML=`<a href="#settings" style="color:var(--warn)">백업한 지 ${lb?diffDays(today(),lb)+'일':'오래'} 됐어요</a>`}
   else st.textContent='마지막 백업 '+fmtD(lb);
   applyAccent(p.accent);
@@ -180,6 +181,15 @@ V.settings={async render(){
     <div id="pubLog" class="sm mut" style="margin-top:10px;white-space:pre-wrap"></div>
     ${se.lastPublish?`<p class="sm dim">마지막 발행 ${fmtD(se.lastPublish)}${gh.site&&/^https:\/\//.test(gh.site)?` · <a href="${esc(gh.site)}" target="_blank" rel="noopener">${esc(gh.site)}</a>`:gh.owner&&gh.repo?` · <a href="https://${esc(gh.owner)}.github.io/${esc(gh.repo)}/" target="_blank" rel="noopener">${esc(gh.owner)}.github.io/${esc(gh.repo)}</a>`:''}</p>`:''}</div>
 
+  <div class="card sec" id="syncCard"><h2>기기 간 자동 동기화</h2><p class="sm mut" style="margin:6px 0 14px">켜 두면 컴퓨터·휴대폰 어디서 저장하든 몇 초 뒤 비공개 GitHub 저장소에 올라가고, 다른 기기는 열 때 자동으로 받아와요. 위 "포트폴리오 발행"의 GitHub 사용자 이름·토큰을 같이 써요.</p>
+    <div class="form"><label class="f">데이터 저장소 이름 (비공개)<input id="syR" value="${esc((se.sync&&se.sync.repo)||'HYH-data')}"></label>
+      <label class="f">상태<span id="syS" class="sm" style="padding:10px 0">${se.sync&&se.sync.on?'켜짐':'꺼짐'}</span></label></div>
+    <div class="row" style="margin-top:12px">${se.sync&&se.sync.on?'<button class="btn pri" id="syNow">지금 동기화</button><button class="btn ghost" id="syOff">끄기</button>':'<button class="btn pri" id="syOn">동기화 켜기</button>'}</div>
+    <details class="sm mut" style="margin-top:12px"><summary>처음 한 번 준비하기</summary><ol style="margin:8px 0 0 18px;line-height:1.9">
+      <li>GitHub에서 <b>New repository</b> → 이름 <b>HYH-data</b> → <b>Private</b> 선택 → 만들기</li>
+      <li>GitHub → Settings → Developer settings → Fine-grained tokens → 지금 쓰는 토큰 → <b>Edit</b> → Repository access에 <b>HYH-data</b> 추가 → Save</li>
+      <li>여기서 <b>동기화 켜기</b> (다른 기기도 토큰을 넣고 똑같이 켜기)</li></ol></details></div>
+
   <div class="card sec"><h2>백업 · 옮기기</h2><p class="sm mut" style="margin:6px 0 14px">모든 데이터와 첨부 파일이 파일 하나로 저장돼요. 다른 기기나 브라우저에서 "가져오기"하면 그대로 이어서 쓸 수 있어요.</p>
     <div class="row"><button class="btn pri" id="bkE">백업 파일 받기</button><button class="btn" id="bkI">백업 가져오기</button><label class="row sm"><input type="checkbox" id="bkK"> API 키·토큰도 포함</label></div></div>
 
@@ -239,7 +249,16 @@ V.settings={async render(){
   $('#pfPub').onclick=e=>{saveGH();publish(e.target)};
   $('#pfDl').onclick=async()=>{const pf=St.buildPortfolio({});download(new Blob([JSON.stringify(pf,null,1)],{type:'application/json'}),'portfolio.json');toast('사진은 GitHub 발행 때 함께 올라가요')};
   $('#bkE').onclick=async e=>{e.target.disabled=true;e.target.textContent='만드는 중…';try{const b=await St.exportAll($('#bkK').checked);download(b,`archive-backup-${today()}.json`);se.lastBackup=today();St.save('settings');side();toast('백업 파일을 받았어요')}finally{e.target.disabled=false;e.target.textContent='백업 파일 받기'}};
-  $('#bkI').onclick=async()=>{const [f]=await pick('.json,application/json');if(!f)return;if(!(await ask('지금 데이터를 백업 파일 내용으로 바꿀까요?','가져오기')))return;try{await St.importAll(JSON.parse(await f.text()));toast('가져왔어요');await side();route()}catch(e){toast(e.message||'파일을 읽지 못했어요')}};
+  const syS=$('#syS');if(syS&&window.Sync){const show=x=>{syS.textContent=x.state==='err'?'⚠ '+x.msg:x.state==='sync'?x.msg:x.state==='wait'?'저장 대기 중…':(se.sync&&se.sync.on?'켜짐 · 최신 상태':'꺼짐');syS.style.color=x.state==='err'?'var(--warn)':''};Sync.onStatus(show);if(Sync.status.state!=='off')show(Sync.status)}
+  const syGo=async(btn,fn)=>{btn.disabled=true;try{await fn()}finally{btn.disabled=false}};
+  if($('#syOn'))$('#syOn').onclick=e=>syGo(e.target,async()=>{const gh=se.gh;if(!gh.owner||!gh.token){toast('위 "포트폴리오 발행"에 GitHub 사용자 이름과 토큰을 먼저 넣어주세요');return}
+    se.sync={on:true,repo:$('#syR').value.trim()||'HYH-data'};await St.saveNow('settings');
+    try{let choice='mine';if(await Sync.hasCloud()){choice=(await ask('클라우드에 이미 저장된 데이터가 있어요. 그 데이터를 이 기기로 받아올까요? (다른 기기에서 쓰던 내용이면 "받아오기")','받아오기'))?'cloud':'mine';if(choice==='mine'&&!(await ask('이 기기 데이터로 클라우드를 덮어쓸까요?','덮어쓰기',true))){se.sync.on=false;await St.saveNow('settings');return}}
+      const ok=await Sync.enable(choice);if(!ok)throw new Error(Sync.status.msg||'동기화 실패');toast('동기화를 켰어요');await side();route()}
+    catch(e){se.sync.on=false;await St.saveNow('settings');toast(e.message);V.settings.render()}});
+  if($('#syNow'))$('#syNow').onclick=e=>syGo(e.target,async()=>{se.sync.repo=$('#syR').value.trim()||'HYH-data';await St.saveNow('settings');const got=await Sync.pull();if(Sync.status.state!=='err')await Sync.push();if(Sync.status.state==='err')toast(Sync.status.msg);else{toast(got?'다른 기기 변경 사항을 받았어요':'최신 상태예요');await side();route()}});
+  if($('#syOff'))$('#syOff').onclick=async()=>{se.sync.on=false;await St.saveNow('settings');toast('이 기기의 동기화를 껐어요');V.settings.render()};
+  $('#bkI').onclick=async()=>{const [f]=await pick('.json,application/json');if(!f)return;if(!(await ask('지금 데이터를 백업 파일 내용으로 바꿀까요?','가져오기')))return;try{await St.importAll(JSON.parse(await f.text()));if(window.Sync)Sync.markAll();toast('가져왔어요');await side();route()}catch(e){toast(e.message||'파일을 읽지 못했어요')}};
   $('#tpS').onclick=()=>{$$('[data-tp]').forEach(t=>{const st=t.value.split('\n').map(l=>l.split(',')).filter(a=>a[0].trim()).map(a=>[a[0].trim(),-Math.abs(parseInt(a[1])||0)]);if(st.length)se.templates[t.dataset.tp]=st});St.save('settings');toast('템플릿 저장')};
   $('#tpNew').onclick=()=>{openModal(head('새 템플릿')+form([{k:'n',label:'템플릿 이름',full:true,ph:'예: 브랜드 협찬 릴스'}])+`<div class="mfoot"><span></span><button class="btn pri" id="tpOk">만들기</button></div>`);$('#tpOk').onclick=()=>{const n=$('#ff_n').value.trim();if(!n)return;se.templates[n]=[['기획',-3],['제작',-1],['마감',0]];St.save('settings');closeModal();V.settings.render()}};
   $('#rst').onclick=async()=>{if(await ask('정말 전부 지울까요? 되돌릴 수 없어요.','전부 삭제',true)){await St.resetAll();location.reload()}};
@@ -332,6 +351,9 @@ async function publish(btn){
   await side();
   const mu=S.settings.music||{};if(window.BGM&&mu.admin)BGM.init({vol:mu.vol,file:mu.file?await St.fileURL(mu.file):'',title:mu.title});
   window.addEventListener('hashchange',route);
+  if(window.Sync){Sync.onStatus(x=>{const e=$('#saveState');if(!e||!Sync.ready())return;e.style.color=x.state==='err'?'var(--warn)':'';e.textContent=x.state==='err'?'⚠ 동기화 오류':x.state==='sync'?'동기화 '+x.msg:x.state==='wait'?'저장 대기…':'동기화됨 '+new Date().toTimeString().slice(0,5)});
+    Sync.onPulled(async()=>{await side();const m=$('#modal');if(m&&m.hidden)route();toast('다른 기기에서 바뀐 내용을 받았어요')})}
   if(!S.profile.onboarded)onboarding();else route();
+  if(window.Sync&&Sync.ready())Sync.check();
 })();
 })();

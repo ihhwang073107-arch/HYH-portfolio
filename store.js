@@ -69,6 +69,8 @@ const fmtN=n=>{n=+n||0;if(n>=1e8)return (n/1e8).toFixed(1).replace(/\.0$/,'')+'�
 const fmtD=s=>{if(!s)return '';if(s==='now')return '현재';const p=s.split('-');return p[0]+(p[1]?'.'+p[1]:'')+(p[2]?'.'+p[2]:'')};
 const fmtPeriod=c=>c.end?fmtD(c.start)+' ~ '+fmtD(c.end):fmtD(c.start);
 const yearOf=c=>(c.start||'').slice(0,4);
+/* 경력 순서: 직접 바꾼 적 있으면 연도별 + 내가 정한 순서, 아니면 날짜 최신순 */
+function careerOrder(arr){const man=S.settings&&S.settings.careerManual;return arr.map((c,i)=>[c,i]).sort((a,b)=>man?(yearOf(b[0]).localeCompare(yearOf(a[0]))||a[1]-b[1]):((b[0].start||'').localeCompare(a[0].start||'')||a[1]-b[1])).map(x=>x[0])}
 const isOngoing=c=>c.end==='now'||(c.end&&c.end.length>=7&&c.end>=today().slice(0,c.end.length)&&c.start<=today());
 
 /* 기간 문장 인식: "2026.7~9", "2026.08.28 ~ 2026.10.26", "2025 ~ 현재", "2023.09.02" 등 */
@@ -165,16 +167,16 @@ async function load(){
   if(first){const sd=seed();for(const k in sd){S[k]=sd[k];await put('data',k,S[k])}await put('data','profile',S.profile);await put('data','settings',S.settings)}
   return S;
 }
-const timers={};
-function save(name){clearTimeout(timers[name]);timers[name]=setTimeout(()=>put('data',name,S[name]).catch(e=>console.error(e)),150)}
-function saveNow(name){return put('data',name,S[name])}
+const timers={};let changeHook=null;const onChange=fn=>{changeHook=fn};const ping=n=>{try{changeHook&&changeHook(n)}catch(e){}};
+function save(name){ping(name);clearTimeout(timers[name]);timers[name]=setTimeout(()=>put('data',name,S[name]).catch(e=>console.error(e)),150)}
+function saveNow(name){ping(name);return put('data',name,S[name])}
 
 /* 파일 */
 const urlCache={};
-async function putFile(file){const id='f_'+uid();await put('files',id,{id,name:file.name||'file',type:file.type||'application/octet-stream',size:file.size,date:today(),blob:file});return id}
+async function putFile(file){const id='f_'+uid();ping('files');await put('files',id,{id,name:file.name||'file',type:file.type||'application/octet-stream',size:file.size,date:today(),blob:file});return id}
 async function getFile(id){return get('files',id)}
 async function fileURL(id){if(!id)return '';if(urlCache[id])return urlCache[id];const f=await getFile(id);if(!f)return '';return urlCache[id]=URL.createObjectURL(f.blob)}
-async function delFile(id){if(urlCache[id]){URL.revokeObjectURL(urlCache[id]);delete urlCache[id]}await del('files',id)}
+async function delFile(id){ping('files');if(urlCache[id]){URL.revokeObjectURL(urlCache[id]);delete urlCache[id]}await del('files',id)}
 
 /* 백업 */
 const b64=blob=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)});
@@ -199,10 +201,15 @@ async function resetAll(){for(const k of await keys('files'))await del('files',k
 
 /* ---------- AI ---------- */
 const blobToB64=b64;
+/* AI에 보내는 사진은 긴 변 1600px JPEG로 줄여서 보냄 (업로드가 훨씬 빨라짐) */
+async function shrink(b,max=1600){try{if(!b||!/^image\/(png|jpe?g|webp|heic|heif)/i.test(b.type||'')||b.size<350*1024)return b;
+  const bm=await createImageBitmap(b);const k=Math.min(1,max/Math.max(bm.width,bm.height));const w=Math.round(bm.width*k),h=Math.round(bm.height*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(bm,0,0,w,h);
+  const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return o&&o.size<b.size?o:b}catch(e){return b}}
 function aiReady(){const a=S.settings&&S.settings.ai;return !!(a&&((a.provider==='gemini'||a.provider==='anthropic')&&a.key))}
 async function claudeSample(){try{if(window.claude&&typeof window.claude.use==='function'){return await window.claude.use('sample')}}catch(e){}return null}
 async function ai(prompt,{images=[],json=false}={}){
-  const a=S.settings.ai;
+  const a=S.settings.ai;images=await Promise.all(images.map(im=>shrink(im)));
   const sys='당신은 뷰티 콘텐츠 크리에이터이자 미디어커뮤니케이션 전공 대학생의 커리어 비서입니다. 한국어로 간결하고 구체적으로 답합니다.'+(json?' 반드시 JSON만 출력하고 다른 말은 하지 마세요.':'');
   let text='';
   if(a.provider==='gemini'&&a.key){
@@ -291,7 +298,7 @@ function buildPortfolio(fileMap){
   const p=S.profile,sec=S.settings.pfSections;const fm=id=>id?(fileMap?fileMap[id]||'':id):'';
   const pubW=S.works.filter(w=>w.public);
   const out={generated:new Date().toISOString(),profile:{coverWord:p.coverWord||'',coverWords:p.coverWords||'',name:p.name,nameEn:p.nameEn,tagline:p.tagline,bio:p.bio,intro:p.intro,education:p.education,sns:p.sns,photo:fm(p.photo)||DEF_PHOTO,cover:fm(p.cover)||DEF_COVER,accent:p.accent,email:p.showEmail===false?'':(p.email||''),phone:p.showPhone?(p.phone||''):''},sections:sec};
-  out.careers=S.careers.filter(c=>c.public!==false).map(c=>{const s=c.pf&&c.pf.headline?c.pf:pfSummaryFallback(c);return {id:c.id,title:c.title,org:c.org||'',start:c.start,end:c.end,type:c.type,scope:c.scope,fields:c.fields||[],honors:c.honors||[],headline:s.headline,bullets:s.bullets||[],featured:!!c.featured,works:pubW.filter(w=>w.careerId===c.id).map(w=>w.id)}});
+  out.careers=careerOrder(S.careers).filter(c=>c.public!==false).map(c=>{const s=c.pf&&c.pf.headline?c.pf:pfSummaryFallback(c);return {id:c.id,title:c.title,org:c.org||'',start:c.start,end:c.end,type:c.type,scope:c.scope,fields:c.fields||[],honors:c.honors||[],headline:s.headline,bullets:s.bullets||[],featured:!!c.featured,works:pubW.filter(w=>w.careerId===c.id).map(w=>w.id)}});
   out.works=pubW.map(w=>{const m=latest(w);return {id:w.id,title:w.title,kind:w.kind,formats:w.formats||[],platform:w.platform,channel:w.channel,account:w.account||'',url:w.url||'',uploadDate:w.uploadDate,images:(w.images||[]).map(fm),video:fm(w.video),thumb:fm(w.thumb||(w.images||[])[0]),tried:w.tried||'',insight:w.insight||'',regret:w.showReview?w.regret||'':'',next:w.showReview?w.next||'':'',plans:w.showPlans?(w.plans||[]).map(fm):[],metrics:Object.assign({},...Object.keys(METRICS).filter(k=>m[k]!=null&&m[k]!=='').map(k=>({[k]:+m[k]})),{views:+m.views||0,likes:+m.likes||0,comments:+m.comments||0,saves:+m.saves||0,shares:+m.shares||0}),mainLabel:mainLabel(w.kind),mkeys:metricsFor(w.kind),er:+engagement(w).toFixed(1),rating:w.rating||0,career:(S.careers.find(c=>c.id===w.careerId)||{}).title||'',product:(S.products.find(x=>x.id===w.productId)||{}).name||''}});
   out.totals=(()=>{const by={};for(const w of pubW){const k=w.platform||'기타';by[k]=by[k]||[];by[k].push(w)}const r={all:totals(pubW),platforms:{}};for(const k in by)r.platforms[k]=totals(by[k]);return r})();
   out.formats=formatStats(pubW).map(f=>({format:f.format,n:f.n,avg:f.avg,best:f.best&&f.best.title}));
@@ -413,7 +420,7 @@ function seed(){
 }
 
 window.Store={CERT_KINDS,CERT_ST,METRICS,KIND_METRICS,metricsFor,mainLabel,S,COLS,SCOPES,SCORES,DOC_KINDS,IDEA_ST,APP_STAGES,LISTS,L,renameItem,addItem,removeItem,moveItem,countUse,isDone,applyLists,TYPES,HONORS,FIELDS,FORMATS,WORK_KINDS,PLATFORMS,EVENT_TAGS,APP_CATS,COLLAB_ST,DEFAULT_TEMPLATES,
-  uid,esc,pad,ymd,today,parseD,addDays,diffDays,fmtN,fmtD,fmtPeriod,yearOf,isOngoing,parsePeriod,classify,tagEvent,planStages,
-  load,save,saveNow,putFile,getFile,fileURL,delFile,exportAll,importAll,resetAll,b64,ai,aiReady,claudeSample,
+  uid,esc,pad,ymd,today,careerOrder,parseD,addDays,diffDays,fmtN,fmtD,fmtPeriod,yearOf,isOngoing,parsePeriod,classify,tagEvent,planStages,
+  load,save,saveNow,onChange,put,get,keys,unb64,putFile,getFile,fileURL,delFile,exportAll,importAll,resetAll,b64,ai,aiReady,claudeSample,
   photoURL,coverURL,DEF_PHOTO,DEF_COVER,latest,engagement,totals,formatStats,badges,embedOf,buildPortfolio,pfSummaryFallback,get persistent(){return persistent}};
 })();
