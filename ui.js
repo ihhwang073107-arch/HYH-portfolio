@@ -94,7 +94,7 @@ function liveThumb(url,kind,ratio){const em=Store.embedOf(url);if(!em||(em.kind!
 const _ltRO=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>fitOne(e.target))):null;
 function fitOne(box){const f=box.querySelector('iframe');if(!f)return;const bw=box.clientWidth,bh=box.clientHeight;if(!bw||!bh)return;
   if(box.dataset.lk==='tiktok'){const W=340,k=bw/W;f.style.width=W+'px';f.style.height=Math.ceil(bh/k)+'px';f.style.transform=`scale(${k})`;return}
-  const W=400,HEAD=54,mh=W*(+box.dataset.r||1.25);const k=Math.min(bw/W,bh/mh);
+  const W=400,HEAD=108,mh=W*(+box.dataset.r||1.25);/* 인스타 임베드 위쪽 계정 줄 높이(현재 레이아웃 기준) */const k=Math.min(bw/W,bh/mh);
   const left=(bw-W*k)/2,top=(bh-mh*k)/2-HEAD*k;
   f.style.width=W+'px';f.style.height=Math.ceil(HEAD+mh+260)+'px';f.style.transform=`translate(${left}px,${top}px) scale(${k})`}
 function fitLive(root){(root||document).querySelectorAll('.lt:not([data-fit])').forEach(b=>{b.dataset.fit='1';fitOne(b);_ltRO&&_ltRO.observe(b)})}
@@ -118,6 +118,8 @@ function autoSlides(root){(root||document).querySelectorAll('[data-slider][data-
   let t=setInterval(()=>{if(!document.body.contains(s)){clearInterval(t);return}const end=s.scrollLeft+s.clientWidth>=s.scrollWidth-4;s.scrollTo({left:end?0:s.scrollLeft+s.clientWidth,behavior:'smooth'})},2600);
   const stop=()=>{clearInterval(t)};['pointerdown','wheel','keydown','touchstart'].forEach(ev=>s.addEventListener(ev,stop,{once:true,passive:true}));w.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',stop,{once:true}))})}
 function wireNew(){fitLive();autoSlides();if(_ssIO)document.querySelectorAll('[data-ss]:not([data-io])').forEach(el=>{el.dataset.io='1';_ssIO.observe(el)})}
+/* 화면에 새 카드가 그려질 때마다 자동으로 맞춤 */
+if(window.MutationObserver){let _q=0;new MutationObserver(()=>{if(_q)return;_q=requestAnimationFrame(()=>{_q=0;wireNew()})}).observe(document.documentElement,{childList:true,subtree:true})}
 /* 게시물 링크 임베드 우선, 없으면 올린 사진 — 둘 다 있으면 버튼으로 바꿔 보기 */
 function media(url,imgs,videoURL){imgs=imgs||[];
   if(videoURL)return player(url,videoURL)+(imgs.length?slider(imgs):'');
