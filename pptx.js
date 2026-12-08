@@ -107,9 +107,13 @@ async function work(pp,o,n,w){
     s.addText(w.platform||w.kind||'게시물',{x:bx,y:by+bh/2-0.6,w:bw,h:0.6,align:'center',fontFace:KO,fontSize:22,bold:true,color:INK});
     s.addText(okURL(w.url)?'게시물 보기 ↗':'이미지 없음',{x:bx,y:by+bh/2+0.05,w:bw,h:0.4,align:'center',fontFace:KO,fontSize:12,color:MUT,hyperlink:okURL(w.url)?{url:w.url}:undefined})}
   const rx=bx+bw+0.5,rw=W-M-rx;
-  if(w.template){const K=S.works.filter(x=>x.templateId===w.id);s.addText(`👑 직접 만든 템플릿 · ${K.length}회 사용`,{x:rx,y:H-1.4,w:rw,h:0.35,fontFace:KO,fontSize:11,bold:true,color:'8A6A12'})}
+  if(w.template){s.addText(`👑 직접 만든 템플릿 · 반복 운영 시리즈`,{x:rx,y:H-1.4,w:rw,h:0.35,fontFace:KO,fontSize:11,bold:true,color:'8A6A12'})}
   s.addText([w.kind,w.platform,fmtD(w.uploadDate),w.channel==='other'?(w.account||'브랜드 계정'):'개인 계정'].filter(Boolean).join('  ·  '),{x:rx,y:1.0,w:rw,h:0.35,fontFace:KO,fontSize:11,color:MUT});
   s.addText(clip(w.title,40),{x:rx,y:1.35,w:rw,h:0.9,fontFace:KO,fontSize:26,bold:true,color:INK,valign:'top'});
+  if(w.template){const t=St.tplStats(w);const tiles=[[t.count+'편','운영 게시물'],[fmtN(t.total),'총 조회수'],[fmtN(t.avg),'게시물당 평균'],t.time?[t.time,'제작 시간']:null].filter(Boolean);const tw2=(rw-0.3*(tiles.length-1))/tiles.length;
+    tiles.forEach(([v,l],i)=>{const x=rx+i*(tw2+0.3);s.addShape('rect',{x,y:2.45,w:tw2,h:1.15,fill:{color:CARD},line:{color:LINE,width:0.5}});s.addText(String(v),{x:x+0.15,y:2.5,w:tw2-0.3,h:0.65,fontFace:SERIF,fontSize:20,color:INK,fit:'shrink'});s.addText(l,{x:x+0.15,y:3.12,w:tw2-0.3,h:0.35,fontFace:KO,fontSize:10,color:MUT,bold:true})});
+    const T2=[];if(t.period)T2.push({text:'운영 기간  '+t.period+'\n',options:{fontSize:12,color:INK}});t.best.filter(b=>okURL(b.url)).forEach((b,i)=>T2.push({text:`대표작 ${i+1}${b.views?' · '+fmtN(b.views):''} ↗\n`,options:{fontSize:12,color:INK,hyperlink:{url:b.url}}}));if(w.insight)T2.push({text:'\n'+clip(w.insight,200),options:{fontSize:12,color:INK}});
+    if(T2.length)s.addText(T2,{x:rx,y:3.85,w:rw,h:2.6,fontFace:KO,valign:'top'});return}
   const ks=MK.filter(k=>+m[k]).slice(0,4);if(!ks.length&&+m.views)ks.push('views');
   const tw=(rw-0.3*(Math.max(ks.length,1)-1))/Math.max(ks.length,1);
   ks.forEach((k,i)=>{const x=rx+i*(tw+0.3);s.addShape('rect',{x,y:2.45,w:tw,h:1.15,fill:{color:CARD},line:{color:LINE,width:0.5}});

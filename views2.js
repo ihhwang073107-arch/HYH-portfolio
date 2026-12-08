@@ -7,11 +7,12 @@ const chanL=c=>c==='other'?'남의 계정':'내 계정';
 const stars=n=>n?'<span class="stars" aria-label="'+n+'점">'+'★'.repeat(n)+'<span style="color:var(--line2)">'+'★'.repeat(5-n)+'</span></span>':'';
 
 /* ================= 제작물 ================= */
-const WF={kind:'',chan:'',plat:'',fmt:'',q:'',sort:'new',kids:false};
+const WF={view:'',kind:'',chan:'',plat:'',fmt:'',q:'',sort:'new',kids:false};
 const WS={on:false,pick:new Set()};
 V.works={async render(){
-  main().innerHTML=`<div class="ph"><div><h1>제작물</h1><p>${S.works.length}개 · 링크를 붙이면 사이트 안에서 바로 재생돼요</p></div><div class="row"><button class="btn" id="wSel">${WS.on?'✓ 선택 끝내기':'☑ 여러 개 선택'}</button><button class="btn" id="wPpt">PPT로 뽑기</button><button class="btn pri" id="wAdd">+ 제작물 추가</button></div></div>
+  main().innerHTML=`<div class="ph"><div><h1>제작물</h1><p>${S.works.length}개 · 링크를 붙이면 사이트 안에서 바로 재생돼요</p></div><div class="row"><button class="btn" id="wBulk">링크 여러 개 · 파일로 추가</button><button class="btn" id="wSel">${WS.on?'✓ 선택 끝내기':'☑ 여러 개 선택'}</button><button class="btn" id="wPpt">PPT로 뽑기</button><button class="btn pri" id="wAdd">+ 제작물 추가</button></div></div>
   <div class="toolbar">
+    <div class="row"><span class="lab">보기</span><div class="chips" data-f="view">${[['','전체 제작물'],['tpl','👑 템플릿만 모아 보기']].map(([k,l])=>`<button class="chip ${WF.view===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div>
     <div class="row"><span class="lab">유형</span><div class="chips" data-f="kind">${['',...St.WORK_KINDS].map(k=>`<button class="chip ${WF.kind===k?'on':''}" data-v="${esc(k)}">${k||'전체'}</button>`).join('')}</div></div>
     <div class="row"><span class="lab">채널</span><div class="chips" data-f="chan">${[['','전체'],['mine','내 계정'],['other','남의 계정']].map(([k,l])=>`<button class="chip ${WF.chan===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div>
       <div class="chips" data-f="plat">${['',...St.PLATFORMS].map(k=>`<button class="chip ${WF.plat===k?'on':''}" data-v="${esc(k)}">${k||'모든 플랫폼'}</button>`).join('')}</div></div>
@@ -20,7 +21,7 @@ V.works={async render(){
   </div><div id="wList"></div>`;
   $$('.toolbar [data-f]').forEach(g=>g.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;WF[g.dataset.f]=b.dataset.v;V.works.render()});
   $('#wQ').oninput=e=>{WF.q=e.target.value;wlist()};$('#wSort').onchange=e=>{WF.sort=e.target.value;wlist()};
-  $('#wPpt').onclick=()=>PPT.open();$('#wAdd').onclick=()=>edit({});$('#wSel').onclick=()=>{WS.on=!WS.on;WS.pick=new Set();V.works.render()};
+  $('#wPpt').onclick=()=>PPT.open();$('#wAdd').onclick=()=>edit({});$('#wBulk').onclick=bulkAdd;$('#wSel').onclick=()=>{WS.on=!WS.on;WS.pick=new Set();V.works.render()};
   wlist();
 },edit,detail};
 async function cardHTML(w){
@@ -29,26 +30,89 @@ async function cardHTML(w){
   const m=latest(w);const kids=w.template?S.works.filter(x=>x.templateId===w.id):[];
   const kv=kids.reduce((a,x)=>a+(+latest(x).views||0),0);
   const sel=WS.on?`<span class="pick ${WS.pick.has(w.id)?'on':''}" aria-hidden="true">✓</span>`:'';
-  return `<div class="wcard ${w.template?'tpl':''} ${WS.on&&WS.pick.has(w.id)?'picked':''}" data-w="${w.id}"><div class="th">${UI.thumbBox(urls,w.url,w.kind,w.thumbRatio,w.platform||w.kind)}${w.template?`<span class="tplmark">템플릿 · ${kids.length}</span>`:''}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span>${sel}</div><div class="bd"><b>${esc(w.title)}</b>
+  return `<div class="wcard ${w.template?'tpl':''} ${WS.on&&WS.pick.has(w.id)?'picked':''}" data-w="${w.id}"><div class="th">${UI.thumbBox(urls,w.url,w.kind,w.thumbRatio,w.platform||w.kind)}${w.template?`<span class="tplmark">템플릿 · ${St.tplStats(w).count}편</span>`:''}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span>${sel}</div><div class="bd"><b>${esc(w.title)}</b>
     <div class="row between sm"><span class="mut">${esc(w.kind||'')} · ${fmtD(w.uploadDate)}</span>${stars(w.rating)}</div>
-    ${w.template?`<div class="row sm" style="gap:10px"><span>사용 <b class="num">${kids.length}</b>회</span><span class="mut">합계 조회수 ${fmtN(kv+(+m.views||0))}</span></div>`:`<div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div>`}
-    <div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.careerId?'<span class="tag">활동 연결</span>':''}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`}
+    ${w.template?(()=>{const t=St.tplStats(w);return `<div class="row sm" style="gap:10px"><span><b class="num">${t.count}</b>편 운영</span><span class="mut">평균 ${fmtN(t.avg)}</span><span class="mut">합계 ${fmtN(t.total)}</span></div>`})():`<div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div>`}
+    <div class="row" style="gap:4px">${(w.links||[]).map(x=>`<span class="tag info">+${esc(x.platform)}</span>`).join('')}${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.careerId?'<span class="tag">활동 연결</span>':''}${w.collabId&&S.collabs.find(c=>c.id===w.collabId)?`<span class="tag ok">${esc(S.collabs.find(c=>c.id===w.collabId).brand)}</span>`:''}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`}
 async function wlist(){
   const q=WF.q.toLowerCase();
-  let L=S.works.filter(w=>(!WF.kind||w.kind===WF.kind)&&(!WF.chan||w.channel===WF.chan)&&(!WF.plat||w.platform===WF.plat)&&(!WF.fmt||(w.formats||[]).includes(WF.fmt))&&(!q||(w.title+(w.caption||'')+(w.hashtags||'')).toLowerCase().includes(q)));
+  let L=S.works.filter(w=>(!WF.kind||w.kind===WF.kind)&&(!WF.chan||w.channel===WF.chan)&&(!WF.plat||w.platform===WF.plat||(w.links||[]).some(x=>x.platform===WF.plat))&&(!WF.fmt||(w.formats||[]).includes(WF.fmt))&&(!q||(w.title+(w.caption||'')+(w.hashtags||'')).toLowerCase().includes(q)));
   const key={new:w=>w.uploadDate||'',views:w=>+latest(w).views||0,er:engagement,rating:w=>w.rating||0}[WF.sort];
   L.sort((a,b)=>key(b)>key(a)?1:key(b)<key(a)?-1:0);
   const tpls=L.filter(w=>w.template);const hidden=L.filter(w=>!w.template&&w.templateId&&S.works.some(t=>t.id===w.templateId));
-  const rest=L.filter(w=>WF.kids||!hidden.includes(w));/* 템플릿도 날짜 순서 그대로 섞여서 나옴 */
+  const rest=WF.view==='tpl'?tpls:L.filter(w=>WF.kids||!hidden.includes(w));/* 템플릿도 날짜 순서 그대로 섞여서 나옴 */
   const el=$('#wList');
   if(!L.length){el.innerHTML=`<div class="empty">${S.works.length?'조건에 맞는 제작물이 없어요.':'아직 제작물이 없어요. 릴스 링크나 카드뉴스 이미지를 올려보세요.'}</div>`;return}
   const rc=[];for(const w of rest)rc.push(await cardHTML(w));
-  el.innerHTML=`    ${hidden.length?`<p class="sm mut" style="margin:6px 0 10px">템플릿으로 만든 게시물 ${hidden.length}개는 템플릿 안에 묶여 있어요. <button class="btn sm ghost" id="wKids">${WF.kids?'다시 묶기':'펼쳐 보기'}</button></p>`:''}
+  el.innerHTML=`    ${WF.view==='tpl'&&!tpls.length?'<div class="empty">아직 템플릿이 없어요. 제작물 수정 창에서 "👑 템플릿"을 켜거나, 여러 개 선택 → 템플릿으로 표시를 눌러 보세요.</div>':''}
+    ${hidden.length&&WF.view!=='tpl'?`<p class="sm mut" style="margin:6px 0 10px">템플릿으로 만든 게시물 ${hidden.length}개는 템플릿 안에 묶여 있어요. <button class="btn sm ghost" id="wKids">${WF.kids?'다시 묶기':'펼쳐 보기'}</button></p>`:''}
     <div class="grid g4">${rc.join('')}</div>
     ${WS.on?`<div class="selbar"><b id="wsN">${WS.pick.size}개 선택</b><button class="btn sm" data-ba="all">전체 선택</button><button class="btn sm pri" data-ba="career">활동 연결</button><button class="btn sm" data-ba="collab">협찬 건 연결</button><button class="btn sm" data-ba="tplin">템플릿에 묶기</button><button class="btn sm" data-ba="tpl">👑 템플릿으로 표시</button><button class="btn sm" data-ba="pub">공개 · 비공개</button><button class="btn sm danger" data-ba="del">삭제</button></div>`:''}`;
   if($('#wKids'))$('#wKids').onclick=()=>{WF.kids=!WF.kids;wlist()};
   $$('[data-w]',el).forEach(x=>x.onclick=()=>{if(!WS.on){detail(x.dataset.w);return}const id=x.dataset.w;WS.pick.has(id)?WS.pick.delete(id):WS.pick.add(id);x.classList.toggle('picked');x.querySelector('.pick').classList.toggle('on');$('#wsN').textContent=WS.pick.size+'개 선택'});
   $$('[data-ba]',el).forEach(b=>b.onclick=()=>bulk(b.dataset.ba,[...L]));
+}
+/* ---------- 링크 여러 개 · 인사이트 파일로 한 번에 추가 ---------- */
+/* 인스타 프로필(릴스 탭)에서 누르면 화면을 끝까지 내리며 링크를 모아 주는 북마크 버튼 */
+const GRAB=String.raw`javascript:(async()=>{const s=new Set();let last=-1,same=0;const take=()=>document.querySelectorAll('a[href]').forEach(a=>{const m=a.href.match(/instagram\.com\/(?:[\w.]+\/)?(reel|p)\/([\w-]+)/);if(m)s.add('https://www.instagram.com/'+m[1]+'/'+m[2]+'/')});while(same<5){take();window.scrollTo(0,document.documentElement.scrollHeight);await new Promise(r=>setTimeout(r,1400));if(s.size===last)same++;else{same=0;last=s.size}}take();const t=[...s].join('\n');const d=document.createElement('div');d.style.cssText='position:fixed;inset:20px;z-index:99999;background:white;border:2px solid black;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;font:14px sans-serif';d.innerHTML='<b>링크 '+s.size+'개를 모았어요. 복사해서 아카이브에 붙여 넣으세요.</b>';const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='flex:1;font:12px monospace';const b=document.createElement('button');b.textContent='복사하고 닫기';b.style.cssText='padding:10px;border-radius:10px;background:black;color:white;border:0;font-weight:700';b.onclick=async()=>{ta.select();try{await navigator.clipboard.writeText(t)}catch(e){document.execCommand('copy')}d.remove()};d.append(ta,b);document.body.append(d);ta.select()})()`;
+function normURL(u){const m=u.match(/instagram\.com\/(?:[\w.]+\/)?(reel|reels|p|tv)\/([\w-]+)/);if(m)return 'https://www.instagram.com/'+(m[1]==='p'?'p':'reel')+'/'+m[2]+'/';return u.replace(/[?#].*$/,'').replace(/\/$/,'')}
+function platOf(u){return /instagram/.test(u)?'인스타그램':/tiktok/.test(u)?'틱톡':/youtu/.test(u)?'유튜브':'기타'}
+function kindOf(u,t){t=(t||'').toLowerCase();if(/reel|릴스|video|동영상|short/.test(t)||/\/reel\/|tiktok|shorts/.test(u))return '릴스/숏폼';if(/carousel|캐러셀|슬라이드|image|사진|이미지/.test(t)||/\/p\//.test(u))return '카드뉴스';if(/youtu/.test(u))return '롱폼 영상';return '기타'}
+/* CSV 읽기 (따옴표·줄바꿈 처리) */
+function parseCSV(txt){txt=txt.replace(/^﻿/,'');const rows=[];let row=[],cur='',q=false;for(let i=0;i<txt.length;i++){const c=txt[i];
+  if(q){if(c==='"'){if(txt[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+  else if(c==='"')q=true;else if(c===','||c==='\t'){row.push(cur);cur=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur=''}else cur+=c}
+  if(cur||row.length){row.push(cur);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+const COLMAP={url:/permalink|퍼머링크|고유\s*링크|게시물\s*링크|^링크$|url/i,date:/publish\s*time|게시\s*시간|게시\s*날짜|업로드|date|날짜/i,desc:/description|설명|캡션|caption|title|제목/i,type:/post\s*type|게시물\s*유형|유형|type/i,
+  views:/^views$|조회|plays|재생/i,reach:/reach|도달/i,impressions:/impressions|노출/i,likes:/likes|좋아요|reactions/i,comments:/comments|댓글/i,shares:/shares|공유/i,saves:/saves|저장/i,follows:/follows|팔로우/i,reposts:/repost|리포스트/i,account:/account\s*username|계정\s*사용자\s*이름|username/i};
+function mapCols(head){const m={};head.forEach((h,i)=>{h=h.trim();for(const k in COLMAP){if(m[k]===undefined&&COLMAP[k].test(h)){m[k]=i;break}}});return m}
+const numv=v=>{v=String(v||'').replace(/[,\s]/g,'');return /^\d+(\.\d+)?$/.test(v)?+v:0};
+function ymdOf(v){const m=String(v||'').match(/(\d{4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');const m2=String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m2?m2[3]+'-'+m2[1].padStart(2,'0')+'-'+m2[2].padStart(2,'0'):''}
+function bulkAdd(){
+  openModal(head('링크 여러 개 · 파일로 한 번에 추가','하나하나 긁어 오지 않아도 돼요. 이미 있는 게시물은 알아서 건너뛰어요.')+`
+  <div class="stack" style="gap:16px">
+    <div class="card" style="background:var(--s2)"><h4>① 내 인스타 릴스 링크 한 번에 모으기 (컴퓨터)</h4>
+      <ol class="sm" style="margin:8px 0 0 18px;line-height:1.9">
+        <li>아래 버튼을 브라우저 <b>북마크 바로 끌어다 놓아요</b> (Ctrl+Shift+B로 북마크 바 켜기)</li>
+        <li>인스타그램 웹에서 내 프로필 → <b>릴스</b> 탭을 열어요 (게시물 탭에서 누르면 카드뉴스도 모여요)</li>
+        <li>북마크의 <b>📎 릴스 링크 모으기</b>를 눌러요 → 자동으로 끝까지 내리면서 링크를 모아요</li>
+        <li>다 모이면 <b>복사하고 닫기</b> → 아래 칸에 붙여 넣기</li></ol>
+      <div class="row" style="margin-top:10px"><a class="btn pri" id="grab" href="#" draggable="true" title="북마크 바로 끌어다 놓으세요">📎 릴스 링크 모으기</a><span class="sm mut">← 누르지 말고 끌어다 놓기</span></div></div>
+    <div><h4>② 링크 붙여 넣기</h4><textarea id="bkL" rows="6" placeholder="링크를 줄마다, 또는 아무렇게나 붙여 넣어도 링크만 골라내요"></textarea>
+      <div class="form" style="margin-top:8px"><label class="f">업로드 계정<select id="bkC"><option value="mine">내 계정</option><option value="other">남의 계정 (공식·브랜드·단체)</option></select></label><label class="f">계정 이름 (선택)<input id="bkA" placeholder="@이현저현"></label></div></div>
+    <div class="card" style="background:var(--s2)"><h4>③ 또는 인사이트 파일(CSV)로 링크 + 숫자까지 한 번에</h4>
+      <p class="sm" style="margin-top:6px;line-height:1.8">메타 비즈니스 스위트(business.facebook.com) → <b>인사이트 → 콘텐츠</b> → 인스타그램 선택 → 기간 정하고 <b>내보내기(CSV)</b>. 받은 파일을 넣으면 링크 · 날짜 · 설명 · 조회수 · 좋아요 · 저장 · 공유가 한 번에 들어가요. (프로페셔널 계정 필요)</p>
+      <input type="file" id="bkF" accept=".csv,.tsv,text/csv" style="margin-top:8px"></div>
+    <div id="bkLog" class="sm mut"></div></div>
+  <div class="mfoot"><span></span><div class="row"><button class="btn" data-close>닫기</button><button class="btn pri" id="bkGo">추가하기</button></div></div>`,{wide:true});
+  const g=$('#grab');g.setAttribute('href',GRAB);g.onclick=e=>{e.preventDefault();toast('누르지 말고 북마크 바로 끌어다 놓아 주세요')};
+  const have=new Set(S.works.map(w=>w.url&&normURL(w.url)).filter(Boolean));
+  const add=(o)=>{const u=normURL(o.url);if(!u||have.has(u))return false;have.add(u);
+    const t=(o.desc||'').split(/\n/)[0].replace(/#\S+/g,'').trim().slice(0,40);
+    const w={id:St.uid(),title:t||((o.kind||kindOf(u))==='릴스/숏폼'?'릴스':'게시물')+(o.date?' '+o.date.slice(2).replace(/-/g,'.'):' '+u.match(/\/([\w-]+)\/?$/)[1].slice(0,6)),
+      kind:o.kind||kindOf(u),platform:platOf(u),channel:$('#bkC').value,account:$('#bkA').value.trim(),url:u,uploadDate:o.date||'',caption:o.desc||'',public:false,images:[],formats:[],metrics:[]};
+    if(o.m&&Object.values(o.m).some(Boolean))w.metrics.push(Object.assign({date:today()},o.m));
+    S.works.push(w);return true};
+  $('#bkF').onchange=async e=>{const f=e.target.files[0];if(!f)return;const rows=parseCSV(await f.text());if(rows.length<2){toast('파일에서 내용을 못 찾았어요');return}
+    const cm=mapCols(rows[0]);
+    /* 링크 열이 없으면: 게시 날짜(+제목)로 기존 제작물을 찾아 숫자만 채움 */
+    if(cm.url===undefined){if(cm.date===undefined){toast('파일에 링크나 날짜 열이 없어요');return}
+      let ok=0;const miss=[];for(const r of rows.slice(1)){const d=ymdOf(r[cm.date]);if(!d)continue;const t=(r[cm.desc]||'').trim();
+        let C=S.works.filter(w=>w.uploadDate===d);if(C.length>1&&t){const key=t.replace(/\s/g,'').slice(0,6);const C2=C.filter(w=>(w.title+(w.caption||'')).replace(/\s/g,'').includes(key));if(C2.length)C=C2}
+        const m={};['views','reach','likes','comments','shares','saves','follows','reposts'].forEach(k=>{if(cm[k]!==undefined){const v=numv(r[cm[k]]);if(v)m[k]=v}});
+        if(C.length===1&&Object.keys(m).length){C[0].metrics=C[0].metrics||[];C[0].metrics.push(Object.assign({date:today()},m));ok++}else miss.push(d+(t?' '+t:''))}
+      St.save('works');$('#bkLog').textContent=`${ok}개에 인사이트 숫자를 넣었어요`+(miss.length?` · 못 찾은 것: ${miss.join(', ')}`:'');toast(`${ok}개 입력했어요`);V.works.render();return}
+    let n=0,skip=0,upd=0;for(const r of rows.slice(1)){const url=(r[cm.url]||'').trim();if(!/^https?:/.test(url))continue;
+      const m={};['views','reach','likes','comments','shares','saves','follows','reposts'].forEach(k=>{if(cm[k]!==undefined){const v=numv(r[cm[k]]);if(v)m[k]=v}});
+      if(!m.views&&cm.impressions!==undefined){const v=numv(r[cm.impressions]);if(v)m.views=v}
+      const u=normURL(url);const ex=S.works.find(w=>w.url&&normURL(w.url)===u);
+      if(ex){if(Object.keys(m).length){ex.metrics=ex.metrics||[];ex.metrics.push(Object.assign({date:today()},m));upd++}else skip++;continue}
+      if(add({url,date:ymdOf(r[cm.date]),desc:r[cm.desc]||'',kind:kindOf(url,r[cm.type]),m}))n++;else skip++}
+    St.save('works');$('#bkLog').textContent=`새로 ${n}개 추가 · 이미 있던 ${upd}개는 숫자만 업데이트${skip?` · ${skip}개 건너뜀`:''}`;toast(`${n}개 추가했어요`);V.works.render();};
+  $('#bkGo').onclick=()=>{const urls=($('#bkL').value.match(/https?:\/\/[^\s"'<>]+/g)||[]).filter(u=>/instagram|tiktok|youtu/.test(u));
+    if(!urls.length){toast('붙여 넣은 내용에서 인스타 · 틱톡 · 유튜브 링크를 못 찾았어요');return}
+    let n=0;urls.forEach(u=>{if(add({url:u}))n++});St.save('works');closeModal();
+    toast(`${n}개 추가했어요${urls.length-n?` (이미 있던 ${urls.length-n}개 건너뜀)`:''}`);WF.kind='';V.works.render()};
 }
 /* 여러 개 한 번에 */
 function pickList(title,sub,items,cur){return new Promise(res=>{
@@ -75,7 +139,8 @@ async function bulk(a,L){
 const WFIELDS=(w={})=>[
   {k:'title',label:'제목',full:true},
   {k:'kind',label:'유형',t:'select',opts:St.WORK_KINDS},
-  {k:'platform',label:'플랫폼',t:'select',opts:St.PLATFORMS},
+  {k:'platform',label:'플랫폼 (대표)',t:'select',opts:St.PLATFORMS},
+  {k:'xlinks',label:'다른 플랫폼에도 올렸다면 링크 (틱톡 · 유튜브 등, 줄마다 하나)',t:'textarea',full:true,ph:'https://www.tiktok.com/@...\nhttps://youtube.com/shorts/...'},
   {k:'channel',label:'업로드 계정',t:'select',opts:[['mine','내 계정'],['other','남의 계정 (공식·브랜드·단체)']]},
   {k:'account',label:'계정 이름',ph:'@olhyiioh'},
   {k:'url',label:'게시물 · 영상 링크 (붙여 넣으면 그대로 보여요)',full:true,ph:'인스타 게시물·릴스 · 틱톡 · 유튜브 · 구글 드라이브 링크'},
@@ -83,8 +148,13 @@ const WFIELDS=(w={})=>[
   {k:'careerId',label:'관련 경력',t:'select',opts:[['','없음'],...S.careers.slice().sort((a,b)=>(b.start||'')<(a.start||'')?-1:1).map(c=>[c.id,c.title.slice(0,40)])]},
   {k:'formats',label:'형식',t:'multi',opts:[...new Set([...St.FORMATS,...S.works.flatMap(w=>w.formats||[])])],add:true,full:true},
   {k:'productId',label:'사용 제품',t:'select',opts:[['','없음'],...S.products.map(p=>[p.id,p.brand?p.brand+' '+p.name:p.name])]},
-  {k:'collabId',label:'협찬 건',t:'select',opts:[['','없음'],...S.collabs.map(c=>[c.id,c.brand])]},
+  {k:'collabId',label:'협업 브랜드',t:'select',opts:[['','없음'],['__new','+ 새 브랜드 추가'],...S.collabs.map(c=>[c.id,c.brand])]},
   {k:'template',label:'👑 템플릿(틀)으로 만든 원본이에요',t:'toggle'},
+  {k:'tplCount',label:'👑 이 템플릿으로 올린 게시물 수',t:'number'},
+  {k:'tplPeriod',label:'👑 운영 기간',ph:'예: 2025.03 ~ 2025.11'},
+  {k:'tplTotal',label:'👑 총 조회수 (인사이트 전체 합계)',t:'number'},
+  {k:'tplTime',label:'👑 제작 시간 변화',ph:'예: 한 편 3시간 → 40분'},
+  {k:'tplBest',label:'👑 대표작 1~3개 (줄마다 "링크 조회수")',t:'textarea',full:true,ph:'https://www.instagram.com/p/AAA/ 12000'},
   {k:'templateId',label:'이 템플릿으로 만든 게시물이에요',t:'select',opts:[['','아니에요'],...S.works.filter(x=>x.template&&x.id!==w.id).map(x=>[x.id,'👑 '+x.title.slice(0,36)])]},
   {k:'thumbRatio',label:'링크 썸네일: 게시물 사진 비율 (어색하면 바꿔 보세요)',t:'select',opts:[['','자동 (4:5 세로 카드뉴스)'],['1:1','1:1 정사각 게시물'],['9:16','9:16 릴스 원본']]},
   {k:'images',label:'사진으로 넣기 (링크가 안 될 때만 · 순서대로)',t:'files',accept:'image/*',full:true},
@@ -102,8 +172,25 @@ function edit(w){
   wireForm();
   $('#ff_url').addEventListener('change',e=>{const u=e.target.value;if(/tiktok/.test(u))$('#ff_platform').value='틱톡';else if(/youtu/.test(u))$('#ff_platform').value='유튜브';else if(/instagram/.test(u))$('#ff_platform').value='인스타그램';const m=u.match(/instagram\.com\/([\w.]+)\/(?:p|reel)/);if(m)$('#ff_account').value='@'+m[1]});
   $('#ff_channel').onchange=e=>{if(e.target.value==='other'&&$('#ff_account').value===(S.profile.sns[0]||{}).handle)$('#ff_account').value=''};
+  /* 새 브랜드 칸: '+ 새 브랜드 추가'를 고르면 바로 아래에 펼쳐짐 */
+  const cs=$('#ff_collabId');if(cs){const box=document.createElement('div');box.className='newbrand';box.hidden=true;box.style.cssText='grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;padding:12px;border-radius:12px;background:var(--s2)';
+    box.innerHTML=`<label class="f">브랜드 이름<input id="nbName" placeholder="예: 아비브"></label><label class="f">카테고리<input id="nbCat" placeholder="예: 스킨케어"></label><label class="f">제공 내용 · 제품<input id="nbItem" placeholder="예: 어성초 패드 제품 제공"></label><label class="f">유가 협업<select id="nbPaid"><option value="">아니요 (제품 제공)</option><option value="1">네 (원고료 있음)</option></select></label>`;
+    (cs.closest('.f')||cs).after(box);const tg=()=>{box.hidden=cs.value!=='__new';if(!box.hidden)$('#nbName').focus()};cs.addEventListener('change',tg);}
+  const tg0=$('#ff_template');if(tg0){const tf=['tplCount','tplPeriod','tplTotal','tplTime','tplBest'].map(k=>$('#ff_'+k)).filter(Boolean).map(x=>x.closest('.f')||x);const sh=()=>tf.forEach(x=>x.style.display=tg0.checked?'':'none');tg0.addEventListener('change',sh);sh()}
+  if(v.links&&v.links.length&&$('#ff_xlinks'))$('#ff_xlinks').value=v.links.map(x=>x.url).join('\n');
   $('#wSave').onclick=()=>{const d=collect(WFIELDS(v));if(!d.title){toast('제목을 적어주세요');return}
-    if(ex)Object.assign(ex,d);else{const n=Object.assign({id:St.uid(),metrics:[],rating:0,tried:'',regret:'',next:'',insight:''},d);S.works.push(n);w.id=n.id;if(d.collabId){const c=S.collabs.find(x=>x.id===d.collabId);if(c){c.workIds=[...(c.workIds||[]),n.id];St.save('collabs')}}}
+    /* 다른 플랫폼 링크 */
+    const xs=(String(d.xlinks||'').match(/https?:\/\/[^\s"'<>]+/g)||[]);delete d.xlinks;
+    d.links=xs.map(u=>({url:u,platform:/tiktok/.test(u)?'틱톡':/youtu/.test(u)?'유튜브':/instagram/.test(u)?'인스타그램':'기타'}));
+    /* 새 브랜드 */
+    if(d.collabId==='__new'){const nm=$('#nbName').value.trim();if(!nm){toast('브랜드 이름을 적어주세요');return}
+      const done=St.COLLAB_ST.includes(St.L('완료'))?St.L('완료'):St.COLLAB_ST[St.COLLAB_ST.length-1];
+      const c={id:St.uid(),brand:nm,category:$('#nbCat').value.trim(),item:$('#nbItem').value.trim(),paid:!!$('#nbPaid').value,status:done,date:(d.uploadDate||today()).slice(0,7),careerId:d.careerId||'',workIds:[],public:true};
+      S.collabs.push(c);d.collabId=c.id;St.save('collabs');toast(`'${nm}' 브랜드도 협업 목록에 추가했어요`)}
+    const prevC=ex?ex.collabId:'';
+    if(ex)Object.assign(ex,d);else{const n=Object.assign({id:St.uid(),metrics:[],rating:0,tried:'',regret:'',next:'',insight:''},d);S.works.push(n);w.id=n.id}
+    const wid=ex?ex.id:w.id;
+    if(prevC!==d.collabId){S.collabs.forEach(c=>{if(c.id===prevC)c.workIds=(c.workIds||[]).filter(x=>x!==wid)});const c=S.collabs.find(x=>x.id===d.collabId);if(c&&!(c.workIds||[]).includes(wid))c.workIds=[...(c.workIds||[]),wid];St.save('collabs')}
     St.save('works');closeModal();toast('저장했어요');if(location.hash==='#works')V.works.render();if(w._after)w._after(w.id)};
 }
 async function detail(id){
@@ -116,7 +203,8 @@ async function detail(id){
   openModal(head(w.title,`${esc(w.kind||'')} · ${esc(w.platform||'')} · ${chanL(w.channel)} ${esc(w.account||'')} · ${fmtD(w.uploadDate)}`)+`
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start">
     <div class="stack">${media(w.url,imgs,vid)||'<div class="empty">게시물 링크를 넣거나 사진을 올리면 여기서 볼 수 있어요</div>'}
-      ${w.template?(()=>{const K=S.works.filter(x=>x.templateId===w.id);return `<div class="card tplbox"><h4>👑 이 템플릿으로 만든 게시물 ${K.length}개</h4>${K.length?`<div class="stack" style="gap:4px;margin-top:8px">${K.map(x=>`<button class="btn ghost sm" style="justify-content:space-between;width:100%" data-kid="${x.id}"><span>${esc(x.title)}</span><span class="mut">${fmtD(x.uploadDate)} · ${fmtN(+latest(x).views||0)}</span></button>`).join('')}</div>`:'<p class="sm mut" style="margin-top:6px">제작물 화면에서 "여러 개 선택 → 템플릿에 묶기"로 넣을 수 있어요</p>'}</div>`})():''}
+      ${w.template?(()=>{const K=S.works.filter(x=>x.templateId===w.id);const t=St.tplStats(w);return `<div class="card tplbox"><h4>👑 템플릿 운영 기록</h4><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:10px 0">${[[t.count+'편','운영 게시물'],[fmtN(t.total),'총 조회수'],[fmtN(t.avg),'게시물당 평균'],t.period?[t.period,'운영 기간']:null,t.time?[t.time,'제작 시간']:null].filter(Boolean).map(([v,l])=>`<div><b style="font-size:17px">${esc(String(v))}</b><div class="sm mut">${l}</div></div>`).join('')}</div>${t.best.length?`<div class="sm"><b>대표작</b> ${t.best.map((b,i)=>`<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.title||('대표작 '+(i+1)))}${b.views?' · '+fmtN(b.views):''} ↗</a>`).join(' · ')}</div>`:'<p class="sm mut">수정 창에서 게시물 수 · 총 조회수 · 대표작을 적으면 여기와 포트폴리오에 나와요.</p>'}<h4 style="margin-top:12px">묶인 게시물 ${K.length}개</h4>${K.length?`<div class="stack" style="gap:4px;margin-top:8px">${K.map(x=>`<button class="btn ghost sm" style="justify-content:space-between;width:100%" data-kid="${x.id}"><span>${esc(x.title)}</span><span class="mut">${fmtD(x.uploadDate)} · ${fmtN(+latest(x).views||0)}</span></button>`).join('')}</div>`:'<p class="sm mut" style="margin-top:6px">제작물 화면에서 "여러 개 선택 → 템플릿에 묶기"로 넣을 수 있어요</p>'}</div>`})():''}
+      ${(w.links||[]).length?`<div class="row" style="gap:6px">${w.links.map(x=>`<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.platform)}에서 보기 ↗</a>`).join('')}</div>`:''}
       ${w.templateId&&S.works.find(x=>x.id===w.templateId)?`<button class="btn sm ghost" data-kid="${w.templateId}">👑 템플릿: ${esc(S.works.find(x=>x.id===w.templateId).title)}</button>`:''}
       ${w.caption?`<div class="card" style="background:var(--s2)"><h4>캡션</h4><p class="sm" style="white-space:pre-wrap;margin-top:6px">${esc(w.caption)}</p>${w.hashtags?`<p class="sm" style="color:var(--ac2)">${esc(w.hashtags)}</p>`:''}</div>`:''}
       ${plans.length?`<div class="card" style="background:var(--s2)"><h4>기획안 · 콘티 ${w.showPlans?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h4><div class="stack" style="margin-top:8px;gap:4px">${plans.map(p=>`<a href="${p.u}" target="_blank" rel="noopener" class="sm">${esc(p.n)}</a>`).join('')}</div></div>`:''}
@@ -125,8 +213,9 @@ async function detail(id){
     <div class="stack">
       <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${MK.slice(0,5).map(k=>[St.METRICS[k],m[k]]).concat([['참여율',engagement(w).toFixed(1)+'%']]).map(([l,v])=>`<div class="card kpi" style="padding:12px"><div class="l">${l}</div><div class="v" style="font-size:20px">${typeof v==='string'?v:fmtN(v||0)}</div></div>`).join('')}</div>
       <div class="card" style="background:var(--s2)"><div class="row between"><h3>성과 입력</h3><button class="btn sm" id="mShot">인사이트 캡처로 입력</button></div>
+        ${(w.links||[]).length?`<label class="f" style="margin-top:10px">어느 플랫폼 숫자인가요?<select id="m_platform">${[w.platform,...w.links.map(x=>x.platform)].filter((x,i,a)=>x&&a.indexOf(x)===i).map(p=>`<option>${esc(p)}</option>`).join('')}</select></label>`:''}
         <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px">${[['date','날짜','date'],...MK.map(k=>[k,St.METRICS[k]])].map(([k,l,t])=>`<label class="f">${l}<input id="m_${k}" type="${t||'number'}" inputmode="decimal" step="any" ${k==='date'?`value="${today()}"`:''}></label>`).join('')}<div class="f" style="align-self:end"><button class="btn pri" id="mAdd">추가</button></div></div>
-        ${ms.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>날짜</th>${MK.slice(0,5).map(k=>`<th class="r">${St.METRICS[k]}</th>`).join('')}<th></th></tr></thead><tbody>${ms.map((x,i)=>`<tr><td class="nowrap">${fmtD(x.date)}</td>${MK.slice(0,5).map(k=>`<td class="r">${x[k]!=null?fmtN(x[k]):'-'}</td>`).join('')}<td><button class="btn ghost sm" data-mx="${i}" aria-label="삭제">×</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>
+        ${ms.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>날짜</th>${MK.slice(0,5).map(k=>`<th class="r">${St.METRICS[k]}</th>`).join('')}<th></th></tr></thead><tbody>${ms.map((x,i)=>`<tr><td class="nowrap">${fmtD(x.date)}${x.platform?` <span class="tag">${esc(x.platform)}</span>`:''}</td>${MK.slice(0,5).map(k=>`<td class="r">${x[k]!=null?fmtN(x[k]):'-'}</td>`).join('')}<td><button class="btn ghost sm" data-mx="${i}" aria-label="삭제">×</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>
       <div class="card" style="background:var(--s2)"><h3>셀프 평가 ${w.showReview?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h3><div class="form" style="margin-top:10px">${form([{k:'rating',label:'별점',t:'stars',full:true},{k:'tried',label:'새롭게 시도한 점 (포폴 공개)',t:'textarea',full:true},{k:'regret',label:'아쉬운 점',t:'textarea'},{k:'next',label:'다음 개선 방향',t:'textarea'}],w).replace(/^<div class="form">|<\/div>$/g,'')}</div>
         <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm" id="rSave">평가 저장</button></div></div>
       <div class="card" style="background:var(--s2)"><div class="row between"><div><h3>포폴용 인사이트</h3><p class="sm mut">형식 → 결과 → 배운 점</p></div><button class="btn sm" id="iGen">AI로 쓰기</button></div><textarea id="iTxt" style="margin-top:10px" placeholder="예: POV 형식으로 첫 3초에 고민을 제시해 평균 대비 조회수 3배">${esc(w.insight||'')}</textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" id="iSave">저장</button></div></div>
@@ -134,7 +223,7 @@ async function detail(id){
   <div class="mfoot"><button class="btn ghost danger" id="wDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="wPub" ${w.public?'checked':''}> 포폴 공개</label><label class="switch"><input type="checkbox" id="wRv" ${w.showReview?'checked':''}> 셀프 평가 공개</label><label class="switch"><input type="checkbox" id="wPl" ${w.showPlans?'checked':''}> 기획안 공개</label><button class="btn" id="wEdit">정보 수정</button></div></div>`,{wide:true});
   const rd=k=>{const v=$('#m_'+k).value;return v===''?undefined:(k==='date'?v:+v)};
   $$('[data-kid]').forEach(b=>b.onclick=()=>detail(b.dataset.kid));
-  $('#mAdd').onclick=()=>{const r={};['date',...MK].forEach(k=>{const v=rd(k);if(v!==undefined)r[k]=v});if(Object.keys(r).length<2){toast('숫자를 하나 이상 넣어주세요');return}(w.metrics=w.metrics||[]).push(r);St.save('works');detail(id)};
+  $('#mAdd').onclick=()=>{const r={};['date',...MK].forEach(k=>{const v=rd(k);if(v!==undefined)r[k]=v});if(Object.keys(r).length<2){toast('숫자를 하나 이상 넣어주세요');return}if($('#m_platform')&&$('#m_platform').value!==w.platform)r.platform=$('#m_platform').value;(w.metrics=w.metrics||[]).push(r);St.save('works');detail(id)};
   $$('[data-mx]').forEach(b=>b.onclick=()=>{w.metrics=ms.filter((_,i)=>i!==+b.dataset.mx);St.save('works');detail(id)});
   $('#mShot').onclick=e=>shot(e.target,r=>{for(const k in r)if($('#m_'+k)&&r[k]!=null)$('#m_'+k).value=r[k];toast('숫자를 채웠어요. 확인 후 추가를 누르세요')});
   $('#rSave').onclick=()=>{Object.assign(w,{rating:FS.rating,tried:$('#ff_tried').value,regret:$('#ff_regret').value,next:$('#ff_next').value});St.save('works');toast('평가 저장')};

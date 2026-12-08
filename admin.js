@@ -119,6 +119,7 @@ V.settings={async render(){
     <div class="form" style="flex:1">
       <label class="f">이름<input id="pName" value="${esc(p.name)}"></label><label class="f">영문 이름<input id="pEn" value="${esc(p.nameEn||'')}"></label>
       <label class="f full">카피 한 줄<input id="pTl" value="${esc(p.tagline||'')}"></label>
+      <label class="f full">첫 화면 강조 3개 (쉼표로 구분 · 비우면 자동: 대표 수상 · 브랜드 협업 수 · 최고 조회수)<input id="pHs" value="${esc((p.heroStats||[]).join(', '))}" placeholder="여성가족부장관상, 브랜드 협업 19건, 릴스 32만 뷰"></label>
       <label class="f">표지 큰 글자<input id="pCw" value="${esc(p.coverWord||'')}" placeholder="Portfolio."></label>
       <label class="f">표지 아래 세 단어<input id="pCws" value="${esc(p.coverWords||'')}" placeholder="Plan. Shoot. Prove."></label>
       <p class="sm mut full" style="margin:0">배경을 지운 PNG(누끼) 사진을 올리면 표지에서 큰 글자 앞에 서 있는 모습이 돼요. 일반 사진은 아치 모양 액자에 담겨요. 아이폰은 사진 속 사람을 길게 눌러 "공유 → 이미지 저장"하면 누끼 PNG가 만들어져요.</p>
@@ -240,7 +241,7 @@ V.settings={async render(){
     cutoutDialog(f,setCover)};
   $('#sPh').onclick=async()=>{const [f]=await pick('image/*');if(!f)return;photoId=await St.putFile(f);const u=await St.fileURL(photoId);$('#sPh').style.backgroundImage=`url('${u}')`;acc=await accentFrom(f);applyAccent(acc)};
   $('#edAdd').onclick=()=>{ED.push({school:'',major:'',period:''});drawEd()};$('#snsAdd').onclick=()=>{SNS.push({platform:'인스타그램',handle:'',url:''});drawSns()};
-  $('#pSave').onclick=async()=>{Object.assign(p,{name:$('#pName').value.trim(),nameEn:$('#pEn').value.trim(),tagline:$('#pTl').value.trim(),coverWord:$('#pCw').value.trim(),coverWords:$('#pCws').value.trim(),bio:$('#pBio').value.trim(),intro:$('#pIntro').value.trim(),email:$('#pMail').value.trim(),phone:$('#pPhone').value.trim(),showEmail:$('#pShowMail').checked,showPhone:$('#pShowPhone').checked,education:ED.filter(e=>e.school.trim()),sns:SNS.filter(s=>s.handle.trim()||s.url.trim()),photo:photoId,cover:coverId,accent:acc});await St.saveNow('profile');side();toast('프로필 저장')};
+  $('#pSave').onclick=async()=>{Object.assign(p,{heroStats:$('#pHs').value.split(/[,·]/).map(x=>x.trim()).filter(Boolean).slice(0,3),name:$('#pName').value.trim(),nameEn:$('#pEn').value.trim(),tagline:$('#pTl').value.trim(),coverWord:$('#pCw').value.trim(),coverWords:$('#pCws').value.trim(),bio:$('#pBio').value.trim(),intro:$('#pIntro').value.trim(),email:$('#pMail').value.trim(),phone:$('#pPhone').value.trim(),showEmail:$('#pShowMail').checked,showPhone:$('#pShowPhone').checked,education:ED.filter(e=>e.school.trim()),sns:SNS.filter(s=>s.handle.trim()||s.url.trim()),photo:photoId,cover:coverId,accent:acc});await St.saveNow('profile');side();toast('프로필 저장')};
   const saveAI=()=>{const m=$('#aiM').value.trim();Object.assign(ai,{provider:$('#aiP').value,model:m,auto:!m,cands:null,noThinkCfg:false,key:$('#aiK').value.trim(),speed:$('#aiSp').value});St.save('settings')};
   $('#aiS').onclick=()=>{saveAI();toast('AI 설정 저장')};
   $('#aiT').onclick=e=>{saveAI();withAI(e.target,async()=>{const r=await St.ai('연결 테스트입니다. "연결됐어요" 라고만 답하세요.');toast('응답: '+r.slice(0,40))})};
@@ -353,6 +354,8 @@ async function publish(btn){
   window.addEventListener('hashchange',route);
   if(window.Sync){Sync.onStatus(x=>{const e=$('#saveState');if(!e||!Sync.ready())return;e.style.color=x.state==='err'?'var(--warn)':'';e.textContent=x.state==='err'?'⚠ 동기화 오류':x.state==='sync'?'동기화 '+x.msg:x.state==='wait'?'저장 대기…':'동기화됨 '+new Date().toTimeString().slice(0,5)});
     Sync.onPulled(async()=>{await side();const m=$('#modal');if(m&&m.hidden)route();toast('다른 기기에서 바뀐 내용을 받았어요')})}
+  /* 한 번만: 채용 담당자에게 보이면 곤란한 칸은 기본으로 끄기 */
+  if(!S.settings.pfFix1){S.settings.pfFix1=1;const ps=S.settings.pfSections=S.settings.pfSections||{};['apps','essays','events','ideas','refs'].forEach(k=>ps[k]=false);if(S.settings.music)S.settings.music.portfolio=false;St.save('settings')}
   if(!S.profile.onboarded)onboarding();else route();
   if(window.Sync&&Sync.ready())Sync.check();
 })();

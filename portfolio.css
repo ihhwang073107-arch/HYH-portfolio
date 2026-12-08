@@ -177,3 +177,15 @@ LAYOUT: 표지는 가운데 정렬 한 장, 아래는 1240px 섹션.
 /* 템플릿: 카드가 여러 장 겹쳐진 모양 (다른 제작물과 같은 줄에 날짜순으로) */
 .wcard.tpl,.wk.tpl{outline:none;border-color:var(--line);box-shadow:4px -4px 0 -1px var(--s1),4px -4px 0 0 #c9c7c0,8px -8px 0 -2px var(--s1),8px -8px 0 -1px #d6d4ce}
 .tplmark{position:absolute;right:8px;top:8px;z-index:3;padding:3px 9px;border-radius:999px;background:rgba(18,18,18,.78);color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;backdrop-filter:blur(4px)}
+
+/* 첫 화면 강조 3개 */
+.cover .hl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px auto 0;max-width:760px}
+.cover .hl span{padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;letter-spacing:-.01em;animation:fu .7s both;animation-delay:calc(.9s + var(--d,0s))}
+.cover .hl span:nth-child(2){--d:.1s}.cover .hl span:nth-child(3){--d:.2s}
+/* 예전 경력 접기 */
+details.older{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+details.older summary{cursor:pointer;font-weight:800;list-style:none;padding:12px 16px;border-radius:12px;background:var(--s2)}
+details.older summary::-webkit-details-marker{display:none}
+details.older summary::after{content:'＋';float:right}
+details.older[open] summary::after{content:'－'}
+details.older[open] summary{margin-bottom:14px}
