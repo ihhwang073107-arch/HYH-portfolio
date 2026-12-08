@@ -87,7 +87,7 @@ const WFIELDS=(w={})=>[
   {k:'collabId',label:'협찬 건',t:'select',opts:[['','없음'],...S.collabs.map(c=>[c.id,c.brand])]},
   {k:'template',label:'👑 템플릿(틀)으로 만든 원본이에요',t:'toggle'},
   {k:'templateId',label:'이 템플릿으로 만든 게시물이에요',t:'select',opts:[['','아니에요'],...S.works.filter(x=>x.template&&x.id!==w.id).map(x=>[x.id,'👑 '+x.title.slice(0,36)])]},
-  {k:'thumbRatio',label:'링크 썸네일 비율 (잘리면 바꿔 보세요)',t:'select',opts:[['','자동 (유형에 맞춤)'],['4:5','4:5 카드뉴스'],['1:1','1:1 정사각'],['9:16','9:16 릴스·쇼츠']]},
+  {k:'thumbRatio',label:'링크 썸네일: 게시물 사진 비율 (어색하면 바꿔 보세요)',t:'select',opts:[['','자동 (카드에 꽉 차게)'],['4:5','4:5 세로형 카드뉴스'],['1:1','1:1 정사각'],['9:16','9:16 릴스 원본 비율']]},
   {k:'images',label:'사진으로 넣기 (링크가 안 될 때만 · 순서대로)',t:'files',accept:'image/*',full:true},
   ...(w.video?[{k:'video',label:'예전에 올린 영상 파일 (링크를 넣었으면 ✕로 지워도 돼요)',t:'file',accept:'video/*'}]:[]),
   {k:'thumb',label:'썸네일',t:'file',accept:'image/*'},
