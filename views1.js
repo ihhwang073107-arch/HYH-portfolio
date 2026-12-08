@@ -103,13 +103,13 @@ V.careers={render(){
   const years=[...new Set(S.careers.map(St.yearOf).filter(Boolean))].sort().reverse();
   main().innerHTML=`
   <div class="ph"><div><h1>경력</h1><p>총 ${S.careers.length}개 · 한 줄로 적으면 기간과 분류를 알아서 채워요</p></div>
-    <div class="row"><button class="btn" id="cArr">${CF.arr?'✓ 정리 끝내기':'↕ 순서 · 삭제'}</button><button class="btn" id="cBulk">여러 개 한 번에</button><button class="btn" id="cCert">상장·수료증으로 추가</button><button class="btn pri" id="cAdd">+ 경력 추가</button></div></div>
+    <div class="row"><button class="btn" id="cPpt">PPT로 뽑기</button><button class="btn" id="cArr">${CF.arr?'✓ 정리 끝내기':'↕ 순서 · 삭제'}</button><button class="btn" id="cBulk">여러 개 한 번에</button><button class="btn" id="cCert">상장·수료증으로 추가</button><button class="btn pri" id="cAdd">+ 경력 추가</button></div></div>
   <form class="quick" id="cQuick" style="margin-bottom:18px"><input id="cQuickIn" placeholder="예: 2026.7~9 토스 멈블 앰버서더, 릴스 10만뷰 우수활동자" aria-label="한 줄 경력 입력"><button class="btn pri sm">분류하기</button></form>
   <div class="toolbar" id="cTb">${toolbar(years)}</div>
   <div id="cList"></div>`;
   wireTb();
   $('#cAdd').onclick=()=>edit({});
-  $('#cArr').onclick=()=>{CF.arr=!CF.arr;CF.pick=new Set();V.careers.render()};$('#cBulk').onclick=bulk;$('#cCert').onclick=cert;
+  $('#cPpt').onclick=()=>PPT.open();$('#cArr').onclick=()=>{CF.arr=!CF.arr;CF.pick=new Set();V.careers.render()};$('#cBulk').onclick=bulk;$('#cCert').onclick=cert;
   $('#cQuick').onsubmit=e=>{e.preventDefault();quick($('#cQuickIn').value,e.submitter||$('#cQuick button'))};
   list();
 },detail,edit};

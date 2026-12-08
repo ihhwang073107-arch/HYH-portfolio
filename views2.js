@@ -9,7 +9,7 @@ const stars=n=>n?'<span class="stars" aria-label="'+n+'점">'+'★'.repeat(n)+'<
 /* ================= 제작물 ================= */
 const WF={kind:'',chan:'',plat:'',fmt:'',q:'',sort:'new'};
 V.works={async render(){
-  main().innerHTML=`<div class="ph"><div><h1>제작물</h1><p>${S.works.length}개 · 링크를 붙이면 사이트 안에서 바로 재생돼요</p></div><button class="btn pri" id="wAdd">+ 제작물 추가</button></div>
+  main().innerHTML=`<div class="ph"><div><h1>제작물</h1><p>${S.works.length}개 · 링크를 붙이면 사이트 안에서 바로 재생돼요</p></div><div class="row"><button class="btn" id="wPpt">PPT로 뽑기</button><button class="btn pri" id="wAdd">+ 제작물 추가</button></div></div>
   <div class="toolbar">
     <div class="row"><span class="lab">유형</span><div class="chips" data-f="kind">${['',...St.WORK_KINDS].map(k=>`<button class="chip ${WF.kind===k?'on':''}" data-v="${esc(k)}">${k||'전체'}</button>`).join('')}</div></div>
     <div class="row"><span class="lab">채널</span><div class="chips" data-f="chan">${[['','전체'],['mine','내 계정'],['other','남의 계정']].map(([k,l])=>`<button class="chip ${WF.chan===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div>
@@ -19,7 +19,7 @@ V.works={async render(){
   </div><div id="wList"></div>`;
   $$('.toolbar [data-f]').forEach(g=>g.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;WF[g.dataset.f]=b.dataset.v;V.works.render()});
   $('#wQ').oninput=e=>{WF.q=e.target.value;wlist()};$('#wSort').onchange=e=>{WF.sort=e.target.value;wlist()};
-  $('#wAdd').onclick=()=>edit({});
+  $('#wPpt').onclick=()=>PPT.open();$('#wAdd').onclick=()=>edit({});
   wlist();
 },edit,detail};
 async function wlist(){
@@ -30,8 +30,8 @@ async function wlist(){
   const el=$('#wList');
   if(!L.length){el.innerHTML=`<div class="empty">${S.works.length?'조건에 맞는 제작물이 없어요.':'아직 제작물이 없어요. 릴스 링크나 카드뉴스 이미지를 올려보세요.'}</div>`;return}
   const cards=[];for(const w of L){const tid=w.thumb||(w.images||[])[0];const u=tid?await St.fileURL(tid):St.linkThumb(w.url);const m=latest(w);
-    cards.push(`<div class="wcard" data-w="${w.id}"><div class="th" style="${u?`background-image:url('${u}')`:''}">${u?'':esc(w.platform||w.kind||'')}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span></div><div class="bd"><b>${esc(w.title)}</b><div class="row between sm"><span class="mut">${esc(w.kind||'')} · ${fmtD(w.uploadDate)}</span>${stars(w.rating)}</div><div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div><div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`)}
-  el.innerHTML=`<div class="grid g4">${cards.join('')}</div>`;
+    cards.push(`<div class="wcard" data-w="${w.id}"><div class="th" style="${u?`background-image:url('${u}')`:''}">${u?'':(UI.liveThumb(w.url)||esc(w.platform||w.kind||''))}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span></div><div class="bd"><b>${esc(w.title)}</b><div class="row between sm"><span class="mut">${esc(w.kind||'')} · ${fmtD(w.uploadDate)}</span>${stars(w.rating)}</div><div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div><div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`)}
+  el.innerHTML=`<div class="grid g4">${cards.join('')}</div>`;UI.fitLive(el);
   $$('[data-w]',el).forEach(x=>x.onclick=()=>detail(x.dataset.w));
 }
 const WFIELDS=(w={})=>[
@@ -161,7 +161,7 @@ V.stats={render(){
 /* 유형별 성과 비교: 카드뉴스 · 릴스 · 롱폼 등 */
 function byKind(W){const kinds=St.WORK_KINDS.filter(k=>W.some(w=>w.kind===k&&(w.metrics||[]).length));if(!kinds.length)return '';
   const sum=(ws,k)=>ws.reduce((s,w)=>s+(+latest(w)[k]||0),0);
-  return `<div class="card sec"><h3>유형별 성과</h3><p class="sm mut">카드뉴스는 노출·도달, 영상은 조회를 주요 지표로 써요</p><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>유형</th><th class="r">개수</th><th class="r">주요 지표 합계</th><th class="r">평균</th><th class="r">평균 저장</th><th class="r">평균 참여율</th><th>추가 지표</th></tr></thead><tbody>${kinds.map(k=>{const ws=W.filter(w=>w.kind===k&&(w.metrics||[]).length);const tv=sum(ws,'views');const ex=St.metricsFor(k).filter(m=>['watch','subs','profile','follows','swipe','completion','ctr','avgView'].includes(m)).map(m=>{const v=sum(ws,m);if(!v)return '';const avgOnly=['swipe','completion','ctr','avgView'].includes(m);return `${St.METRICS[m]} ${avgOnly?(v/ws.length).toFixed(1):fmtN(v)}`}).filter(Boolean).join(' · ');
+  return `<div class="card sec"><h3>유형별 성과</h3><p class="sm mut">모든 유형을 조회수 기준으로 비교해요 (인스타 인사이트의 '조회' 숫자)</p><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>유형</th><th class="r">개수</th><th class="r">주요 지표 합계</th><th class="r">평균</th><th class="r">평균 저장</th><th class="r">평균 참여율</th><th>추가 지표</th></tr></thead><tbody>${kinds.map(k=>{const ws=W.filter(w=>w.kind===k&&(w.metrics||[]).length);const tv=sum(ws,'views');const ex=St.metricsFor(k).filter(m=>['watch','subs','profile','follows','swipe','completion','ctr','avgView'].includes(m)).map(m=>{const v=sum(ws,m);if(!v)return '';const avgOnly=['swipe','completion','ctr','avgView'].includes(m);return `${St.METRICS[m]} ${avgOnly?(v/ws.length).toFixed(1):fmtN(v)}`}).filter(Boolean).join(' · ');
     return `<tr><td><b>${esc(k)}</b> <span class="sm dim">${esc(St.mainLabel(k))} 기준</span></td><td class="r">${ws.length}</td><td class="r">${fmtN(tv)}</td><td class="r">${fmtN(Math.round(tv/ws.length))}</td><td class="r">${fmtN(Math.round(sum(ws,'saves')/ws.length))}</td><td class="r">${(ws.reduce((s,w)=>s+engagement(w),0)/ws.length).toFixed(1)}%</td><td class="sm mut">${ex||'-'}</td></tr>`}).join('')}</tbody></table></div></div>`}
 function opts(sel){return `<option value="">선택</option>`+S.works.map(w=>`<option value="${w.id}" ${sel===w.id?'selected':''}>${esc(w.title.slice(0,30))}</option>`).join('')}
 function cmp(){const a=S.works.find(w=>w.id===SF.a),b=S.works.find(w=>w.id===SF.b);const el=$('#cmpOut');if(!el)return;if(!a||!b){el.innerHTML='<p class="sm dim">두 콘텐츠를 고르세요.</p>';return}

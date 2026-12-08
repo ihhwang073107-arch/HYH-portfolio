@@ -149,3 +149,7 @@ LAYOUT: 표지는 가운데 정렬 한 장, 아래는 1240px 섹션.
 .ct .pl{font-size:13px;color:var(--mut);min-width:72px}
 .ct b{font-size:19px;font-weight:800;letter-spacing:-.01em;flex:1;text-decoration:none}
 .ct .go{font-size:18px;color:var(--mut)}
+
+/* 링크만 있는 게시물: 작은 미리보기를 썸네일로 */
+.lt{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:var(--s2)}
+.lt iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
