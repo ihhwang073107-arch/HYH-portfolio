@@ -29,22 +29,21 @@ async function cardHTML(w){
   const m=latest(w);const kids=w.template?S.works.filter(x=>x.templateId===w.id):[];
   const kv=kids.reduce((a,x)=>a+(+latest(x).views||0),0);
   const sel=WS.on?`<span class="pick ${WS.pick.has(w.id)?'on':''}" aria-hidden="true">✓</span>`:'';
-  return `<div class="wcard ${w.template?'tpl':''} ${WS.on&&WS.pick.has(w.id)?'picked':''}" data-w="${w.id}"><div class="th">${UI.thumbBox(urls,w.url,w.kind,w.thumbRatio,w.platform||w.kind)}${w.template?'<span class="crown" title="템플릿">👑</span>':''}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span>${sel}</div><div class="bd"><b>${esc(w.title)}</b>
+  return `<div class="wcard ${w.template?'tpl':''} ${WS.on&&WS.pick.has(w.id)?'picked':''}" data-w="${w.id}"><div class="th">${UI.thumbBox(urls,w.url,w.kind,w.thumbRatio,w.platform||w.kind)}${w.template?`<span class="tplmark">템플릿 · ${kids.length}</span>`:''}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span>${sel}</div><div class="bd"><b>${esc(w.title)}</b>
     <div class="row between sm"><span class="mut">${esc(w.kind||'')} · ${fmtD(w.uploadDate)}</span>${stars(w.rating)}</div>
     ${w.template?`<div class="row sm" style="gap:10px"><span>사용 <b class="num">${kids.length}</b>회</span><span class="mut">합계 조회수 ${fmtN(kv+(+m.views||0))}</span></div>`:`<div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div>`}
-    <div class="row" style="gap:4px">${w.template?'<span class="tag gold">템플릿</span>':''}${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.careerId?'<span class="tag">활동 연결</span>':''}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`}
+    <div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.careerId?'<span class="tag">활동 연결</span>':''}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`}
 async function wlist(){
   const q=WF.q.toLowerCase();
   let L=S.works.filter(w=>(!WF.kind||w.kind===WF.kind)&&(!WF.chan||w.channel===WF.chan)&&(!WF.plat||w.platform===WF.plat)&&(!WF.fmt||(w.formats||[]).includes(WF.fmt))&&(!q||(w.title+(w.caption||'')+(w.hashtags||'')).toLowerCase().includes(q)));
   const key={new:w=>w.uploadDate||'',views:w=>+latest(w).views||0,er:engagement,rating:w=>w.rating||0}[WF.sort];
   L.sort((a,b)=>key(b)>key(a)?1:key(b)<key(a)?-1:0);
   const tpls=L.filter(w=>w.template);const hidden=L.filter(w=>!w.template&&w.templateId&&S.works.some(t=>t.id===w.templateId));
-  const rest=L.filter(w=>!w.template&&(WF.kids||!hidden.includes(w)));
+  const rest=L.filter(w=>WF.kids||!hidden.includes(w));/* 템플릿도 날짜 순서 그대로 섞여서 나옴 */
   const el=$('#wList');
   if(!L.length){el.innerHTML=`<div class="empty">${S.works.length?'조건에 맞는 제작물이 없어요.':'아직 제작물이 없어요. 릴스 링크나 카드뉴스 이미지를 올려보세요.'}</div>`;return}
-  const tc=[];for(const w of tpls)tc.push(await cardHTML(w));const rc=[];for(const w of rest)rc.push(await cardHTML(w));
-  el.innerHTML=`${tpls.length?`<div class="tplsec"><h3>👑 템플릿 <span class="sm mut">직접 만든 틀 · 이 틀로 올린 게시물은 안에 묶여 있어요</span></h3><div class="grid g4">${tc.join('')}</div></div>`:''}
-    ${hidden.length?`<p class="sm mut" style="margin:6px 0 10px">템플릿으로 만든 게시물 ${hidden.length}개는 템플릿 안에 묶여 있어요. <button class="btn sm ghost" id="wKids">${WF.kids?'다시 묶기':'펼쳐 보기'}</button></p>`:''}
+  const rc=[];for(const w of rest)rc.push(await cardHTML(w));
+  el.innerHTML=`    ${hidden.length?`<p class="sm mut" style="margin:6px 0 10px">템플릿으로 만든 게시물 ${hidden.length}개는 템플릿 안에 묶여 있어요. <button class="btn sm ghost" id="wKids">${WF.kids?'다시 묶기':'펼쳐 보기'}</button></p>`:''}
     <div class="grid g4">${rc.join('')}</div>
     ${WS.on?`<div class="selbar"><b id="wsN">${WS.pick.size}개 선택</b><button class="btn sm" data-ba="all">전체 선택</button><button class="btn sm pri" data-ba="career">활동 연결</button><button class="btn sm" data-ba="collab">협찬 건 연결</button><button class="btn sm" data-ba="tplin">템플릿에 묶기</button><button class="btn sm" data-ba="tpl">👑 템플릿으로 표시</button><button class="btn sm" data-ba="pub">공개 · 비공개</button><button class="btn sm danger" data-ba="del">삭제</button></div>`:''}`;
   if($('#wKids'))$('#wKids').onclick=()=>{WF.kids=!WF.kids;wlist()};

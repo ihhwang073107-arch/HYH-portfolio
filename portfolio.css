@@ -167,9 +167,13 @@ LAYOUT: 표지는 가운데 정렬 한 장, 아래는 1240px 섹션.
 /* 템플릿 · 썸네일 */
 .tplsec{margin-bottom:26px;padding:20px;border-radius:var(--r2);background:linear-gradient(135deg,#f6efd9,#efe6c8);border:1px solid #d8c78f}
 .tplsec h3{margin:0 0 12px}
-.wk.tpl{outline:1.5px solid #c9a94a;box-shadow:0 8px 24px rgba(150,115,20,.2)}
+
 .wk .crown{position:absolute;right:10px;top:8px;font-size:24px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));z-index:3}
 .tag.gold{background:#f1e2b0;color:#6b5210;border-color:#d8c78f}
 .tplbox{background:#f6efd9!important;border:1px solid #d8c78f}
 
 .sch .sch-c{aspect-ratio:16/10;margin:-4px -4px 12px;border-radius:calc(var(--r2) - 4px);background:var(--s2) center/cover no-repeat}
+
+/* 템플릿: 카드가 여러 장 겹쳐진 모양 (다른 제작물과 같은 줄에 날짜순으로) */
+.wcard.tpl,.wk.tpl{outline:none;border-color:var(--line);box-shadow:4px -4px 0 -1px var(--s1),4px -4px 0 0 #c9c7c0,8px -8px 0 -2px var(--s1),8px -8px 0 -1px #d6d4ce}
+.tplmark{position:absolute;right:8px;top:8px;z-index:3;padding:3px 9px;border-radius:999px;background:rgba(18,18,18,.78);color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;backdrop-filter:blur(4px)}
