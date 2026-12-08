@@ -275,6 +275,7 @@ function badges(){
 }
 
 /* ---------- 영상 링크 → 임베드 주소 ---------- */
+function linkThumb(url){const m=(url||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);return m?'https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg':''}
 function embedOf(url){
   if(!url||!/^https:\/\//.test(url))return null;
   let m=url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
@@ -426,5 +427,5 @@ function seed(){
 window.Store={CERT_KINDS,CERT_ST,METRICS,KIND_METRICS,metricsFor,mainLabel,S,COLS,SCOPES,SCORES,DOC_KINDS,IDEA_ST,APP_STAGES,LISTS,L,renameItem,addItem,removeItem,moveItem,countUse,isDone,applyLists,TYPES,HONORS,FIELDS,FORMATS,WORK_KINDS,PLATFORMS,EVENT_TAGS,APP_CATS,COLLAB_ST,DEFAULT_TEMPLATES,
   uid,esc,pad,ymd,today,careerOrder,parseD,addDays,diffDays,fmtN,fmtD,fmtPeriod,yearOf,isOngoing,parsePeriod,classify,tagEvent,planStages,
   load,save,saveNow,onChange,put,get,keys,unb64,putFile,getFile,fileURL,delFile,exportAll,importAll,resetAll,b64,ai,aiReady,claudeSample,
-  photoURL,coverURL,DEF_PHOTO,DEF_COVER,latest,engagement,totals,formatStats,badges,embedOf,buildPortfolio,pfSummaryFallback,get persistent(){return persistent}};
+  photoURL,coverURL,DEF_PHOTO,DEF_COVER,latest,engagement,totals,formatStats,badges,embedOf,linkThumb,buildPortfolio,pfSummaryFallback,get persistent(){return persistent}};
 })();

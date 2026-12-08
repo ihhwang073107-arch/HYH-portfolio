@@ -1,7 +1,7 @@
 /* 화면: 제작물 · 성과 · 명예의 전당 · 캘린더 */
 (function(){
 const St=Store,{S,esc,fmtN,fmtD,today,addDays,diffDays,latest,engagement}=St;
-const {$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,FS,pick,withAI,chart,PAL,PLAT_C,TAG_C,slider,player}=UI;
+const {$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,FS,pick,withAI,chart,PAL,PLAT_C,TAG_C,slider,player,media}=UI;
 const main=()=>document.getElementById('main');
 const chanL=c=>c==='other'?'남의 계정':'내 계정';
 const stars=n=>n?'<span class="stars" aria-label="'+n+'점">'+'★'.repeat(n)+'<span style="color:var(--line2)">'+'★'.repeat(5-n)+'</span></span>':'';
@@ -29,7 +29,7 @@ async function wlist(){
   L.sort((a,b)=>key(b)>key(a)?1:key(b)<key(a)?-1:0);
   const el=$('#wList');
   if(!L.length){el.innerHTML=`<div class="empty">${S.works.length?'조건에 맞는 제작물이 없어요.':'아직 제작물이 없어요. 릴스 링크나 카드뉴스 이미지를 올려보세요.'}</div>`;return}
-  const cards=[];for(const w of L){const tid=w.thumb||(w.images||[])[0];const u=tid?await St.fileURL(tid):'';const m=latest(w);
+  const cards=[];for(const w of L){const tid=w.thumb||(w.images||[])[0];const u=tid?await St.fileURL(tid):St.linkThumb(w.url);const m=latest(w);
     cards.push(`<div class="wcard" data-w="${w.id}"><div class="th" style="${u?`background-image:url('${u}')`:''}">${u?'':esc(w.platform||w.kind||'')}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span></div><div class="bd"><b>${esc(w.title)}</b><div class="row between sm"><span class="mut">${esc(w.kind||'')} · ${fmtD(w.uploadDate)}</span>${stars(w.rating)}</div><div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div><div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`)}
   el.innerHTML=`<div class="grid g4">${cards.join('')}</div>`;
   $$('[data-w]',el).forEach(x=>x.onclick=()=>detail(x.dataset.w));
@@ -40,13 +40,13 @@ const WFIELDS=(w={})=>[
   {k:'platform',label:'플랫폼',t:'select',opts:St.PLATFORMS},
   {k:'channel',label:'업로드 계정',t:'select',opts:[['mine','내 계정'],['other','남의 계정 (공식·브랜드·단체)']]},
   {k:'account',label:'계정 이름',ph:'@olhyiioh'},
-  {k:'url',label:'영상 · 게시물 링크 (붙여 넣으면 바로 재생돼요)',full:true,ph:'인스타 릴스 · 틱톡 · 유튜브 · 구글 드라이브 링크'},
+  {k:'url',label:'게시물 · 영상 링크 (붙여 넣으면 그대로 보여요)',full:true,ph:'인스타 게시물·릴스 · 틱톡 · 유튜브 · 구글 드라이브 링크'},
   {k:'uploadDate',label:'업로드 날짜',t:'date'},
   {k:'careerId',label:'관련 경력',t:'select',opts:[['','없음'],...S.careers.slice().sort((a,b)=>(b.start||'')<(a.start||'')?-1:1).map(c=>[c.id,c.title.slice(0,40)])]},
   {k:'formats',label:'형식',t:'multi',opts:[...new Set([...St.FORMATS,...S.works.flatMap(w=>w.formats||[])])],add:true,full:true},
   {k:'productId',label:'사용 제품',t:'select',opts:[['','없음'],...S.products.map(p=>[p.id,p.brand?p.brand+' '+p.name:p.name])]},
   {k:'collabId',label:'협찬 건',t:'select',opts:[['','없음'],...S.collabs.map(c=>[c.id,c.brand])]},
-  {k:'images',label:'카드뉴스 · 이미지 (순서대로)',t:'files',accept:'image/*',full:true},
+  {k:'images',label:'사진으로 넣기 (링크가 안 될 때만 · 순서대로)',t:'files',accept:'image/*',full:true},
   ...(w.video?[{k:'video',label:'예전에 올린 영상 파일 (링크를 넣었으면 ✕로 지워도 돼요)',t:'file',accept:'video/*'}]:[]),
   {k:'thumb',label:'썸네일',t:'file',accept:'image/*'},
   {k:'plans',label:'기획안 · 콘티 (나만 봄)',t:'files',full:true},
@@ -74,7 +74,7 @@ async function detail(id){
   const car=S.careers.find(c=>c.id===w.careerId),prod=S.products.find(p=>p.id===w.productId);const MK=St.metricsFor(w.kind);
   openModal(head(w.title,`${esc(w.kind||'')} · ${esc(w.platform||'')} · ${chanL(w.channel)} ${esc(w.account||'')} · ${fmtD(w.uploadDate)}`)+`
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start">
-    <div class="stack">${imgs.length?slider(imgs):''}${player(w.url,vid)||(!imgs.length?'<div class="empty">링크나 파일을 올리면 여기서 볼 수 있어요</div>':'')}
+    <div class="stack">${media(w.url,imgs,vid)||'<div class="empty">게시물 링크를 넣거나 사진을 올리면 여기서 볼 수 있어요</div>'}
       ${w.caption?`<div class="card" style="background:var(--s2)"><h4>캡션</h4><p class="sm" style="white-space:pre-wrap;margin-top:6px">${esc(w.caption)}</p>${w.hashtags?`<p class="sm" style="color:var(--ac2)">${esc(w.hashtags)}</p>`:''}</div>`:''}
       ${plans.length?`<div class="card" style="background:var(--s2)"><h4>기획안 · 콘티 ${w.showPlans?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h4><div class="stack" style="margin-top:8px;gap:4px">${plans.map(p=>`<a href="${p.u}" target="_blank" rel="noopener" class="sm">${esc(p.n)}</a>`).join('')}</div></div>`:''}
       <div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag ac">${esc(f)}</span>`).join('')}${car?`<span class="tag">경력: ${esc(car.title.slice(0,24))}</span>`:''}${prod?`<span class="tag">제품: ${esc(prod.name)}</span>`:''}</div>

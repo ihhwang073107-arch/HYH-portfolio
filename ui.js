@@ -85,6 +85,18 @@ function slider(urls){if(!urls.length)return '';return `<div class="slwrap" data
 document.addEventListener('click',e=>{const b=e.target.closest('[data-slider] .nav');if(!b)return;const s=b.parentElement.querySelector('.slider');s.scrollBy({left:(b.classList.contains('n')?1:-1)*s.clientWidth,behavior:'smooth'})});
 document.addEventListener('scroll',e=>{const s=e.target;if(!s.classList||!s.classList.contains('slider'))return;const c=s.parentElement.querySelector('.cnt');if(c)c.textContent=(Math.round(s.scrollLeft/s.clientWidth)+1)+' / '+s.children.length},true);
 document.addEventListener('keydown',e=>{const s=e.target.closest&&e.target.closest('.slider');if(!s)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();s.scrollBy({left:(e.key==='ArrowRight'?1:-1)*s.clientWidth,behavior:'smooth'})}});
+/* 게시물 링크 임베드 우선, 없으면 올린 사진 — 둘 다 있으면 버튼으로 바꿔 보기 */
+function media(url,imgs,videoURL){imgs=imgs||[];
+  if(videoURL)return player(url,videoURL)+(imgs.length?slider(imgs):'');
+  const em=Store.embedOf(url);
+  if(em&&imgs.length)return `<div class="mx"><div class="row" style="gap:6px;margin-bottom:8px"><button type="button" class="btn sm on" data-mview="e">게시물</button><button type="button" class="btn sm ghost" data-mview="p">사진 ${imgs.length}장</button></div><div class="mx-e">${player(url)}</div><div class="mx-p" hidden>${slider(imgs)}</div></div>`;
+  if(em)return player(url);
+  if(imgs.length)return slider(imgs);
+  return '';
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mview]');if(!b)return;const w=b.closest('.mx');const pic=b.dataset.mview==='p';
+  w.querySelector('.mx-e').hidden=pic;w.querySelector('.mx-p').hidden=!pic;w.querySelectorAll('[data-mview]').forEach(x=>{x.classList.toggle('on',x===b);x.classList.toggle('ghost',x!==b)});
+  if(pic){const f=w.querySelector('.mx-e iframe');if(f){const s=f.src;f.src='about:blank';f.dataset.src=s}}else{const f=w.querySelector('.mx-e iframe');if(f&&f.dataset.src){f.src=f.dataset.src}}},true);
 function player(url,videoURL){if(videoURL)return `<video src="${esc(videoURL)}" controls playsinline style="width:100%;max-height:70vh;border-radius:10px;background:#000"></video>`;const em=Store.embedOf(url);if(em)return `<div class="embed ${em.v?'v':'h'}"><iframe src="${esc(em.src)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" title="영상"></iframe></div><p class="sm dim" style="margin-top:6px">재생이 안 되면 <a href="${esc(url)}" target="_blank" rel="noopener">원본에서 보기</a></p>`;if(url&&/^https:\/\//.test(url))return `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">링크 열기</a>`;return ''}
 
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,5 +107,5 @@ function countUp(root=document,sel='.kpi .v, .nums b'){if(RM)return;$$(sel,root)
   const fmt=v=>{let s=v.toFixed(dec);if(comma)s=Number(s).toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec});return s+suf};
   const step=now=>{const k=Math.min(1,(now-st)/D);const e=1-Math.pow(1-k,3);el.textContent=fmt(end*e);if(k<1)requestAnimationFrame(step);else el.textContent=t};el.textContent=fmt(0);requestAnimationFrame(step)})}
 function tagC(t){if(TAG_C[t])return TAG_C[t];const i=Store.EVENT_TAGS.indexOf(t);return PAL[(i<0?0:i)%PAL.length]}
-window.UI={loadScript,XLSX_SRC,RM,tagC,reveal,countUp,$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,renderFiles,FS,pick,withAI,download,chart,charts,PAL,PLAT_C,TAG_C,accentFrom,applyAccent,slider,player};
+window.UI={media,loadScript,XLSX_SRC,RM,tagC,reveal,countUp,$,$$,toast,openModal,closeModal,head,ask,form,collect,wireForm,renderFiles,FS,pick,withAI,download,chart,charts,PAL,PLAT_C,TAG_C,accentFrom,applyAccent,slider,player};
 })();

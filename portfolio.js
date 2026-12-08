@@ -1,7 +1,7 @@
 /* 포트폴리오 사이트: data/portfolio.json(발행본) 또는 같은 브라우저의 관리 데이터(#preview)를 읽어 그림 */
 (function(){
 const St=Store,{esc,fmtN,fmtD}=St;
-const {$,$$,openModal,head,slider,player,chart,PLAT_C}=UI;
+const {$,$$,openModal,head,slider,player,media,chart,PLAT_C}=UI;
 let D=null,PREVIEW=false;const R={};// 파일 주소 캐시
 const src=async s=>{if(!s)return '';if(String(s).startsWith('f_')){return R[s]=R[s]||await St.fileURL(s)}return s};
 const per=c=>c.end?fmtD(c.start)+' – '+fmtD(c.end):fmtD(c.start);
@@ -19,7 +19,7 @@ async function render(){
   const p=D.profile,sec=D.sections||{};const NM=Object.assign({award:'수상',excellent:'우수활동자',appoint:'발탁·임명'},D.names||{});
   document.title=(p.name||'')+' · Portfolio';$('#logo').textContent=p.name||'Portfolio';
   const photo=await src(p.cover||p.photo);
-  const W=D.works||[];for(const w of W){w._t=await src(w.thumb);w._imgs=[];for(const i of w.images||[])w._imgs.push(await src(i));w._v=await src(w.video)}
+  const W=D.works||[];for(const w of W){w._t=await src(w.thumb);w._imgs=[];for(const i of w.images||[])w._imgs.push(await src(i));w._v=await src(w.video);if(!w._t)w._t=w._imgs[0]||St.linkThumb(w.url)}
   for(const x of D.products||[])x._p=await src(x.photo);
   for(const c of D.collabs||[])c._logo=c.logo?await src(c.logo):'';
   const C=(D.careers||[]).slice();/* 관리 사이트에서 정한 순서 그대로 */
@@ -144,7 +144,7 @@ function wire(W,C){
   addEventListener('hashchange',()=>{if(location.hash==='#mediakit')mediakit()});
 }
 function workModal(w){if(!w)return;const m=w.metrics;
-  openModal(head(w.title,`${esc(w.kind||'')} · ${esc(w.platform||'')} · ${w.channel==='other'?esc(w.account||'브랜드·기관 계정'):'개인 계정'} · ${fmtD(w.uploadDate)}`)+`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start"><div class="stack">${w._imgs.length?slider(w._imgs):''}${player(w.url,w._v)}</div>
+  openModal(head(w.title,`${esc(w.kind||'')} · ${esc(w.platform||'')} · ${w.channel==='other'?esc(w.account||'브랜드·기관 계정'):'개인 계정'} · ${fmtD(w.uploadDate)}`)+`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start"><div class="stack">${media(w.url,w._imgs,w._v)}</div>
   <div class="stack"><div class="row" style="gap:4px">${w.formats.map(f=>`<span class="tag ac">${esc(f)}</span>`).join('')}</div>
   ${w.insight?`<div><h4>인사이트</h4><p style="margin-top:6px">${esc(w.insight)}</p></div>`:''}${w.tried?`<div><h4>새롭게 시도한 점</h4><p style="margin-top:6px">${esc(w.tried)}</p></div>`:''}
   <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${(w.mkeys||['views','likes','saves','comments','shares']).filter(k=>m[k]).slice(0,8).map(k=>[St.METRICS[k]||k,m[k]]).concat(w.er?[['참여율',w.er+'%']]:[]).map(([l,v])=>`<div class="card kpi" style="padding:12px"><div class="l">${esc(l)}</div><div class="v" style="font-size:20px">${typeof v==='string'?v:fmtN(v)}</div></div>`).join('')}</div>
