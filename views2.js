@@ -34,20 +34,20 @@ async function wlist(){
   el.innerHTML=`<div class="grid g4">${cards.join('')}</div>`;
   $$('[data-w]',el).forEach(x=>x.onclick=()=>detail(x.dataset.w));
 }
-const WFIELDS=()=>[
+const WFIELDS=(w={})=>[
   {k:'title',label:'제목',full:true},
   {k:'kind',label:'유형',t:'select',opts:St.WORK_KINDS},
   {k:'platform',label:'플랫폼',t:'select',opts:St.PLATFORMS},
   {k:'channel',label:'업로드 계정',t:'select',opts:[['mine','내 계정'],['other','남의 계정 (공식·브랜드·단체)']]},
   {k:'account',label:'계정 이름',ph:'@olhyiioh'},
-  {k:'url',label:'게시물 링크',full:true,ph:'인스타 · 틱톡 · 유튜브 링크'},
+  {k:'url',label:'영상 · 게시물 링크 (붙여 넣으면 바로 재생돼요)',full:true,ph:'인스타 릴스 · 틱톡 · 유튜브 · 구글 드라이브 링크'},
   {k:'uploadDate',label:'업로드 날짜',t:'date'},
   {k:'careerId',label:'관련 경력',t:'select',opts:[['','없음'],...S.careers.slice().sort((a,b)=>(b.start||'')<(a.start||'')?-1:1).map(c=>[c.id,c.title.slice(0,40)])]},
   {k:'formats',label:'형식',t:'multi',opts:[...new Set([...St.FORMATS,...S.works.flatMap(w=>w.formats||[])])],add:true,full:true},
   {k:'productId',label:'사용 제품',t:'select',opts:[['','없음'],...S.products.map(p=>[p.id,p.brand?p.brand+' '+p.name:p.name])]},
   {k:'collabId',label:'협찬 건',t:'select',opts:[['','없음'],...S.collabs.map(c=>[c.id,c.brand])]},
   {k:'images',label:'카드뉴스 · 이미지 (순서대로)',t:'files',accept:'image/*',full:true},
-  {k:'video',label:'영상 파일 (링크 재생이 안 될 때)',t:'file',accept:'video/*'},
+  ...(w.video?[{k:'video',label:'예전에 올린 영상 파일 (링크를 넣었으면 ✕로 지워도 돼요)',t:'file',accept:'video/*'}]:[]),
   {k:'thumb',label:'썸네일',t:'file',accept:'image/*'},
   {k:'plans',label:'기획안 · 콘티 (나만 봄)',t:'files',full:true},
   {k:'caption',label:'캡션',t:'textarea',full:true},
@@ -57,11 +57,11 @@ const WFIELDS=()=>[
 function edit(w){
   const ex=w.id?S.works.find(x=>x.id===w.id):null;
   const v=Object.assign({kind:'릴스/숏폼',platform:'인스타그램',channel:'mine',account:(S.profile.sns[0]||{}).handle||'',uploadDate:today(),public:true},w);
-  openModal(head(ex?'제작물 수정':'제작물 추가','링크만 넣어도 돼요. 나머지는 나중에 채워도 괜찮아요.')+form(WFIELDS(),v)+`<div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="wSave">저장</button></div></div>`,{wide:true});
+  openModal(head(ex?'제작물 수정':'제작물 추가','링크만 넣어도 돼요. 나머지는 나중에 채워도 괜찮아요.')+form(WFIELDS(v),v)+`<div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="wSave">저장</button></div></div>`,{wide:true});
   wireForm();
   $('#ff_url').addEventListener('change',e=>{const u=e.target.value;if(/tiktok/.test(u))$('#ff_platform').value='틱톡';else if(/youtu/.test(u))$('#ff_platform').value='유튜브';else if(/instagram/.test(u))$('#ff_platform').value='인스타그램';const m=u.match(/instagram\.com\/([\w.]+)\/(?:p|reel)/);if(m)$('#ff_account').value='@'+m[1]});
   $('#ff_channel').onchange=e=>{if(e.target.value==='other'&&$('#ff_account').value===(S.profile.sns[0]||{}).handle)$('#ff_account').value=''};
-  $('#wSave').onclick=()=>{const d=collect(WFIELDS());if(!d.title){toast('제목을 적어주세요');return}
+  $('#wSave').onclick=()=>{const d=collect(WFIELDS(v));if(!d.title){toast('제목을 적어주세요');return}
     if(ex)Object.assign(ex,d);else{const n=Object.assign({id:St.uid(),metrics:[],rating:0,tried:'',regret:'',next:'',insight:''},d);S.works.push(n);w.id=n.id;if(d.collabId){const c=S.collabs.find(x=>x.id===d.collabId);if(c){c.workIds=[...(c.workIds||[]),n.id];St.save('collabs')}}}
     St.save('works');closeModal();toast('저장했어요');if(location.hash==='#works')V.works.render();if(w._after)w._after(w.id)};
 }

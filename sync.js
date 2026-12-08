@@ -9,6 +9,7 @@ const St=Store,S=St.S;
 const LS='hyh-sync';
 const st=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return {}}};
 const setSt=o=>{try{localStorage.setItem(LS,JSON.stringify(Object.assign(st(),o)))}catch(e){}};
+const CHUNK=8*1024*1024;
 let busy=false,timer=null,applying=false,listeners=[];
 const status={state:'off',msg:''};
 function say(state,msg){status.state=state;status.msg=msg||'';listeners.forEach(f=>{try{f(status)}catch(e){}})}
@@ -82,8 +83,11 @@ async function pull({force=false}={}){
     /* 파일: 없는 것만 받기 */
     say('sync','받는 중…');
     const have=new Set(await St.keys('files'));
-    for(const f of (json.files||[])){if(have.has(f.id))continue;const p='files/'+f.id;const fs=R.have[p];if(!fs)continue;
-      const b=await call('git/blobs/'+fs);await St.put('files',f.id,{id:f.id,name:f.name,type:f.type,size:f.size,date:f.date,blob:St.unb64(b.content.replace(/\n/g,''),f.type)})}
+    for(const f of (json.files||[])){if(have.has(f.id))continue;const n=f.parts||1;const parts=[];let miss=false;
+      for(let i=0;i<n;i++){const p=n===1?'files/'+f.id:`files/${f.id}.p${i}`;const fs=R.have[p];if(!fs){miss=true;break}
+        const b=await call('git/blobs/'+fs);parts.push(St.unb64(b.content.replace(/\n/g,''),f.type))}
+      if(miss)continue;
+      await St.put('files',f.id,{id:f.id,name:f.name,type:f.type,size:f.size,date:f.date,blob:n===1?parts[0]:new Blob(parts,{type:f.type})})}
     await apply(json,dirty);
     const hh=hashes();if(dirty.length){const old=st().h||{};dirty.forEach(k=>hh[k]=old[k]||'x')}setSt({sha,rev:json.rev,last:Date.now(),h:hh});
     say('ok','');return true;
@@ -101,10 +105,12 @@ async function push(){
     const rs=R.have['archive.json'];
     if(rs&&rs!==me.sha){busy=false;const got=await pull();if(got)setSt({pulledInPush:true});busy=true;R=await remote(call,c)}
     const files=[];const todo=[];
-    for(const id of usedFileIds()){const f=await St.getFile(id);if(!f)continue;
-      files.push({id:f.id,name:f.name,type:f.type,size:f.size,date:f.date});
-      const p='files/'+id;if(R.have[p])continue;/* 같은 id의 파일은 내용이 안 바뀜 */
-      if(f.size>90*1024*1024)continue;todo.push({path:p,blob:f.blob})}
+    for(const id of usedFileIds()){const f=await St.getFile(id);if(!f)continue;if(/^video\//.test(f.type||''))continue;/* 영상은 링크로 연결 — 파일은 안 올림 */
+      /* 큰 파일(영상 등)은 8MB씩 나눠서 올림 — GitHub은 한 번에 큰 파일을 못 받음 */
+      const n=Math.max(1,Math.ceil(f.size/CHUNK));
+      files.push({id:f.id,name:f.name,type:f.type,size:f.size,date:f.date,parts:n});
+      for(let i=0;i<n;i++){const p=n===1?'files/'+id:`files/${id}.p${i}`;if(R.have[p])continue;/* 같은 id의 파일은 내용이 안 바뀜 */
+        todo.push({path:p,blob:n===1?f.blob:f.blob.slice(i*CHUNK,(i+1)*CHUNK)})}}
     const body=pack();body.files=files;const jb=new Blob([JSON.stringify(body)],{type:'application/json'});
     todo.push({path:'archive.json',blob:jb});
     const entries=[];let k=0;

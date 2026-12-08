@@ -283,6 +283,10 @@ function embedOf(url){
   if(m)return {src:'https://www.instagram.com/'+(m[1]==='p'?'p':'reel')+'/'+m[2]+'/embed/',v:true,kind:'instagram'};
   m=url.match(/tiktok\.com\/.*\/video\/(\d+)/);
   if(m)return {src:'https://www.tiktok.com/embed/v2/'+m[1],v:true,kind:'tiktok'};
+  m=url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
+  if(m)return {src:'https://drive.google.com/file/d/'+m[1]+'/preview',v:false,kind:'drive'};
+  m=url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if(m)return {src:'https://player.vimeo.com/video/'+m[1],v:false,kind:'vimeo'};
   return null;
 }
 

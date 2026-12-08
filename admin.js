@@ -322,7 +322,7 @@ async function publish(btn){
     const addId=x=>{if(x&&String(x).startsWith('f_'))ids.add(x)};
     addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
     const map={},todo=[];
-    for(const id of ids){const f=await St.getFile(id);if(!f)continue;if(f.size>24*1024*1024){say('건너뜀(24MB 초과): '+f.name+' → 영상은 링크로 연결하세요');continue}
+    for(const id of ids){const f=await St.getFile(id);if(!f)continue;if(/^video\//.test(f.type||'')){say('영상 파일은 건너뜀: '+f.name+' → 제작물에 영상 링크를 넣어 주세요');continue}if(f.size>18*1024*1024){say('건너뜀(18MB 초과): '+f.name+' → 큰 영상은 유튜브·인스타 링크로 연결하세요');continue}
       const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path='media/'+id+'.'+ext;map[id]=path;
       if(have[path]&&have[path]===await gitSha(f.blob))continue;todo.push({path,blob:f.blob,name:f.name})}
     const pfBlob=new Blob([JSON.stringify(St.buildPortfolio(map))],{type:'application/json'});
