@@ -212,7 +212,7 @@ V.settings={async render(){
     $$('[data-os]',el).forEach(x=>x.onchange=()=>{items[+x.dataset.os].show=x.checked;onChange()});$$('[data-ol]',el).forEach(x=>x.oninput=()=>{items[+x.dataset.ol].label=x.value;onChange()});
     $$('[data-ou]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.ou;[items[i-1],items[i]]=[items[i],items[i-1]];draw();onChange()});$$('[data-od]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.od;[items[i+1],items[i]]=[items[i],items[i+1]];draw();onChange()})};draw()};
   const L=se.layout;let pv=null;const refresh=()=>{St.save('settings');clearTimeout(pv);pv=setTimeout(()=>{const f=$('#pfPrev');if(!f)return;try{f.contentWindow.location.reload()}catch(e){f.src=PF_URL+'#preview'}},450)};
-  const SECL={certs:'자격증',apps:'도전 기록 (지원 현황)',essays:'자기소개서',docs:'자료 (이력서·포폴 파일)',refs:'레퍼런스 보드',ideas:'아이디어 노트',events:'진행 중인 일정',careers:'경력',honors:'수상 · 선정',fame:'명예의 전당',works:'콘텐츠 케이스',data:'성과 데이터',collabs:'함께한 브랜드',products:'제품 분석',trends:'트렌드 노트'};
+  const SECL={school:'학교 과제',certs:'자격증',apps:'도전 기록 (지원 현황)',essays:'자기소개서',docs:'자료 (이력서·포폴 파일)',refs:'레퍼런스 보드',ideas:'아이디어 노트',events:'진행 중인 일정',careers:'경력',honors:'수상 · 선정',fame:'명예의 전당',works:'콘텐츠 케이스',data:'성과 데이터',collabs:'함께한 브랜드',products:'제품 분석',trends:'트렌드 노트'};
   const secItems=L.order.concat(Object.keys(SECL).filter(k=>!L.order.includes(k))).map(k=>({k,label:SECL[k],show:k==='data'?(se.pfSections.formats||se.pfSections.growth):se.pfSections[k]!==false}));
   ordList($('#secOrd'),secItems,{onChange:()=>{L.order=secItems.map(x=>x.k);secItems.forEach(x=>{if(x.k==='data'){se.pfSections.formats=se.pfSections.growth=x.show}else se.pfSections[x.k]=x.show});refresh()}});
   $('#mkShow').onchange=e=>{se.pfSections.mediakit=e.target.checked;refresh()};
@@ -220,7 +220,7 @@ V.settings={async render(){
   [['lx','x',1],['ly','y',1],['ls','scale',.01],['lf','focus',1],['lfd','fade',1]].forEach(([id,k,m])=>$('#'+id).oninput=e=>{L[k]=+e.target.value*m;$('#'+id+'v').textContent=e.target.value;refresh()});
   $('#lfront').onchange=e=>{L.front=e.target.checked;refresh()};$('#lalign').onchange=e=>{L.btnAlign=e.target.value;refresh()};
   $('#lreset').onclick=()=>{Object.assign(L,{x:0,y:0,scale:1,focus:25,fade:22,front:true});St.save('settings');V.settings.render()};
-  const VIS=[['careers','경력',x=>x.public!==false],['certs','자격증',x=>x.public!==false],['works','제작물',x=>!!x.public],['collabs','협업 브랜드',x=>x.public!==false],['products','제품 분석',x=>!!x.public],['trends','트렌드 노트',x=>!!x.public],['apps','지원 현황',x=>!!x.public],['essays','자기소개서',x=>!!x.public],['docs','문서함',x=>!!x.public],['refs','레퍼런스',x=>!!x.public],['ideas','아이디어',x=>!!x.public],['events','일정',x=>!!x.public]];
+  const VIS=[['careers','경력',x=>x.public!==false],['school','학교 과제',x=>!!x.public],['certs','자격증',x=>x.public!==false],['works','제작물',x=>!!x.public],['collabs','협업 브랜드',x=>x.public!==false],['products','제품 분석',x=>!!x.public],['trends','트렌드 노트',x=>!!x.public],['apps','지원 현황',x=>!!x.public],['essays','자기소개서',x=>!!x.public],['docs','문서함',x=>!!x.public],['refs','레퍼런스',x=>!!x.public],['ideas','아이디어',x=>!!x.public],['events','일정',x=>!!x.public]];
   const drawVis=()=>{$('#visTbl').innerHTML=`<table class="stack"><thead><tr><th>항목</th><th class="r">공개 / 전체</th><th></th></tr></thead><tbody>${VIS.map(([c,l,f])=>`<tr><td><b>${l}</b></td><td class="r">${S[c].filter(f).length} / ${S[c].length}</td><td style="text-align:right"><button class="btn sm" data-va="${c}">전부 공개</button> <button class="btn ghost sm" data-vn="${c}">전부 비공개</button></td></tr>`).join('')}</tbody></table>`;
     $$('[data-va]').forEach(b=>b.onclick=()=>{S[b.dataset.va].forEach(x=>x.public=true);St.save(b.dataset.va);drawVis();refresh()});$$('[data-vn]').forEach(b=>b.onclick=()=>{S[b.dataset.vn].forEach(x=>x.public=false);St.save(b.dataset.vn);drawVis();refresh()})};
   drawVis();
@@ -320,7 +320,7 @@ async function publish(btn){
     /* 3. 올릴 파일 고르기 (이미 같은 파일이 있으면 건너뜀) */
     const pre=St.buildPortfolio(null);const ids=new Set();
     const addId=x=>{if(x&&String(x).startsWith('f_'))ids.add(x)};
-    addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
+    addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.school||[]).forEach(x=>{addId(x.cover);(x.files||[]).forEach(addId)});(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
     const map={},todo=[];
     for(const id of ids){const f=await St.getFile(id);if(!f)continue;if(/^video\//.test(f.type||'')){say('영상 파일은 건너뜀: '+f.name+' → 제작물에 영상 링크를 넣어 주세요');continue}if(f.size>18*1024*1024){say('건너뜀(18MB 초과): '+f.name+' → 큰 영상은 유튜브·인스타 링크로 연결하세요');continue}
       const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path='media/'+id+'.'+ext;map[id]=path;

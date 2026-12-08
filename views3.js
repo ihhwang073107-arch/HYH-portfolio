@@ -103,7 +103,7 @@ function trendEdit(t){crud('trends',TF(),'트렌드',Object.assign({month:today(
 
 /* ================= 협찬 ================= */
 let CB='board';
-V.collab={async render(){
+V.collab={edit:c=>coEdit(c),async render(){
   main().innerHTML=`<div class="ph"><div><h1>협찬</h1><p>제안부터 업로드까지, 그리고 브랜드에 보낼 미디어킷</p></div><div class="row"><div class="chips" id="cbT">${[['board','진행 보드'],['kit','미디어킷']].map(([k,l])=>`<button class="chip ${CB===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div><button class="btn pri" id="coAdd">+ 협찬 추가</button></div></div><div id="coBody"></div>`;
   $('#cbT').onclick=e=>{const b=e.target.closest('.chip');if(b){CB=b.dataset.v;V.collab.render()}};$('#coAdd').onclick=()=>coEdit({});
   const el=$('#coBody');
@@ -112,7 +112,7 @@ V.collab={async render(){
   else el.innerHTML=await kit();
   const cp=$('#kitCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText($('#kitTxt').innerText);toast('복사했어요')}catch(e){toast('복사가 막혀 있어요. 직접 선택해 복사하세요')}};
 }};
-const COF=()=>[{k:'brand',label:'브랜드'},{k:'category',label:'카테고리'},{k:'item',label:'제품 · 활동 형태',full:true},{k:'status',label:'진행 상태',t:'select',opts:St.COLLAB_ST},{k:'date',label:'진행 시기',t:'month'},{k:'deadline',label:'업로드 마감',t:'date'},{k:'fee',label:'원고료 (나만 봄)',ph:'유가협업일 때'},{k:'guide',label:'브랜드 가이드 · 자료',t:'files',full:true},{k:'note',label:'메모 (나만 봄)',t:'textarea',full:true},{k:'logo',label:'브랜드 로고 (선택)',t:'file',accept:'image/*'},{k:'pfDesc',label:'포트폴리오 카드 소개 (마우스를 올리면 보여요)',t:'textarea',full:true,ph:'예: 어성초 캡슐 세럼의 진정 효과를 비포애프터 숏폼으로 소개'},{k:'pfResult',label:'포트폴리오 카드 성과 한 줄',full:true,ph:'예: 릴스 조회 3.2만 · 브랜드 재협업 요청'},{k:'paid',label:'유가 협업',t:'toggle'},{k:'public',label:'포트폴리오 "함께한 브랜드"에 보이기',t:'toggle'}];
+const COF=()=>[{k:'brand',label:'브랜드 · 후원사'},{k:'careerId',label:'어느 활동에서 받은 협찬인가요? (학교 프로젝트·대외활동 등)',t:'select',full:true,opts:[['','개인 협찬 (내 계정)'],...St.careerOrder(S.careers).map(c=>[c.id,c.title.slice(0,44)])]},{k:'category',label:'카테고리'},{k:'item',label:'제품 · 활동 형태',full:true},{k:'status',label:'진행 상태',t:'select',opts:St.COLLAB_ST},{k:'date',label:'진행 시기',t:'month'},{k:'deadline',label:'업로드 마감',t:'date'},{k:'fee',label:'원고료 (나만 봄)',ph:'유가협업일 때'},{k:'guide',label:'브랜드 가이드 · 자료',t:'files',full:true},{k:'note',label:'메모 (나만 봄)',t:'textarea',full:true},{k:'logo',label:'브랜드 로고 (선택)',t:'file',accept:'image/*'},{k:'pfDesc',label:'포트폴리오 카드 소개 (마우스를 올리면 보여요)',t:'textarea',full:true,ph:'예: 어성초 캡슐 세럼의 진정 효과를 비포애프터 숏폼으로 소개'},{k:'pfResult',label:'포트폴리오 카드 성과 한 줄',full:true,ph:'예: 릴스 조회 3.2만 · 브랜드 재협업 요청'},{k:'paid',label:'유가 협업',t:'toggle'},{k:'public',label:'포트폴리오 "함께한 브랜드"에 보이기',t:'toggle'}];
 function coEdit(c){const ex=c.id;crud('collabs',COF(),'협찬',Object.assign({status:St.L('제안'),public:true,workIds:[]},c),{extraFoot:ex?'<button class="btn" id="coPlan">마감 역산 일정</button>':''});
   const pl=$('#coPlan');if(pl)pl.onclick=()=>V.calendar.project({title:c.brand+' 협찬 콘텐츠',deadline:$('#ff_deadline').value||addDays(today(),7),collabId:c.id,tpl:'영상 업로드'})}
 async function kit(){

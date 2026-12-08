@@ -2,7 +2,7 @@
    관리 사이트(admin.html)와 포트폴리오(index.html)가 함께 씁니다. */
 (function(){
 const DBNAME='hyh-archive', VER=1;
-const COLS=['certs','careers','works','followers','events','refs','ideas','products','trends','apps','essays','collabs','docs'];
+const COLS=['certs','careers','works','followers','events','refs','ideas','products','trends','apps','essays','collabs','docs','school'];
 const TYPES=['공모전','대외활동','교내활동','인턴/실무','크리에이터','기타'];
 const HONORS=['수상','우수활동자','발탁·임명','기록 달성'];
 const FIELDS=['홍보/마케팅','콘텐츠 제작','기획','미디어/취재','진행/스피치','정책/사회참여'];
@@ -17,6 +17,7 @@ const SCORES=['발림성','흡수력','지속력','저자극','패키지'];
 const DOC_KINDS=['이력서','포트폴리오','자기소개서','증명서','기타'];
 const IDEA_ST=['아이디어','기획 중','일정 등록','완료'];
 const APP_STAGES=['서류','면접','최종'];
+const SCHOOL_KINDS=['보고서','발표 · PPT','영상','기획서 · 제안서','디자인','팀 프로젝트','기타'];
 const CERT_KINDS=['어학','IT · 디지털','디자인 · 영상','마케팅 · 광고','뷰티','국가기술','기타'];
 const CERT_ST=['취득','준비 중','응시 예정'];
 /* 사용자가 고칠 수 있는 분류 목록. mig = 이름을 바꿀 때 함께 고칠 데이터 위치 */
@@ -35,7 +36,8 @@ const LISTS={
   APP_CATS:{label:'지원 현황 · 분야',arr:APP_CATS,mig:[['apps','category','v']]},
   APP_STAGES:{label:'지원 현황 · 기본 전형 단계',arr:APP_STAGES,mig:[]},
   DOC_KINDS:{label:'문서함 · 종류',arr:DOC_KINDS,mig:[['docs','kind','v']]},
-  CERT_KINDS:{label:'자격증 · 분야',arr:CERT_KINDS,mig:[['certs','kind','v']]}
+  CERT_KINDS:{label:'자격증 · 분야',arr:CERT_KINDS,mig:[['certs','kind','v']]},
+  SCHOOL_KINDS:{label:'학교 과제 · 유형',arr:SCHOOL_KINDS,mig:[['school','kind','v']]}
 };
 function L(v){const al=(S.settings&&S.settings.alias)||{};let x=v,n=0;while(al[x]!=null&&n++<20)x=al[x];return x}
 function applyLists(){const sv=S.settings.lists||{};for(const k in LISTS)if(Array.isArray(sv[k])&&sv[k].length)LISTS[k].arr.splice(0,LISTS[k].arr.length,...sv[k])}
@@ -160,7 +162,7 @@ async function load(){
   persistent=await openDB();
   const first=!(await get('data','profile'));
   S.profile=(await get('data','profile'))||{name:'황이현',nameEn:'',tagline:'',bio:'',intro:'',education:[],sns:[{platform:'인스타그램',handle:'@olhyiioh',url:'https://www.instagram.com/olhyiioh/'}],photo:'',accent:'',onboarded:false,email:''};
-  S.settings=Object.assign({ai:{provider:'none',key:'',model:''},gh:{owner:'',repo:'',branch:'main',token:'',uploaded:{}},templates:DEFAULT_TEMPLATES,certAlert:60,layout:{x:0,y:0,scale:1,front:true,focus:25,btnAlign:'center',buttons:[{k:'intro',label:'자기소개',show:true},{k:'edu',label:'학력 · 약력',show:true},{k:'contact',label:'연락하기',show:true},{k:'mediakit',label:'미디어킷',show:false}],order:['careers','certs','honors','fame','works','data','collabs','products','trends','apps','essays','docs','refs','ideas','events']},nav:null,music:{portfolio:true,admin:false,vol:.6,file:'',title:''},pfSections:{certs:true,apps:true,essays:true,docs:true,refs:true,ideas:true,events:true,careers:true,honors:true,fame:true,works:true,formats:true,growth:true,collabs:true,products:true,trends:true,mediakit:true}},(await get('data','settings'))||{});
+  S.settings=Object.assign({ai:{provider:'none',key:'',model:''},gh:{owner:'',repo:'',branch:'main',token:'',uploaded:{}},templates:DEFAULT_TEMPLATES,certAlert:60,layout:{x:0,y:0,scale:1,front:true,focus:25,btnAlign:'center',buttons:[{k:'intro',label:'자기소개',show:true},{k:'edu',label:'학력 · 약력',show:true},{k:'contact',label:'연락하기',show:true},{k:'mediakit',label:'미디어킷',show:false}],order:['careers','certs','honors','fame','works','school','data','collabs','products','trends','apps','essays','docs','refs','ideas','events']},nav:null,music:{portfolio:true,admin:false,vol:.6,file:'',title:''},pfSections:{certs:true,apps:true,essays:true,docs:true,refs:true,ideas:true,events:true,careers:true,honors:true,fame:true,works:true,formats:true,growth:true,collabs:true,products:true,trends:true,mediakit:true}},(await get('data','settings'))||{});
   for(const c of COLS)S[c]=(await get('data',c))||[];
   applyLists();
   if(!S.settings.fix1){const h=S.careers.find(c=>/하와이 국외역사체험/.test(c.title)&&c.type==='대외활동');if(h){h.type=L('기타');save('careers')}S.settings.fix1=true;save('settings')}
@@ -304,17 +306,18 @@ function buildPortfolio(fileMap){
   const pubW=S.works.filter(w=>w.public);
   const out={generated:new Date().toISOString(),profile:{coverWord:p.coverWord||'',coverWords:p.coverWords||'',name:p.name,nameEn:p.nameEn,tagline:p.tagline,bio:p.bio,intro:p.intro,education:p.education,sns:p.sns,photo:fm(p.photo)||DEF_PHOTO,cover:fm(p.cover)||DEF_COVER,accent:p.accent,email:p.showEmail===false?'':(p.email||''),phone:p.showPhone?(p.phone||''):''},sections:sec};
   out.careers=careerOrder(S.careers).filter(c=>c.public!==false).map(c=>{const s=c.pf&&c.pf.headline?c.pf:pfSummaryFallback(c);return {id:c.id,title:c.title,org:c.org||'',start:c.start,end:c.end,type:c.type,scope:c.scope,fields:c.fields||[],honors:c.honors||[],headline:s.headline,bullets:s.bullets||[],featured:!!c.featured,works:pubW.filter(w=>w.careerId===c.id).map(w=>w.id)}});
-  out.works=pubW.map(w=>{const m=latest(w);return {id:w.id,title:w.title,kind:w.kind,formats:w.formats||[],platform:w.platform,channel:w.channel,account:w.account||'',url:w.url||'',uploadDate:w.uploadDate,images:(w.images||[]).map(fm),video:fm(w.video),thumb:fm(w.thumb||(w.images||[])[0]),tried:w.tried||'',insight:w.insight||'',regret:w.showReview?w.regret||'':'',next:w.showReview?w.next||'':'',plans:w.showPlans?(w.plans||[]).map(fm):[],metrics:Object.assign({},...Object.keys(METRICS).filter(k=>m[k]!=null&&m[k]!=='').map(k=>({[k]:+m[k]})),{views:+m.views||0,likes:+m.likes||0,comments:+m.comments||0,saves:+m.saves||0,shares:+m.shares||0}),mainLabel:mainLabel(w.kind),mkeys:metricsFor(w.kind),er:+engagement(w).toFixed(1),rating:w.rating||0,career:(S.careers.find(c=>c.id===w.careerId)||{}).title||'',product:(S.products.find(x=>x.id===w.productId)||{}).name||''}});
+  out.works=pubW.map(w=>{const m=latest(w);return {id:w.id,title:w.title,kind:w.kind,template:!!w.template,templateId:w.templateId||'',thumbRatio:w.thumbRatio||'',formats:w.formats||[],platform:w.platform,channel:w.channel,account:w.account||'',url:w.url||'',uploadDate:w.uploadDate,images:(w.images||[]).map(fm),video:fm(w.video),thumb:fm(w.thumb||(w.images||[])[0]),tried:w.tried||'',insight:w.insight||'',regret:w.showReview?w.regret||'':'',next:w.showReview?w.next||'':'',plans:w.showPlans?(w.plans||[]).map(fm):[],metrics:Object.assign({},...Object.keys(METRICS).filter(k=>m[k]!=null&&m[k]!=='').map(k=>({[k]:+m[k]})),{views:+m.views||0,likes:+m.likes||0,comments:+m.comments||0,saves:+m.saves||0,shares:+m.shares||0}),mainLabel:mainLabel(w.kind),mkeys:metricsFor(w.kind),er:+engagement(w).toFixed(1),rating:w.rating||0,career:(S.careers.find(c=>c.id===w.careerId)||{}).title||'',product:(S.products.find(x=>x.id===w.productId)||{}).name||''}});
   out.totals=(()=>{const by={};for(const w of pubW){const k=w.platform||'기타';by[k]=by[k]||[];by[k].push(w)}const r={all:totals(pubW),platforms:{}};for(const k in by)r.platforms[k]=totals(by[k]);return r})();
   out.formats=formatStats(pubW).map(f=>({format:f.format,n:f.n,avg:f.avg,best:f.best&&f.best.title}));
   out.followers=S.followers.slice().sort((a,b)=>a.date<b.date?-1:1);
   out.badges=badges();
-  out.collabs=S.collabs.filter(c=>c.public!==false).map(c=>({id:c.id,brand:c.brand,category:c.category||'',item:c.item||'',paid:!!c.paid,desc:c.pfDesc||'',result:c.pfResult||'',date:c.date||'',status:c.status||'',done:isDone(c.status),logo:fm(c.logo),works:S.works.filter(w=>w.public&&(w.collabId===c.id||(c.workIds||[]).includes(w.id))).map(w=>w.id)}));
+  out.collabs=S.collabs.filter(c=>c.public!==false).map(c=>({id:c.id,brand:c.brand,from:(S.careers.find(x=>x.id===c.careerId)||{}).title||'',category:c.category||'',item:c.item||'',paid:!!c.paid,desc:c.pfDesc||'',result:c.pfResult||'',date:c.date||'',status:c.status||'',done:isDone(c.status),logo:fm(c.logo),works:S.works.filter(w=>w.public&&(w.collabId===c.id||(c.workIds||[]).includes(w.id))).map(w=>w.id)}));
   out.products=S.products.filter(x=>x.public).map(x=>({name:x.name,brand:x.brand,category:x.category,price:x.price,target:x.target,ingredients:x.ingredients||[],points:x.points||'',scores:x.scores||{},pros:x.pros||'',cons:x.cons||'',summary:x.summary||'',sponsored:!!x.sponsored,photo:fm(x.photo)}));
   out.trends=S.trends.filter(x=>x.public).map(x=>({keyword:x.keyword,month:x.month,interpretation:x.interpretation||'',application:x.application||'',aiNotes:x.aiNotes||''}));
   out.certs=S.certs.filter(c=>c.public!==false&&c.status===L('취득')).sort((a,b)=>(b.date||'')<(a.date||'')?-1:1).map(c=>({name:c.name,issuer:c.issuer||'',kind:c.kind||'',date:c.date||'',expiry:c.expiry||'',grade:c.grade||'',file:c.showFile?fm(c.file):''}));
   out.apps=S.apps.filter(a=>a.public).map(a=>({org:a.org,title:a.title||'',category:a.category,appliedAt:a.appliedAt||'',stages:(a.stages||[]).map(s=>({name:s.name,st:s.st})),result:a.result||'',regret:a.showNote?a.regret||'':'',next:a.showNote?a.next||'':''}));
   out.essays=S.essays.filter(e=>e.public).map(e=>({org:e.org||'',q:e.q,a:e.a,result:e.result||''}));
+  out.school=(S.school||[]).filter(x=>x.public).sort((a,b)=>(b.date||'')<(a.date||'')?-1:1).map(x=>({id:x.id,course:x.course||'',title:x.title||'',kind:x.kind||'',semester:x.semester||'',date:x.date||'',team:x.team||'',role:x.role||'',summary:x.summary||'',grade:x.showGrade?x.grade||'':'',feedback:x.showGrade?x.feedback||'':'',url:x.url||'',cover:fm(x.cover),files:x.showFiles?(x.files||[]).map(fm):[],career:(S.careers.find(c=>c.id===x.careerId)||{}).title||''}));
   out.docs=S.docs.filter(d=>d.public&&d.file).map(d=>({name:d.name,kind:d.kind,version:d.version||'',date:d.date||'',file:fm(d.file)}));
   out.refs=S.refs.filter(r=>r.public).map(r=>({title:r.title||'',url:r.url||'',formats:r.formats||[],hook:r.hook||'',style:r.style||'',takeaway:r.takeaway||'',images:(r.images||[]).map(fm)}));
   out.ideas=S.ideas.filter(i=>i.public).map(i=>({title:i.title||i.text,text:i.title?i.text:'',formats:i.formats||[],hook:i.hook||'',outline:i.outline||[],status:i.status||''}));
@@ -424,7 +427,7 @@ function seed(){
   return {careers,collabs};
 }
 
-window.Store={CERT_KINDS,CERT_ST,METRICS,KIND_METRICS,metricsFor,mainLabel,S,COLS,SCOPES,SCORES,DOC_KINDS,IDEA_ST,APP_STAGES,LISTS,L,renameItem,addItem,removeItem,moveItem,countUse,isDone,applyLists,TYPES,HONORS,FIELDS,FORMATS,WORK_KINDS,PLATFORMS,EVENT_TAGS,APP_CATS,COLLAB_ST,DEFAULT_TEMPLATES,
+window.Store={SCHOOL_KINDS,CERT_KINDS,CERT_ST,METRICS,KIND_METRICS,metricsFor,mainLabel,S,COLS,SCOPES,SCORES,DOC_KINDS,IDEA_ST,APP_STAGES,LISTS,L,renameItem,addItem,removeItem,moveItem,countUse,isDone,applyLists,TYPES,HONORS,FIELDS,FORMATS,WORK_KINDS,PLATFORMS,EVENT_TAGS,APP_CATS,COLLAB_ST,DEFAULT_TEMPLATES,
   uid,esc,pad,ymd,today,careerOrder,parseD,addDays,diffDays,fmtN,fmtD,fmtPeriod,yearOf,isOngoing,parsePeriod,classify,tagEvent,planStages,
   load,save,saveNow,onChange,put,get,keys,unb64,putFile,getFile,fileURL,delFile,exportAll,importAll,resetAll,b64,ai,aiReady,claudeSample,
   photoURL,coverURL,DEF_PHOTO,DEF_COVER,latest,engagement,totals,formatStats,badges,embedOf,linkThumb,buildPortfolio,pfSummaryFallback,get persistent(){return persistent}};

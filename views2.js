@@ -7,9 +7,10 @@ const chanL=c=>c==='other'?'남의 계정':'내 계정';
 const stars=n=>n?'<span class="stars" aria-label="'+n+'점">'+'★'.repeat(n)+'<span style="color:var(--line2)">'+'★'.repeat(5-n)+'</span></span>':'';
 
 /* ================= 제작물 ================= */
-const WF={kind:'',chan:'',plat:'',fmt:'',q:'',sort:'new'};
+const WF={kind:'',chan:'',plat:'',fmt:'',q:'',sort:'new',kids:false};
+const WS={on:false,pick:new Set()};
 V.works={async render(){
-  main().innerHTML=`<div class="ph"><div><h1>제작물</h1><p>${S.works.length}개 · 링크를 붙이면 사이트 안에서 바로 재생돼요</p></div><div class="row"><button class="btn" id="wPpt">PPT로 뽑기</button><button class="btn pri" id="wAdd">+ 제작물 추가</button></div></div>
+  main().innerHTML=`<div class="ph"><div><h1>제작물</h1><p>${S.works.length}개 · 링크를 붙이면 사이트 안에서 바로 재생돼요</p></div><div class="row"><button class="btn" id="wSel">${WS.on?'✓ 선택 끝내기':'☑ 여러 개 선택'}</button><button class="btn" id="wPpt">PPT로 뽑기</button><button class="btn pri" id="wAdd">+ 제작물 추가</button></div></div>
   <div class="toolbar">
     <div class="row"><span class="lab">유형</span><div class="chips" data-f="kind">${['',...St.WORK_KINDS].map(k=>`<button class="chip ${WF.kind===k?'on':''}" data-v="${esc(k)}">${k||'전체'}</button>`).join('')}</div></div>
     <div class="row"><span class="lab">채널</span><div class="chips" data-f="chan">${[['','전체'],['mine','내 계정'],['other','남의 계정']].map(([k,l])=>`<button class="chip ${WF.chan===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div>
@@ -19,20 +20,58 @@ V.works={async render(){
   </div><div id="wList"></div>`;
   $$('.toolbar [data-f]').forEach(g=>g.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;WF[g.dataset.f]=b.dataset.v;V.works.render()});
   $('#wQ').oninput=e=>{WF.q=e.target.value;wlist()};$('#wSort').onchange=e=>{WF.sort=e.target.value;wlist()};
-  $('#wPpt').onclick=()=>PPT.open();$('#wAdd').onclick=()=>edit({});
+  $('#wPpt').onclick=()=>PPT.open();$('#wAdd').onclick=()=>edit({});$('#wSel').onclick=()=>{WS.on=!WS.on;WS.pick=new Set();V.works.render()};
   wlist();
 },edit,detail};
+async function cardHTML(w){
+  const ims=[];for(const id of (w.images||[]).slice(0,10))ims.push(await St.fileURL(id));
+  let urls=ims.length>1?ims:[w.thumb?await St.fileURL(w.thumb):(ims[0]||St.linkThumb(w.url))];
+  const m=latest(w);const kids=w.template?S.works.filter(x=>x.templateId===w.id):[];
+  const kv=kids.reduce((a,x)=>a+(+latest(x).views||0),0);
+  const sel=WS.on?`<span class="pick ${WS.pick.has(w.id)?'on':''}" aria-hidden="true">✓</span>`:'';
+  return `<div class="wcard ${w.template?'tpl':''} ${WS.on&&WS.pick.has(w.id)?'picked':''}" data-w="${w.id}"><div class="th">${UI.thumbBox(urls,w.url,w.kind,w.thumbRatio,w.platform||w.kind)}${w.template?'<span class="crown" title="템플릿">👑</span>':''}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span>${sel}</div><div class="bd"><b>${esc(w.title)}</b>
+    <div class="row between sm"><span class="mut">${esc(w.kind||'')} · ${fmtD(w.uploadDate)}</span>${stars(w.rating)}</div>
+    ${w.template?`<div class="row sm" style="gap:10px"><span>사용 <b class="num">${kids.length}</b>회</span><span class="mut">합계 조회수 ${fmtN(kv+(+m.views||0))}</span></div>`:`<div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div>`}
+    <div class="row" style="gap:4px">${w.template?'<span class="tag gold">템플릿</span>':''}${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.careerId?'<span class="tag">활동 연결</span>':''}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`}
 async function wlist(){
   const q=WF.q.toLowerCase();
   let L=S.works.filter(w=>(!WF.kind||w.kind===WF.kind)&&(!WF.chan||w.channel===WF.chan)&&(!WF.plat||w.platform===WF.plat)&&(!WF.fmt||(w.formats||[]).includes(WF.fmt))&&(!q||(w.title+(w.caption||'')+(w.hashtags||'')).toLowerCase().includes(q)));
   const key={new:w=>w.uploadDate||'',views:w=>+latest(w).views||0,er:engagement,rating:w=>w.rating||0}[WF.sort];
   L.sort((a,b)=>key(b)>key(a)?1:key(b)<key(a)?-1:0);
+  const tpls=L.filter(w=>w.template);const hidden=L.filter(w=>!w.template&&w.templateId&&S.works.some(t=>t.id===w.templateId));
+  const rest=L.filter(w=>!w.template&&(WF.kids||!hidden.includes(w)));
   const el=$('#wList');
   if(!L.length){el.innerHTML=`<div class="empty">${S.works.length?'조건에 맞는 제작물이 없어요.':'아직 제작물이 없어요. 릴스 링크나 카드뉴스 이미지를 올려보세요.'}</div>`;return}
-  const cards=[];for(const w of L){const tid=w.thumb||(w.images||[])[0];const u=tid?await St.fileURL(tid):St.linkThumb(w.url);const m=latest(w);
-    cards.push(`<div class="wcard" data-w="${w.id}"><div class="th" style="${u?`background-image:url('${u}')`:''}">${u?'':(UI.liveThumb(w.url)||esc(w.platform||w.kind||''))}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span></div><div class="bd"><b>${esc(w.title)}</b><div class="row between sm"><span class="mut">${esc(w.kind||'')} · ${fmtD(w.uploadDate)}</span>${stars(w.rating)}</div><div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div><div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`)}
-  el.innerHTML=`<div class="grid g4">${cards.join('')}</div>`;UI.fitLive(el);
-  $$('[data-w]',el).forEach(x=>x.onclick=()=>detail(x.dataset.w));
+  const tc=[];for(const w of tpls)tc.push(await cardHTML(w));const rc=[];for(const w of rest)rc.push(await cardHTML(w));
+  el.innerHTML=`${tpls.length?`<div class="tplsec"><h3>👑 템플릿 <span class="sm mut">직접 만든 틀 · 이 틀로 올린 게시물은 안에 묶여 있어요</span></h3><div class="grid g4">${tc.join('')}</div></div>`:''}
+    ${hidden.length?`<p class="sm mut" style="margin:6px 0 10px">템플릿으로 만든 게시물 ${hidden.length}개는 템플릿 안에 묶여 있어요. <button class="btn sm ghost" id="wKids">${WF.kids?'다시 묶기':'펼쳐 보기'}</button></p>`:''}
+    <div class="grid g4">${rc.join('')}</div>
+    ${WS.on?`<div class="selbar"><b id="wsN">${WS.pick.size}개 선택</b><button class="btn sm" data-ba="all">전체 선택</button><button class="btn sm pri" data-ba="career">활동 연결</button><button class="btn sm" data-ba="collab">협찬 건 연결</button><button class="btn sm" data-ba="tplin">템플릿에 묶기</button><button class="btn sm" data-ba="tpl">👑 템플릿으로 표시</button><button class="btn sm" data-ba="pub">공개 · 비공개</button><button class="btn sm danger" data-ba="del">삭제</button></div>`:''}`;
+  if($('#wKids'))$('#wKids').onclick=()=>{WF.kids=!WF.kids;wlist()};
+  $$('[data-w]',el).forEach(x=>x.onclick=()=>{if(!WS.on){detail(x.dataset.w);return}const id=x.dataset.w;WS.pick.has(id)?WS.pick.delete(id):WS.pick.add(id);x.classList.toggle('picked');x.querySelector('.pick').classList.toggle('on');$('#wsN').textContent=WS.pick.size+'개 선택'});
+  $$('[data-ba]',el).forEach(b=>b.onclick=()=>bulk(b.dataset.ba,[...L]));
+}
+/* 여러 개 한 번에 */
+function pickList(title,sub,items,cur){return new Promise(res=>{
+  openModal(head(title,sub)+`<input id="plQ" placeholder="검색" style="margin-bottom:10px"><div id="plL" class="stack" style="gap:2px;max-height:50vh;overflow:auto"></div><div class="mfoot"><button class="btn ghost" id="plNone">연결 해제</button><button class="btn" data-close>취소</button></div>`);
+  const draw=()=>{const q=$('#plQ').value.toLowerCase();$('#plL').innerHTML=items.filter(x=>!q||x[1].toLowerCase().includes(q)).map(([id,l,s2])=>`<button class="btn ghost" style="justify-content:flex-start;text-align:left;width:100%" data-pl="${id}"><span><b>${esc(l)}</b>${s2?`<span class="sm mut"> · ${esc(s2)}</span>`:''}</span></button>`).join('')||'<p class="sm mut">없어요</p>';
+    $$('[data-pl]').forEach(b=>b.onclick=()=>{closeModal();res(b.dataset.pl)})};
+  $('#plQ').oninput=draw;draw();$('#plNone').onclick=()=>{closeModal();res('')};
+})}
+async function bulk(a,L){
+  const ids=[...WS.pick];const W=ids.map(id=>S.works.find(w=>w.id===id)).filter(Boolean);
+  if(a==='all'){L.forEach(w=>WS.pick.add(w.id));wlist();return}
+  if(!W.length){toast('먼저 제작물을 눌러 선택해 주세요');return}
+  if(a==='career'){const id=await pickList(`활동 연결 · ${W.length}개`,'고른 활동에 한 번에 연결돼요',St.careerOrder(S.careers).map(c=>[c.id,c.title,St.fmtPeriod?St.fmtPeriod(c):(c.start||'')]));if(id===undefined)return;W.forEach(w=>w.careerId=id);toast(id?'활동에 연결했어요':'연결을 풀었어요')}
+  else if(a==='collab'){if(!S.collabs.length){toast('협찬 화면에서 협찬 건을 먼저 추가해 주세요');return}const id=await pickList(`협찬 건 연결 · ${W.length}개`,'',S.collabs.map(c=>[c.id,c.brand,c.item||c.status||'']));if(id===undefined)return;W.forEach(w=>w.collabId=id);toast(id?'협찬 건에 연결했어요':'연결을 풀었어요')}
+  else if(a==='tplin'){let T=S.works.filter(w=>w.template&&!WS.pick.has(w.id));
+    if(!T.length){const first=W[0];if(!(await ask(`템플릿이 아직 없어요. 선택한 것 중 "${first.title}"을(를) 👑 템플릿으로 만들고 나머지 ${W.length-1}개를 묶을까요?`,'묶기')))return;first.template=true;first.templateId='';W.slice(1).forEach(w=>{w.templateId=first.id;w.template=false})}
+    else{const id=await pickList('어느 템플릿에 묶을까요?','',T.map(t=>[t.id,'👑 '+t.title,'']));if(id===undefined)return;W.forEach(w=>{if(w.id!==id){w.templateId=id;w.template=false}})}
+    toast('템플릿에 묶었어요')}
+  else if(a==='tpl'){const on=!W.every(w=>w.template);W.forEach(w=>{w.template=on;if(on)w.templateId=''});toast(on?'👑 템플릿으로 표시했어요':'템플릿 표시를 풀었어요')}
+  else if(a==='pub'){const on=!W.every(w=>w.public);W.forEach(w=>w.public=on);toast(on?'포트폴리오에 공개했어요':'비공개로 바꿨어요')}
+  else if(a==='del'){if(!(await ask(`선택한 제작물 ${W.length}개를 삭제할까요? 되돌릴 수 없어요.`,'삭제',true)))return;const set=new Set(ids);S.works.splice(0,S.works.length,...S.works.filter(w=>!set.has(w.id)));S.works.forEach(w=>{if(set.has(w.templateId))w.templateId=''});WS.pick=new Set();toast('삭제했어요')}
+  St.save('works');V.works.render();
 }
 const WFIELDS=(w={})=>[
   {k:'title',label:'제목',full:true},
@@ -46,6 +85,9 @@ const WFIELDS=(w={})=>[
   {k:'formats',label:'형식',t:'multi',opts:[...new Set([...St.FORMATS,...S.works.flatMap(w=>w.formats||[])])],add:true,full:true},
   {k:'productId',label:'사용 제품',t:'select',opts:[['','없음'],...S.products.map(p=>[p.id,p.brand?p.brand+' '+p.name:p.name])]},
   {k:'collabId',label:'협찬 건',t:'select',opts:[['','없음'],...S.collabs.map(c=>[c.id,c.brand])]},
+  {k:'template',label:'👑 템플릿(틀)으로 만든 원본이에요',t:'toggle'},
+  {k:'templateId',label:'이 템플릿으로 만든 게시물이에요',t:'select',opts:[['','아니에요'],...S.works.filter(x=>x.template&&x.id!==w.id).map(x=>[x.id,'👑 '+x.title.slice(0,36)])]},
+  {k:'thumbRatio',label:'링크 썸네일 비율 (잘리면 바꿔 보세요)',t:'select',opts:[['','자동 (유형에 맞춤)'],['4:5','4:5 카드뉴스'],['1:1','1:1 정사각'],['9:16','9:16 릴스·쇼츠']]},
   {k:'images',label:'사진으로 넣기 (링크가 안 될 때만 · 순서대로)',t:'files',accept:'image/*',full:true},
   ...(w.video?[{k:'video',label:'예전에 올린 영상 파일 (링크를 넣었으면 ✕로 지워도 돼요)',t:'file',accept:'video/*'}]:[]),
   {k:'thumb',label:'썸네일',t:'file',accept:'image/*'},
@@ -75,6 +117,8 @@ async function detail(id){
   openModal(head(w.title,`${esc(w.kind||'')} · ${esc(w.platform||'')} · ${chanL(w.channel)} ${esc(w.account||'')} · ${fmtD(w.uploadDate)}`)+`
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start">
     <div class="stack">${media(w.url,imgs,vid)||'<div class="empty">게시물 링크를 넣거나 사진을 올리면 여기서 볼 수 있어요</div>'}
+      ${w.template?(()=>{const K=S.works.filter(x=>x.templateId===w.id);return `<div class="card tplbox"><h4>👑 이 템플릿으로 만든 게시물 ${K.length}개</h4>${K.length?`<div class="stack" style="gap:4px;margin-top:8px">${K.map(x=>`<button class="btn ghost sm" style="justify-content:space-between;width:100%" data-kid="${x.id}"><span>${esc(x.title)}</span><span class="mut">${fmtD(x.uploadDate)} · ${fmtN(+latest(x).views||0)}</span></button>`).join('')}</div>`:'<p class="sm mut" style="margin-top:6px">제작물 화면에서 "여러 개 선택 → 템플릿에 묶기"로 넣을 수 있어요</p>'}</div>`})():''}
+      ${w.templateId&&S.works.find(x=>x.id===w.templateId)?`<button class="btn sm ghost" data-kid="${w.templateId}">👑 템플릿: ${esc(S.works.find(x=>x.id===w.templateId).title)}</button>`:''}
       ${w.caption?`<div class="card" style="background:var(--s2)"><h4>캡션</h4><p class="sm" style="white-space:pre-wrap;margin-top:6px">${esc(w.caption)}</p>${w.hashtags?`<p class="sm" style="color:var(--ac2)">${esc(w.hashtags)}</p>`:''}</div>`:''}
       ${plans.length?`<div class="card" style="background:var(--s2)"><h4>기획안 · 콘티 ${w.showPlans?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h4><div class="stack" style="margin-top:8px;gap:4px">${plans.map(p=>`<a href="${p.u}" target="_blank" rel="noopener" class="sm">${esc(p.n)}</a>`).join('')}</div></div>`:''}
       <div class="row" style="gap:4px">${(w.formats||[]).map(f=>`<span class="tag ac">${esc(f)}</span>`).join('')}${car?`<span class="tag">경력: ${esc(car.title.slice(0,24))}</span>`:''}${prod?`<span class="tag">제품: ${esc(prod.name)}</span>`:''}</div>
@@ -90,6 +134,7 @@ async function detail(id){
     </div></div>
   <div class="mfoot"><button class="btn ghost danger" id="wDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="wPub" ${w.public?'checked':''}> 포폴 공개</label><label class="switch"><input type="checkbox" id="wRv" ${w.showReview?'checked':''}> 셀프 평가 공개</label><label class="switch"><input type="checkbox" id="wPl" ${w.showPlans?'checked':''}> 기획안 공개</label><button class="btn" id="wEdit">정보 수정</button></div></div>`,{wide:true});
   const rd=k=>{const v=$('#m_'+k).value;return v===''?undefined:(k==='date'?v:+v)};
+  $$('[data-kid]').forEach(b=>b.onclick=()=>detail(b.dataset.kid));
   $('#mAdd').onclick=()=>{const r={};['date',...MK].forEach(k=>{const v=rd(k);if(v!==undefined)r[k]=v});if(Object.keys(r).length<2){toast('숫자를 하나 이상 넣어주세요');return}(w.metrics=w.metrics||[]).push(r);St.save('works');detail(id)};
   $$('[data-mx]').forEach(b=>b.onclick=()=>{w.metrics=ms.filter((_,i)=>i!==+b.dataset.mx);St.save('works');detail(id)});
   $('#mShot').onclick=e=>shot(e.target,r=>{for(const k in r)if($('#m_'+k)&&r[k]!=null)$('#m_'+k).value=r[k];toast('숫자를 채웠어요. 확인 후 추가를 누르세요')});

@@ -141,3 +141,28 @@
 /* 링크만 있는 게시물: 작은 미리보기를 썸네일로 */
 .lt{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:var(--s2)}
 .lt iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
+
+/* 카드 썸네일 슬라이드 */
+.th .ss{position:absolute;inset:0;overflow:hidden;background:var(--s2) center/cover no-repeat}
+.th .ss-in{display:flex;height:100%;transition:transform .9s cubic-bezier(.65,0,.35,1)}
+.th .ss-in>div{flex:0 0 100%;height:100%;background:center/cover no-repeat}
+.th .ss-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:4px;z-index:2}
+.th .ss-dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 2px rgba(0,0,0,.4)}
+.th .ss-dots i.on{background:#fff;width:14px;border-radius:3px;transition:width .3s}
+.th .th-lab{position:relative;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.th .ss-in{transition:none}}
+
+/* 템플릿 · 여러 개 선택 */
+.tplsec{margin-bottom:22px;padding:18px;border-radius:var(--r2);background:linear-gradient(135deg,#f6efd9,#efe6c8);border:1px solid #d8c78f}
+.tplsec h3{margin:0 0 12px}
+.wcard.tpl{border:1.5px solid #c9a94a;box-shadow:0 6px 20px rgba(150,115,20,.18)}
+.wcard .crown{position:absolute;right:8px;top:6px;font-size:22px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));z-index:3}
+.tag.gold{background:#f1e2b0;color:#6b5210;border-color:#d8c78f}
+.tplbox{background:#f6efd9!important;border:1px solid #d8c78f}
+.wcard .pick{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);color:transparent;display:grid;place-items:center;font-weight:800;z-index:3}
+.wcard .pick.on{background:var(--ink);color:#fff}
+.wcard.picked{outline:3px solid var(--ink);outline-offset:2px}
+.selbar{position:sticky;bottom:12px;z-index:20;margin-top:16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px;border-radius:999px;background:rgba(18,18,18,.92);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.selbar b{margin:0 6px}
+.selbar .btn{background:#2a2a2a;color:#fff;border-color:#444}.selbar .btn.pri{background:#fff;color:#111}.selbar .btn.danger{color:#ff8a80}
+@media(max-width:860px){.selbar{border-radius:16px;bottom:8px}}
