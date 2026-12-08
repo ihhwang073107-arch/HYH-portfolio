@@ -88,15 +88,15 @@ document.addEventListener('keydown',e=>{const s=e.target.closest&&e.target.close
 /* 썸네일이 없을 때: 인스타·틱톡 게시물을 작게 띄워서 썸네일처럼 보여 줌
    잘리지 않게 게시물 사진 비율(4:5 카드뉴스 · 1:1 · 9:16 릴스)에 맞춰 통째로 들어가게 줄임 */
 const RATIO={'4:5':1.25,'1:1':1,'9:16':16/9};
-/* 게시물 사진 비율: 인스타 임베드는 사진을 가로:세로 약 1:1.11로 보여 줌(실측) → 기본값으로 카드에 딱 맞춤 */
-function ratioOf(kind,r){return RATIO[r]||1.11}
+/* 게시물 사진 비율: 카드뉴스 기본 4:5 → 카드(4:5)와 같아서 잘림 없이 딱 맞음 */
+function ratioOf(kind,r){return RATIO[r]||1.25}
 function liveThumb(url,kind,ratio){const em=Store.embedOf(url);if(!em||(em.kind!=='instagram'&&em.kind!=='tiktok'))return '';
   return `<div class="lt" data-lk="${em.kind}" data-r="${ratioOf(kind,ratio)}" aria-hidden="true"><iframe src="${esc(em.src)}" loading="lazy" scrolling="no" tabindex="-1" title=""></iframe></div>`}
 const _ltRO=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>fitOne(e.target))):null;
 function fitOne(box){const f=box.querySelector('iframe');if(!f)return;const bw=box.clientWidth,bh=box.clientHeight;if(!bw||!bh)return;
   if(box.dataset.lk==='tiktok'){const W=340,k=Math.max(bw/W,bh/600);f.style.width=W+'px';f.style.height='760px';f.style.transform=`translate(${(bw-W*k)/2}px,0) scale(${k})`;return}
   /* 인스타: 위쪽 계정 줄은 잘라내고, 사진이 카드를 빈틈없이 덮게(cover) 키움 */
-  const W=400,HEAD=108,mh=W*(+box.dataset.r||1.11);const k=Math.max(bw/W,bh/mh);
+  const W=400,HEAD=54,mh=W*(+box.dataset.r||1.25);const k=Math.max(bw/W,bh/mh);
   const left=(bw-W*k)/2,top=(bh-mh*k)/2-HEAD*k;
   f.style.width=W+'px';f.style.height=Math.ceil(HEAD+W*1.8+300)+'px';f.style.transform=`translate(${left}px,${top}px) scale(${k})`}
 function fitLive(root){(root||document).querySelectorAll('.lt:not([data-fit])').forEach(b=>{b.dataset.fit='1';fitOne(b);_ltRO&&_ltRO.observe(b)})}
