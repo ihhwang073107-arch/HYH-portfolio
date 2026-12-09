@@ -240,6 +240,32 @@ function edit(c,isNew){
 }
 function collectC(){const d=collect(CFIELDS());d.ctags={};fRows().filter(r=>!BUILTIN[r.k]).forEach(r=>{const a=d['ct_'+r.k]||[];a.forEach(x=>{if(!rOpts(r).includes(x)){rOpts(r).push(x);saveRows()}});d.ctags[r.k]=a;delete d['ct_'+r.k]});const p=St.parsePeriod(d.period.replace(/현재|진행중|진행 중/,'현재'));d.start=p.start;d.end=/현재/.test(d.period)?'now':p.end;delete d.period;d.honors=HON.filter(h=>h.label.trim());return d}
 
+/* ---------- 포트폴리오 케이스: 공모전과 대외활동은 양식이 달라요 ---------- */
+const isContest=c=>/공모전/.test(c.type||'')||/공모전/.test(c.title||'');
+function caseFields(c){return isContest(c)?[
+  ['host','주최 · 주관','예: 아모레퍼시픽'],['theme','공모 주제 · 과제','예: 일리윤 소셜 마케팅 혁신 아이디어'],
+  ['team','팀 구성','예: 3인 팀 (기획 · 디자인 · 데이터)'],['myrole','내 역할','예: 팀장 · 전략 기획 · 발표'],
+  ['insight','문제 정의 · 인사이트','타깃이 무엇을 불편해하는지, 어디서 기회를 봤는지'],['idea','핵심 제안 (아이디어)','한 줄로 요약한 제안 + 실행 방법'],
+  ['process','준비 과정','리서치 → 컨셉 → 제안서 → 발표 순서로 핵심만'],['result','결과 · 심사평','수상 결과, 심사위원 피드백, 숫자'],
+  ['lesson','배운 점 · 다음엔','다시 한다면 무엇을 바꿀지'],['link','제안서 · 발표 자료 링크','https://']]:[
+  ['background','배경 · 맡은 미션','이 활동이 무엇이고, 내가 해결해야 했던 과제'],['team','팀 구성','예: 서포터즈 20명 중 콘텐츠팀 4명'],
+  ['myrole','내 역할','예: 콘텐츠 팀장 · 월간 기획 회의 주도'],['process','주요 활동 (단계별)','기획 → 제작 → 운영 → 회고 순서로 핵심만'],
+  ['result','결과 (숫자 + 해석)','예: 월 5건 이상 발행, 공식 계정 릴스 10만 뷰 → 숏폼 전환 효과 확인'],['lesson','배운 점 · 다음엔',''],['link','결과물 링크','https://']]}
+function caseCard(c){const x=c.cs||{};const F=caseFields(c);const pinned=(S.settings.pfCases||[]).includes('c:'+c.id);
+  return `<div class="card" style="background:var(--s2);margin:12px 0"><div class="row between"><div><h3>포트폴리오 케이스 <span class="tag">${isContest(c)?'공모전 양식':'대외활동 양식'}</span></h3><p class="sm mut">채운 칸만 포트폴리오 상세 화면에 보여요</p></div><button class="btn sm" id="csAi">AI로 초안 쓰기</button></div>
+    <label class="switch" style="margin-top:10px"><input type="checkbox" id="csPin" ${pinned?'checked':''}> ⭐ 대표 케이스로 고정 (포트폴리오 맨 앞)</label>
+    <div class="form" style="margin-top:10px">${F.map(([k,l,ph])=>`<label class="f ${['insight','idea','process','result','lesson','background'].includes(k)?'full':''}">${l}${['insight','idea','process','result','lesson','background'].includes(k)?`<textarea id="cs_${k}" rows="2" placeholder="${esc(ph)}">${esc(x[k]||'')}</textarea>`:`<input id="cs_${k}" value="${esc(x[k]||'')}" placeholder="${esc(ph)}">`}</label>`).join('')}
+      <label class="f">기여도 (%)<input id="cs_contrib" type="number" min="0" max="100" value="${esc(x.contrib||'')}" placeholder="예: 40"></label>
+      <label class="f">대표 이미지 (선택)<input type="file" id="cs_cover" accept="image/*"></label></div>
+    <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm pri" id="csSave">케이스 저장</button></div></div>`}
+function wireCase(c,id){
+  $('#csPin').onchange=e=>{const L=S.settings.pfCases=S.settings.pfCases||[];const k='c:'+c.id;if(e.target.checked){if(!L.includes(k))L.push(k)}else S.settings.pfCases=L.filter(x=>x!==k);St.save('settings');toast(e.target.checked?'대표 케이스로 고정했어요':'고정을 풀었어요')};
+  $('#csSave').onclick=async()=>{const x=c.cs=c.cs||{};caseFields(c).forEach(([k])=>x[k]=$('#cs_'+k).value.trim());x.contrib=$('#cs_contrib').value;const f=$('#cs_cover').files[0];if(f)x.cover=await St.putFile(f);St.save('careers');toast('케이스를 저장했어요')};
+  $('#csAi').onclick=e=>withAI(e.target,async()=>{const F=caseFields(c);const notes=(c.notes||[]).map(n=>n.text||n).join(' / ').slice(0,1500);
+    const r=await St.ai(`대학생 마케터 포트폴리오에 넣을 ${isContest(c)?'공모전':'대외활동'} 케이스 초안을 써 주세요. 사실만, 과장 없이, 숫자엔 해석을 붙이고, 모르는 칸은 빈 문자열로.\n활동: ${c.title} (${c.type}, ${fmtPeriod(c)})\n기관: ${c.org||''}\n역할·성과: ${c.role||''}\n수상·선정: ${(c.honors||[]).map(h=>h.label).join(', ')}\n활동 기록: ${notes}\nJSON으로만, 키: ${F.map(f=>f[0]).filter(k=>k!=='link').join(', ')}`,{json:true});
+    F.forEach(([k])=>{if(r&&r[k]&&$('#cs_'+k)&&!$('#cs_'+k).value)$('#cs_'+k).value=r[k]});toast('빈 칸을 채웠어요. 다듬고 "케이스 저장"을 눌러 주세요')});
+}
+
 /* 상세 */
 async function detail(id){
   const c=S.careers.find(x=>x.id===id);if(!c)return;
@@ -248,6 +274,7 @@ async function detail(id){
   openModal(head(c.title,`${fmtPeriod(c)} · ${esc(c.type)} · ${esc(c.scope||'')}`)+`
   <div class="row" style="gap:4px;margin-bottom:14px"><span class="tag">${esc(c.type)}</span><span class="tag">${esc(c.scope||'')}</span>${honorTags(c)}${(c.fields||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join(' ')}<button class="btn ghost sm" id="cTagEd" style="min-height:28px">✎ 이름 · 분류 고치기</button></div>
   <p>${esc(c.role||'')}</p>
+  ${caseCard(c)}
   <div class="sec"><div class="row between"><h3>활동 기록</h3><span class="sm dim">생각나는 대로 적어두면 요약은 AI가 해요</span></div>
     <form class="quick" id="nForm" style="margin:10px 0"><input id="nIn" placeholder="예: 카드뉴스 템플릿 새로 만듦, 팔로워 반응 좋았음" aria-label="활동 기록"><input type="date" id="nDate" value="${today()}" style="width:160px"><button class="btn pri sm">기록</button></form>
     <div class="log">${(c.notes||[]).slice().reverse().map(n=>`<div class="it"><span class="dt sm dim">${fmtD(n.date)}</span><span>${esc(n.text)}</span><button class="btn ghost sm" data-nx="${n.id}" aria-label="삭제">×</button></div>`).join('')||'<p class="sm dim">아직 기록이 없어요.</p>'}</div></div>
@@ -269,6 +296,7 @@ async function detail(id){
   $('#cEdit').onclick=()=>edit(c);
   $('#cTagEd').onclick=()=>tagEdit(id,()=>detail(id));
   const h2=$('#mbody .mhead h2');if(h2){h2.title='눌러서 이름 고치기';h2.style.cursor='text';h2.onclick=()=>tagEdit(id,()=>detail(id))}
+  wireCase(c,id);
   $('#cWork').onclick=()=>V.works.edit({careerId:id});
   $('#cCoAdd').onclick=()=>V.collab.edit({careerId:id,brand:''});
   $$('[data-co]').forEach(b=>b.onclick=()=>V.collab.edit(S.collabs.find(x=>x.id===b.dataset.co)));

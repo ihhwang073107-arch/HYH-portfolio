@@ -87,9 +87,9 @@ document.addEventListener('scroll',e=>{const s=e.target;if(!s.classList||!s.clas
 document.addEventListener('keydown',e=>{const s=e.target.closest&&e.target.closest('.slider');if(!s)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();s.scrollBy({left:(e.key==='ArrowRight'?1:-1)*s.clientWidth,behavior:'smooth'})}});
 /* 썸네일이 없을 때: 인스타·틱톡 게시물을 작게 띄워서 썸네일처럼 보여 줌
    잘리지 않게 게시물 사진 비율(4:5 카드뉴스 · 1:1 · 9:16 릴스)에 맞춰 통째로 들어가게 줄임 */
-const RATIO={'4:5':1.25,'1:1':1,'9:16':16/9};
+const RATIO={'4:5':1.25,'3:4':4/3,'1:1':1,'9:16':16/9};
 /* 게시물 사진 비율: 카드뉴스 기본 4:5 → 카드(4:5)와 같아서 잘림 없이 딱 맞음 */
-function ratioOf(kind,r){return RATIO[r]||1.25}
+function ratioOf(kind,r){return RATIO[r]||(/릴스|숏폼|쇼츠/.test(kind||'')?16/9:/카드뉴스/.test(kind||'')?4/3:1.25)}
 function liveThumb(url,kind,ratio){const em=Store.embedOf(url);if(!em||(em.kind!=='instagram'&&em.kind!=='tiktok'))return '';
   return `<div class="lt" data-lk="${em.kind}" data-r="${ratioOf(kind,ratio)}" aria-hidden="true"><iframe src="${esc(em.src)}" loading="lazy" scrolling="no" tabindex="-1" title=""></iframe></div>`}
 const _ltRO=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>fitOne(e.target))):null;

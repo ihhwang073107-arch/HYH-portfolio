@@ -30,7 +30,7 @@ async function cardHTML(w){
   const m=latest(w);const kids=w.template?S.works.filter(x=>x.templateId===w.id):[];
   const kv=kids.reduce((a,x)=>a+(+latest(x).views||0),0);
   const sel=WS.on?`<span class="pick ${WS.pick.has(w.id)?'on':''}" aria-hidden="true">✓</span>`:'';
-  return `<div class="wcard ${w.template?'tpl':''} ${WS.on&&WS.pick.has(w.id)?'picked':''}" data-w="${w.id}"><div class="th">${UI.thumbBox(urls,w.url,w.kind,w.thumbRatio,w.platform||w.kind)}${w.template?`<span class="tplmark">템플릿 · ${St.tplStats(w).count}편</span>`:''}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span>${sel}</div><div class="bd"><b>${esc(w.title)}</b>
+  return `<div class="wcard ${w.template?'tpl':''} ${WS.on&&WS.pick.has(w.id)?'picked':''}" data-w="${w.id}"><div class="th" data-ar style="--ar:${(r=>r==='9:16'?'9/16':r==='3:4'?'3/4':r==='1:1'?'1/1':'4/5')(w.thumbRatio||(/릴스|숏폼|쇼츠/.test(w.kind||'')?'9:16':/카드뉴스/.test(w.kind||'')?'3:4':''))}">${UI.thumbBox(urls,w.url,w.kind,w.thumbRatio,w.platform||w.kind)}${w.template?`<span class="tplmark">템플릿 · ${St.tplStats(w).count}편</span>`:''}<span class="badge tag ${w.channel==='other'?'info':'ac'}">${chanL(w.channel)}</span>${sel}</div><div class="bd"><b>${esc(w.title)}</b>
     <div class="row between sm"><span class="mut">${esc(w.kind||'')} · ${fmtD(w.uploadDate)}</span>${stars(w.rating)}</div>
     ${w.template?(()=>{const t=St.tplStats(w);return `<div class="row sm" style="gap:10px"><span><b class="num">${t.count}</b>편 운영</span><span class="mut">평균 ${fmtN(t.avg)}</span><span class="mut">합계 ${fmtN(t.total)}</span></div>`})():`<div class="row sm" style="gap:10px"><span>${St.mainLabel(w.kind)} <b class="num">${fmtN(m.views||0)}</b></span><span class="mut">좋아요 ${fmtN(m.likes||0)}</span><span class="mut">저장 ${fmtN(m.saves||0)}</span></div>`}
     <div class="row" style="gap:4px">${(w.links||[]).map(x=>`<span class="tag info">+${esc(x.platform)}</span>`).join('')}${(w.formats||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join('')}${w.careerId?'<span class="tag">활동 연결</span>':''}${w.collabId&&S.collabs.find(c=>c.id===w.collabId)?`<span class="tag ok">${esc(S.collabs.find(c=>c.id===w.collabId).brand)}</span>`:''}${w.public?'':'<span class="tag">비공개</span>'}</div></div></div>`}
@@ -156,7 +156,7 @@ const WFIELDS=(w={})=>[
   {k:'tplTime',label:'👑 제작 시간 변화',ph:'예: 한 편 3시간 → 40분'},
   {k:'tplBest',label:'👑 대표작 1~3개 (줄마다 "링크 조회수")',t:'textarea',full:true,ph:'https://www.instagram.com/p/AAA/ 12000'},
   {k:'templateId',label:'이 템플릿으로 만든 게시물이에요',t:'select',opts:[['','아니에요'],...S.works.filter(x=>x.template&&x.id!==w.id).map(x=>[x.id,'👑 '+x.title.slice(0,36)])]},
-  {k:'thumbRatio',label:'링크 썸네일: 게시물 사진 비율 (어색하면 바꿔 보세요)',t:'select',opts:[['','자동 (4:5 세로 카드뉴스)'],['1:1','1:1 정사각 게시물'],['9:16','9:16 릴스 원본']]},
+  {k:'thumbRatio',label:'링크 썸네일: 게시물 사진 비율 (어색하면 바꿔 보세요)',t:'select',opts:[['','자동 (카드뉴스 3:4 · 릴스 9:16)'],['3:4','3:4'],['4:5','4:5'],['1:1','1:1'],['9:16','9:16']]},
   {k:'images',label:'사진으로 넣기 (링크가 안 될 때만 · 순서대로)',t:'files',accept:'image/*',full:true},
   ...(w.video?[{k:'video',label:'예전에 올린 영상 파일 (링크를 넣었으면 ✕로 지워도 돼요)',t:'file',accept:'video/*'}]:[]),
   {k:'thumb',label:'썸네일',t:'file',accept:'image/*'},
@@ -219,7 +219,7 @@ async function detail(id){
       <div class="card" style="background:var(--s2)"><h3>셀프 평가 ${w.showReview?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h3><div class="form" style="margin-top:10px">${form([{k:'rating',label:'별점',t:'stars',full:true},{k:'tried',label:'새롭게 시도한 점 (포폴 공개)',t:'textarea',full:true},{k:'regret',label:'아쉬운 점',t:'textarea'},{k:'next',label:'다음 개선 방향',t:'textarea'}],w).replace(/^<div class="form">|<\/div>$/g,'')}</div>
         <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm" id="rSave">평가 저장</button></div></div>
       <div class="card" style="background:var(--s2)"><div class="row between"><div><h3>포트폴리오 케이스</h3><p class="sm mut">What 무엇을 → How 어떻게 → Result 숫자의 의미 → Next 다음엔</p></div><button class="btn sm" id="cGen">AI로 초안 쓰기</button></div>
-        <label class="switch" style="margin-top:10px"><input type="checkbox" id="cFeat" ${w.featured?'checked':''}> ⭐ 대표 케이스 (포트폴리오 맨 앞에 크게)</label>
+        <label class="switch" style="margin-top:10px"><input type="checkbox" id="cFeat" ${(S.settings.pfCases||[]).includes('w:'+w.id)||w.featured?'checked':''}> ⭐ 대표 케이스 (포트폴리오 맨 앞에 크게)</label>
         <div class="form" style="grid-template-columns:1fr;margin-top:8px">
           <label class="f">What · 무엇을, 왜 만들었나요 <span class="dim">(처음 보는 사람도 이해하게 1~2줄)</span><textarea id="c_goal" rows="2" placeholder="예: 신입생이 학교 밥집을 몰라 학식만 먹는 문제 → 홍보대사 계정으로 밥약 정보를 정리">${esc(w.goal||'')}</textarea></label>
           <label class="f">How · 내가 구체적으로 한 일 <span class="dim">(기획 의도)</span><textarea id="c_how" rows="2" placeholder="예: 저장을 부르도록 지도+가격을 한 장에, 첫 장은 질문형 카피">${esc(w.how||w.tried||'')}</textarea></label>
@@ -235,7 +235,7 @@ async function detail(id){
   $('#mShot').onclick=e=>shot(e.target,r=>{for(const k in r)if($('#m_'+k)&&r[k]!=null)$('#m_'+k).value=r[k];toast('숫자를 채웠어요. 확인 후 추가를 누르세요')});
   $('#rSave').onclick=()=>{Object.assign(w,{rating:FS.rating,tried:$('#ff_tried').value,regret:$('#ff_regret').value,next:$('#ff_next').value});St.save('works');toast('평가 저장')};
   if($('#iSave'))$('#iSave').onclick=()=>{w.insight=$('#iTxt').value.trim();St.save('works');toast('저장')};
-  $('#cFeat').onchange=e=>{w.featured=e.target.checked;St.save('works');toast(w.featured?'대표 케이스로 올렸어요':'대표 케이스에서 내렸어요')};
+  $('#cFeat').onchange=e=>{w.featured=e.target.checked;const L=S.settings.pfCases=S.settings.pfCases||[];const k='w:'+w.id;if(w.featured){if(!L.includes(k))L.push(k)}else S.settings.pfCases=L.filter(x=>x!==k);St.save('settings');St.save('works');toast(w.featured?'대표 케이스로 올렸어요':'대표 케이스에서 내렸어요')};
   $('#cSave').onclick=()=>{['goal','how','meaning','next'].forEach(k=>w[k]=$('#c_'+k).value.trim());St.save('works');toast('케이스를 저장했어요')};
   $('#cGen').onclick=e=>withAI(e.target,async()=>{const others=S.works.filter(x=>x.id!==w.id&&latest(x).views);const avg=others.length?Math.round(St.totals(others).views/others.length):0;
     const r=await St.ai(`마케터 포트폴리오용 콘텐츠 케이스를 정리해 주세요. 과장 없이 사실만, 숫자에는 반드시 해석을 붙이고, 이현 본인 시점의 담백한 문장으로.\n제목: ${w.title}\n유형: ${w.kind} / ${w.platform} / ${w.channel==='other'?'기관·브랜드 계정':'개인 계정'}\n캡션: ${(w.caption||'').slice(0,300)}\n시도한 점: ${w.tried||''}\n아쉬운 점: ${w.regret||''}\n성과: ${JSON.stringify(latest(w))}\n내 다른 콘텐츠 평균 조회수: ${avg}\nJSON으로만: {"goal":"What 1~2문장","how":"How 1~2문장","meaning":"Result: 숫자+해석 1~2문장","next":"Next: 개선 방향 1문장"}`,{json:true});

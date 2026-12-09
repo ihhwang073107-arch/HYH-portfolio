@@ -170,3 +170,8 @@
 /* 템플릿: 카드가 여러 장 겹쳐진 모양 (다른 제작물과 같은 줄에 날짜순으로) */
 .wcard.tpl,.wk.tpl{outline:none;border-color:var(--line);box-shadow:4px -4px 0 -1px var(--s1),4px -4px 0 0 #c9c7c0,8px -8px 0 -2px var(--s1),8px -8px 0 -1px #d6d4ce}
 .tplmark{position:absolute;right:8px;top:8px;z-index:3;padding:3px 9px;border-radius:999px;background:rgba(18,18,18,.78);color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;backdrop-filter:blur(4px)}
+
+/* 제작물 카드: 카드뉴스 3:4 · 릴스 9:16 그대로, 벽돌 배치 */
+#wList .grid.g4{display:block;columns:4 200px;column-gap:14px}
+#wList .grid.g4>.wcard{break-inside:avoid;margin-bottom:14px;display:block}
+.wcard .th[data-ar]{aspect-ratio:var(--ar)}

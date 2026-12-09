@@ -182,6 +182,10 @@ V.settings={async render(){
     <div id="pubLog" class="sm mut" style="margin-top:10px;white-space:pre-wrap"></div>
     ${se.lastPublish?`<p class="sm dim">마지막 발행 ${fmtD(se.lastPublish)}${gh.site&&/^https:\/\//.test(gh.site)?` · <a href="${esc(gh.site)}" target="_blank" rel="noopener">${esc(gh.site)}</a>`:gh.owner&&gh.repo?` · <a href="https://${esc(gh.owner)}.github.io/${esc(gh.repo)}/" target="_blank" rel="noopener">${esc(gh.owner)}.github.io/${esc(gh.repo)}</a>`:''}</p>`:''}</div>
 
+  <div class="card sec" id="caseCard"><h2>대표 케이스 고정</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 맨 앞에 나올 케이스와 순서예요. 제작물 · 공모전 · 대외활동 상세 화면의 "⭐ 대표 케이스"로도 넣을 수 있어요.</p><div id="pcL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="pcAdd">+ 케이스 추가</button></div></div>
+
+  <div class="card sec" id="toolCard"><h2>툴 · 사용 능력</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 "툴" 칸에 보여요. 그 툴로 만든 결과물을 적어 두면 말보다 강한 증거가 돼요.</p><div id="tlL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="tlAdd">+ 툴 추가</button><button class="btn sm pri" id="tlSave">툴 저장</button></div></div>
+
   <div class="card sec" id="syncCard"><h2>기기 간 자동 동기화</h2><p class="sm mut" style="margin:6px 0 14px">켜 두면 컴퓨터·휴대폰 어디서 저장하든 몇 초 뒤 비공개 GitHub 저장소에 올라가고, 다른 기기는 열 때 자동으로 받아와요. 위 "포트폴리오 발행"의 GitHub 사용자 이름·토큰을 같이 써요.</p>
     <div class="form"><label class="f">데이터 저장소 이름 (비공개)<input id="syR" value="${esc((se.sync&&se.sync.repo)||'HYH-data')}"></label>
       <label class="f">상태<span id="syS" class="sm" style="padding:10px 0">${se.sync&&se.sync.on?'켜짐':'꺼짐'}</span></label></div>
@@ -213,7 +217,7 @@ V.settings={async render(){
     $$('[data-os]',el).forEach(x=>x.onchange=()=>{items[+x.dataset.os].show=x.checked;onChange()});$$('[data-ol]',el).forEach(x=>x.oninput=()=>{items[+x.dataset.ol].label=x.value;onChange()});
     $$('[data-ou]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.ou;[items[i-1],items[i]]=[items[i],items[i-1]];draw();onChange()});$$('[data-od]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.od;[items[i+1],items[i]]=[items[i],items[i+1]];draw();onChange()})};draw()};
   const L=se.layout;let pv=null;const refresh=()=>{St.save('settings');clearTimeout(pv);pv=setTimeout(()=>{const f=$('#pfPrev');if(!f)return;try{f.contentWindow.location.reload()}catch(e){f.src=PF_URL+'#preview'}},450)};
-  const SECL={cases:'대표 케이스',school:'학교 과제',certs:'자격증',apps:'도전 기록 (지원 현황)',essays:'자기소개서',docs:'자료 (이력서·포폴 파일)',refs:'레퍼런스 보드',ideas:'아이디어 노트',events:'진행 중인 일정',careers:'경력',honors:'수상 · 선정',fame:'명예의 전당',works:'콘텐츠 케이스',data:'성과 데이터',collabs:'함께한 브랜드',products:'제품 분석',trends:'트렌드 노트'};
+  const SECL={tools:'툴 · 사용 능력',cases:'대표 케이스',school:'학교 과제',certs:'자격증',apps:'도전 기록 (지원 현황)',essays:'자기소개서',docs:'자료 (이력서·포폴 파일)',refs:'레퍼런스 보드',ideas:'아이디어 노트',events:'진행 중인 일정',careers:'경력',honors:'수상 · 선정',fame:'명예의 전당',works:'콘텐츠 케이스',data:'성과 데이터',collabs:'함께한 브랜드',products:'제품 분석',trends:'트렌드 노트'};
   const secItems=L.order.concat(Object.keys(SECL).filter(k=>!L.order.includes(k))).map(k=>({k,label:SECL[k],show:k==='data'?(se.pfSections.formats||se.pfSections.growth):se.pfSections[k]!==false}));
   ordList($('#secOrd'),secItems,{onChange:()=>{L.order=secItems.map(x=>x.k);secItems.forEach(x=>{if(x.k==='data'){se.pfSections.formats=se.pfSections.growth=x.show}else se.pfSections[x.k]=x.show});refresh()}});
   $('#mkShow').onchange=e=>{se.pfSections.mediakit=e.target.checked;refresh()};
@@ -252,6 +256,22 @@ V.settings={async render(){
   $('#pfPub').onclick=e=>{saveGH();publish(e.target)};
   $('#pfDl').onclick=async()=>{const pf=St.buildPortfolio({});download(new Blob([JSON.stringify(pf,null,1)],{type:'application/json'}),'portfolio.json');toast('사진은 GitHub 발행 때 함께 올라가요')};
   $('#bkE').onclick=async e=>{e.target.disabled=true;e.target.textContent='만드는 중…';try{const b=await St.exportAll($('#bkK').checked);download(b,`archive-backup-${today()}.json`);se.lastBackup=today();St.save('settings');side();toast('백업 파일을 받았어요')}finally{e.target.disabled=false;e.target.textContent='백업 파일 받기'}};
+  /* 대표 케이스 고정 */
+  const pcLabel=k=>{const [t,id]=k.split(':');if(t==='w'){const w=S.works.find(x=>x.id===id);return w?['제작물',w.title]:null}const c=S.careers.find(x=>x.id===id);return c?[c.type||'경력',c.title]:null};
+  const pcDraw=()=>{const L=(se.pfCases||[]).filter(pcLabel);se.pfCases=L;$('#pcL').innerHTML=L.length?L.map((k,i)=>{const [t,l]=pcLabel(k);return `<div class="row" style="gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:nowrap"><b style="width:22px">${i+1}</b><span class="tag">${esc(t)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l)}</span><button class="btn ghost sm" data-pu="${i}" ${i?'':'disabled'}>↑</button><button class="btn ghost sm" data-pd="${i}" ${i<L.length-1?'':'disabled'}>↓</button><button class="btn ghost sm danger" data-px="${i}">빼기</button></div>`}).join(''):'<p class="sm dim">아직 고른 케이스가 없어요. 비워 두면 조회수 상위 제작물 3개가 자동으로 나와요.</p>';
+    const mv=(i,d)=>{const L2=se.pfCases;[L2[i],L2[i+d]]=[L2[i+d],L2[i]];St.save('settings');pcDraw()};
+    $$('[data-pu]').forEach(b=>b.onclick=()=>mv(+b.dataset.pu,-1));$$('[data-pd]').forEach(b=>b.onclick=()=>mv(+b.dataset.pd,1));
+    $$('[data-px]').forEach(b=>b.onclick=()=>{se.pfCases.splice(+b.dataset.px,1);St.save('settings');pcDraw()})};
+  if($('#pcL')){pcDraw();$('#pcAdd').onclick=()=>{const items=[...S.works.filter(w=>!w.templateId).map(w=>['w:'+w.id,'제작물',w.title]),...St.careerOrder(S.careers).map(c=>['c:'+c.id,c.type||'경력',c.title])].filter(x=>!(se.pfCases||[]).includes(x[0]));
+    openModal(head('대표 케이스 추가','눌러서 추가해요')+`<input id="pcQ" placeholder="검색" style="margin-bottom:10px"><div id="pcR" style="max-height:55vh;overflow:auto;display:grid;gap:2px"></div><div class="mfoot"><span></span><button class="btn" data-close>닫기</button></div>`);
+    const dr=()=>{const q=$('#pcQ').value.toLowerCase();$('#pcR').innerHTML=items.filter(x=>!q||x[2].toLowerCase().includes(q)).map(([k,t,l])=>`<button class="btn ghost" style="justify-content:flex-start;text-align:left" data-pa="${k}"><span class="tag">${esc(t)}</span>&nbsp;${esc(l)}</button>`).join('');
+      $$('[data-pa]').forEach(b=>b.onclick=()=>{se.pfCases=[...(se.pfCases||[]),b.dataset.pa];St.save('settings');b.remove();toast('추가했어요');pcDraw()})};$('#pcQ').oninput=dr;dr()}}
+  /* 툴 */
+  const LV=[['3','능숙'],['2','활용'],['1','기초']];
+  const tlRow=(t,i)=>`<div class="tlr" data-i="${i}" style="display:grid;grid-template-columns:1.2fr .7fr 2fr 1.4fr auto;gap:6px;padding:6px 0;border-top:1px solid var(--line)"><input data-k="name" value="${esc(t.name||'')}" placeholder="툴 이름" aria-label="툴 이름"><select data-k="level" aria-label="숙련도">${LV.map(([v,l])=>`<option value="${v}" ${String(t.level||2)===v?'selected':''}>${l}</option>`).join('')}</select><input data-k="proof" value="${esc(t.proof||'')}" placeholder="이 툴로 만든 것 (예: 32만 뷰 릴스 편집)" aria-label="결과물"><input data-k="url" value="${esc(t.url||'')}" placeholder="링크 (선택)" aria-label="링크"><button class="btn ghost sm danger" data-tx="${i}" aria-label="삭제">✕</button></div>`;
+  const tlDraw=()=>{$('#tlL').innerHTML=(se.tools||[]).map(tlRow).join('')||'<p class="sm dim">툴을 추가해 주세요</p>';$$('[data-tx]').forEach(b=>b.onclick=()=>{tlRead();se.tools.splice(+b.dataset.tx,1);tlDraw()})};
+  const tlRead=()=>{se.tools=$$('.tlr').map(r=>{const o={};r.querySelectorAll('[data-k]').forEach(x=>o[x.dataset.k]=x.value.trim());return o}).filter(t=>t.name)};
+  if($('#tlL')){tlDraw();$('#tlAdd').onclick=()=>{tlRead();se.tools.push({name:'',level:'2'});tlDraw()};$('#tlSave').onclick=()=>{tlRead();St.save('settings');toast('툴을 저장했어요');tlDraw()}}
   const syS=$('#syS');if(syS&&window.Sync){const show=x=>{syS.textContent=x.state==='err'?'⚠ '+x.msg:x.state==='sync'?x.msg:x.state==='wait'?'저장 대기 중…':(se.sync&&se.sync.on?'켜짐 · 최신 상태':'꺼짐');syS.style.color=x.state==='err'?'var(--warn)':''};Sync.onStatus(show);if(Sync.status.state!=='off')show(Sync.status)}
   const syGo=async(btn,fn)=>{btn.disabled=true;try{await fn()}finally{btn.disabled=false}};
   if($('#syOn'))$('#syOn').onclick=e=>syGo(e.target,async()=>{const gh=se.gh;if(!gh.owner||!gh.token){toast('위 "포트폴리오 발행"에 GitHub 사용자 이름과 토큰을 먼저 넣어주세요');return}
@@ -323,7 +343,7 @@ async function publish(btn){
     /* 3. 올릴 파일 고르기 (이미 같은 파일이 있으면 건너뜀) */
     const pre=St.buildPortfolio(null);const ids=new Set();
     const addId=x=>{if(x&&String(x).startsWith('f_'))ids.add(x)};
-    addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.school||[]).forEach(x=>{addId(x.cover);(x.files||[]).forEach(addId)});(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
+    addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.careers||[]).forEach(c=>{if(c.cs)addId(c.cs.cover)});(pre.school||[]).forEach(x=>{addId(x.cover);(x.files||[]).forEach(addId)});(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
     const map={},todo=[];
     for(const id of ids){const f=await St.getFile(id);if(!f)continue;if(/^video\//.test(f.type||'')){say('영상 파일은 건너뜀: '+f.name+' → 제작물에 영상 링크를 넣어 주세요');continue}if(f.size>18*1024*1024){say('건너뜀(18MB 초과): '+f.name+' → 큰 영상은 유튜브·인스타 링크로 연결하세요');continue}
       const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path='media/'+id+'.'+ext;map[id]=path;
@@ -362,10 +382,12 @@ function restoreGH(){try{const k=JSON.parse(localStorage.getItem(GHK)||'null');c
   if(window.Sync){Sync.onStatus(x=>{const e=$('#saveState');if(!e||!Sync.ready())return;e.style.color=x.state==='err'?'var(--warn)':'';e.textContent=x.state==='err'?'⚠ 동기화 오류':x.state==='sync'?'동기화 '+x.msg:x.state==='wait'?'저장 대기…':'동기화됨 '+new Date().toTimeString().slice(0,5)});
     Sync.onPulled(async()=>{await side();const m=$('#modal');if(m&&m.hidden)route();toast('다른 기기에서 바뀐 내용을 받았어요')})}
   restoreGH();
+  if(!S.settings.tools){S.settings.tools=[{name:'프리미어 프로 · 캡컷',level:'3',proof:'숏폼 기획부터 컷·자막 편집까지 직접 (협찬 릴스, 홍보대사 공식 릴스)'},{name:'포토샵 · 일러스트레이터',level:'2',proof:'카드뉴스 · 포스터 디자인'},{name:'피그마 · 캔바',level:'2',proof:'카드뉴스 템플릿 제작, 상세페이지 시안'},{name:'엑셀 · PPT · 한글',level:'3',proof:'제안서 · 보고서 · 성과 데이터 정리'},{name:'HTML · CSS · JS',level:'2',proof:'이 포트폴리오 사이트와 시사 상식 웹서비스를 직접 제작'},{name:'GitHub · Vercel',level:'2',proof:'웹사이트 배포 · 운영'},{name:'메타 비즈니스 스위트 · 인스타 인사이트',level:'2',proof:'게시물 성과 분석'},{name:'ChatGPT · Claude · Gemini',level:'3',proof:'리서치 · 기획 초안 · 업무 자동화'}];St.save('settings')}
+  if(!S.settings.pfFix3){S.settings.pfFix3=1;const ly=S.settings.layout=S.settings.layout||{};const rec=['cases','honors','careers','tools','school','works','data','collabs'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)));St.save('settings')}
   /* 한 번만: 채용 담당자에게 보이면 곤란한 칸은 기본으로 끄기 */
   if(!S.settings.pfFix1){S.settings.pfFix1=1;const ps=S.settings.pfSections=S.settings.pfSections||{};['apps','essays','events','ideas','refs'].forEach(k=>ps[k]=false);if(S.settings.music)S.settings.music.portfolio=false;St.save('settings')}
   /* 한 번만: 포트폴리오 순서를 임팩트 순으로 (대표 케이스 → 수상 → 경력 → …) */
-  if(!S.settings.pfFix2){S.settings.pfFix2=1;const ly=S.settings.layout=S.settings.layout||{};const rec=['cases','honors','careers','fame','works','school','certs','data','collabs'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)));St.save('settings')}
+  if(!S.settings.pfFix2){S.settings.pfFix2=1;const ly=S.settings.layout=S.settings.layout||{};const rec=['cases','honors','careers','tools','school','works','data','collabs'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)));St.save('settings')}
   if(!S.profile.onboarded)onboarding();else route();
   if(window.Sync&&Sync.ready())Sync.check();
 })();
