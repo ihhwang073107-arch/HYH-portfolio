@@ -182,7 +182,7 @@ V.settings={async render(){
     <div id="pubLog" class="sm mut" style="margin-top:10px;white-space:pre-wrap"></div>
     ${se.lastPublish?`<p class="sm dim">마지막 발행 ${fmtD(se.lastPublish)}${gh.site&&/^https:\/\//.test(gh.site)?` · <a href="${esc(gh.site)}" target="_blank" rel="noopener">${esc(gh.site)}</a>`:gh.owner&&gh.repo?` · <a href="https://${esc(gh.owner)}.github.io/${esc(gh.repo)}/" target="_blank" rel="noopener">${esc(gh.owner)}.github.io/${esc(gh.repo)}</a>`:''}</p>`:''}</div>
 
-  <div class="card sec" id="caseCard"><h2>대표 케이스 고정</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 맨 앞에 나올 케이스와 순서예요. 제작물 · 공모전 · 대외활동 상세 화면의 "⭐ 대표 케이스"로도 넣을 수 있어요.</p><div id="pcL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="pcAdd">+ 케이스 추가</button></div></div>
+  <div class="card sec" id="caseCard"><h2>대표 프로젝트 · 케이스 고정</h2><p class="sm mut" style="margin:6px 0 12px">공모전 · 대외활동을 고르면 <b>대표 프로젝트</b>(활동 + 연결된 제작물)로, 제작물을 고르면 <b>대표 케이스</b>로 포트폴리오 맨 앞에 나와요. 순서도 그대로예요.</p><div id="pcL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="pcAdd">+ 케이스 추가</button></div></div>
 
   <div class="card sec" id="toolCard"><h2>툴 · 사용 능력</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 "툴" 칸에 보여요. 그 툴로 만든 결과물을 적어 두면 말보다 강한 증거가 돼요.</p><div id="tlL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="tlAdd">+ 툴 추가</button><button class="btn sm pri" id="tlSave">툴 저장</button></div></div>
 
