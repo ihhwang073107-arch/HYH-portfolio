@@ -176,7 +176,7 @@ V.settings={async render(){
     <h4>포트폴리오 섹션 순서 · 보이기</h4><p class="sm mut">위아래 화살표로 순서를 바꾸고, 체크를 끄면 숨겨져요. 메뉴 순서도 같이 바뀌어요.</p><div id="secOrd" class="stack" style="gap:6px;margin:10px 0 16px"></div>
     <label class="row sm" style="margin-bottom:16px"><input type="checkbox" id="mkShow" ${se.pfSections.mediakit?'checked':''}> 미디어킷 페이지 포함</label>
     <div class="form"><label class="f">GitHub 사용자 이름<input id="ghO" value="${esc(gh.owner)}" placeholder="예: yihyun"></label><label class="f">저장소 이름<input id="ghR" value="${esc(gh.repo)}" placeholder="예: portfolio"></label>
-      <label class="f">브랜치<input id="ghB" value="${esc(gh.branch||'main')}"></label><label class="f full">포트폴리오 주소 (Vercel을 쓰면 그 주소)<input id="ghU" value="${esc(gh.site||'')}" placeholder="https://hwangyihyun.vercel.app"></label><label class="f">토큰<input id="ghT" type="password" value="${esc(gh.token||'')}" autocomplete="off" placeholder="github_pat_…"></label></div>
+      <label class="f">브랜치<input id="ghB" value="${esc(gh.branch||'main')}"></label><label class="f full">포트폴리오 주소 (Vercel을 쓰면 그 주소)<input id="ghU" value="${esc(gh.site||'')}" placeholder="https://hwangyihyun.vercel.app"></label><label class="f">토큰<span class="row" style="gap:6px;flex-wrap:nowrap"><input id="ghT" type="password" value="${esc(gh.token||'')}" autocomplete="off" placeholder="github_pat_…" style="flex:1"><button class="btn sm" id="ghTv" type="button">보기</button><button class="btn sm" id="ghTc" type="button">복사</button></span></label></div>
     <label class="row sm" style="margin-top:12px"><input type="checkbox" id="pfAuto" ${se.pfAuto!==false?'checked':''}> 발행할 때 포폴 요약이 없는 경력은 AI로 자동 요약 (AI 연결 시)</label>
     <div class="row" style="justify-content:space-between;margin-top:14px"><div class="row"><a class="btn" href="index.html#preview" target="_blank" rel="noopener">미리보기</a><button class="btn" id="pfDl">데이터 파일 받기</button></div><div class="row"><button class="btn" id="ghS">설정 저장</button><button class="btn pri" id="pfPub">포트폴리오 발행</button></div></div>
     <div id="pubLog" class="sm mut" style="margin-top:10px;white-space:pre-wrap"></div>
@@ -245,7 +245,9 @@ V.settings={async render(){
   const saveAI=()=>{const m=$('#aiM').value.trim();Object.assign(ai,{provider:$('#aiP').value,model:m,auto:!m,cands:null,noThinkCfg:false,key:$('#aiK').value.trim(),speed:$('#aiSp').value});St.save('settings')};
   $('#aiS').onclick=()=>{saveAI();toast('AI 설정 저장')};
   $('#aiT').onclick=e=>{saveAI();withAI(e.target,async()=>{const r=await St.ai('연결 테스트입니다. "연결됐어요" 라고만 답하세요.');toast('응답: '+r.slice(0,40))})};
-  const saveGH=()=>{Object.assign(gh,{site:$('#ghU').value.trim(),owner:$('#ghO').value.trim(),repo:$('#ghR').value.trim(),branch:$('#ghB').value.trim()||'main',token:$('#ghT').value.trim()});se.pfAuto=$('#pfAuto').checked;St.save('settings')};
+  if($('#ghTv'))$('#ghTv').onclick=e=>{const i=$('#ghT');i.type=i.type==='password'?'text':'password';e.target.textContent=i.type==='password'?'보기':'숨기기'};
+  if($('#ghTc'))$('#ghTc').onclick=async()=>{const v=$('#ghT').value.trim();if(!v){toast('토큰이 비어 있어요');return}try{await navigator.clipboard.writeText(v);toast('토큰을 복사했어요. 다른 기기에 붙여 넣은 뒤 메시지는 지워 주세요')}catch(e){const i=$('#ghT');i.type='text';i.select();document.execCommand('copy');toast('복사했어요')}};
+  const saveGH=()=>{Object.assign(gh,{site:$('#ghU').value.trim(),owner:$('#ghO').value.trim(),repo:$('#ghR').value.trim(),branch:$('#ghB').value.trim()||'main',token:$('#ghT').value.trim()});keepGH();se.pfAuto=$('#pfAuto').checked;St.save('settings')};
   $('#ghS').onclick=()=>{saveGH();toast('발행 설정 저장')};
   $('#pfPub').onclick=e=>{saveGH();publish(e.target)};
   $('#pfDl').onclick=async()=>{const pf=St.buildPortfolio({});download(new Blob([JSON.stringify(pf,null,1)],{type:'application/json'}),'portfolio.json');toast('사진은 GitHub 발행 때 함께 올라가요')};
@@ -259,7 +261,7 @@ V.settings={async render(){
     catch(e){se.sync.on=false;await St.saveNow('settings');toast(e.message);V.settings.render()}});
   if($('#syNow'))$('#syNow').onclick=e=>syGo(e.target,async()=>{se.sync.repo=$('#syR').value.trim()||'HYH-data';await St.saveNow('settings');const got=await Sync.pull();if(Sync.status.state!=='err')await Sync.push();if(Sync.status.state==='err')toast(Sync.status.msg);else{toast(got?'다른 기기 변경 사항을 받았어요':'최신 상태예요');await side();route()}});
   if($('#syOff'))$('#syOff').onclick=async()=>{se.sync.on=false;await St.saveNow('settings');toast('이 기기의 동기화를 껐어요');V.settings.render()};
-  $('#bkI').onclick=async()=>{const [f]=await pick('.json,application/json');if(!f)return;if(!(await ask('지금 데이터를 백업 파일 내용으로 바꿀까요?','가져오기')))return;try{await St.importAll(JSON.parse(await f.text()));if(window.Sync)Sync.markAll();toast('가져왔어요');await side();route()}catch(e){toast(e.message||'파일을 읽지 못했어요')}};
+  $('#bkI').onclick=async()=>{const [f]=await pick('.json,application/json');if(!f)return;if(!(await ask('지금 데이터를 백업 파일 내용으로 바꿀까요?','가져오기')))return;try{await St.importAll(JSON.parse(await f.text()));restoreGH();if(window.Sync)Sync.markAll();toast('가져왔어요');await side();route()}catch(e){toast(e.message||'파일을 읽지 못했어요')}};
   $('#tpS').onclick=()=>{$$('[data-tp]').forEach(t=>{const st=t.value.split('\n').map(l=>l.split(',')).filter(a=>a[0].trim()).map(a=>[a[0].trim(),-Math.abs(parseInt(a[1])||0)]);if(st.length)se.templates[t.dataset.tp]=st});St.save('settings');toast('템플릿 저장')};
   $('#tpNew').onclick=()=>{openModal(head('새 템플릿')+form([{k:'n',label:'템플릿 이름',full:true,ph:'예: 브랜드 협찬 릴스'}])+`<div class="mfoot"><span></span><button class="btn pri" id="tpOk">만들기</button></div>`);$('#tpOk').onclick=()=>{const n=$('#ff_n').value.trim();if(!n)return;se.templates[n]=[['기획',-3],['제작',-1],['마감',0]];St.save('settings');closeModal();V.settings.render()}};
   $('#rst').onclick=async()=>{if(await ask('정말 전부 지울까요? 되돌릴 수 없어요.','전부 삭제',true)){await St.resetAll();location.reload()}};
@@ -342,6 +344,11 @@ async function publish(btn){
   }catch(e){say('⚠ '+e.message);toast(e.message)}finally{btn.disabled=false}
 }
 
+/* 토큰·사용자 이름은 이 기기에 따로 한 번 더 보관 → 백업 불러오기나 동기화로 지워져도 자동 복구 */
+const GHK='hyh-gh-keep';
+function keepGH(){try{const g=S.settings.gh||{};if(g.token)localStorage.setItem(GHK,JSON.stringify({token:g.token,owner:g.owner,repo:g.repo,branch:g.branch,site:g.site}))}catch(e){}}
+function restoreGH(){try{const k=JSON.parse(localStorage.getItem(GHK)||'null');const g=S.settings.gh=S.settings.gh||{};if(k&&!g.token){Object.keys(k).forEach(x=>{if(k[x]&&!g[x])g[x]=k[x]});St.save('settings');return true}if(g.token)keepGH()}catch(e){}return false}
+
 /* 시작 */
 (async()=>{
   await St.load();
@@ -354,6 +361,7 @@ async function publish(btn){
   window.addEventListener('hashchange',route);
   if(window.Sync){Sync.onStatus(x=>{const e=$('#saveState');if(!e||!Sync.ready())return;e.style.color=x.state==='err'?'var(--warn)':'';e.textContent=x.state==='err'?'⚠ 동기화 오류':x.state==='sync'?'동기화 '+x.msg:x.state==='wait'?'저장 대기…':'동기화됨 '+new Date().toTimeString().slice(0,5)});
     Sync.onPulled(async()=>{await side();const m=$('#modal');if(m&&m.hidden)route();toast('다른 기기에서 바뀐 내용을 받았어요')})}
+  restoreGH();
   /* 한 번만: 채용 담당자에게 보이면 곤란한 칸은 기본으로 끄기 */
   if(!S.settings.pfFix1){S.settings.pfFix1=1;const ps=S.settings.pfSections=S.settings.pfSections||{};['apps','essays','events','ideas','refs'].forEach(k=>ps[k]=false);if(S.settings.music)S.settings.music.portfolio=false;St.save('settings')}
   /* 한 번만: 포트폴리오 순서를 임팩트 순으로 (대표 케이스 → 수상 → 경력 → …) */
