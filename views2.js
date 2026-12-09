@@ -218,7 +218,14 @@ async function detail(id){
         ${ms.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>날짜</th>${MK.slice(0,5).map(k=>`<th class="r">${St.METRICS[k]}</th>`).join('')}<th></th></tr></thead><tbody>${ms.map((x,i)=>`<tr><td class="nowrap">${fmtD(x.date)}${x.platform?` <span class="tag">${esc(x.platform)}</span>`:''}</td>${MK.slice(0,5).map(k=>`<td class="r">${x[k]!=null?fmtN(x[k]):'-'}</td>`).join('')}<td><button class="btn ghost sm" data-mx="${i}" aria-label="삭제">×</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>
       <div class="card" style="background:var(--s2)"><h3>셀프 평가 ${w.showReview?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h3><div class="form" style="margin-top:10px">${form([{k:'rating',label:'별점',t:'stars',full:true},{k:'tried',label:'새롭게 시도한 점 (포폴 공개)',t:'textarea',full:true},{k:'regret',label:'아쉬운 점',t:'textarea'},{k:'next',label:'다음 개선 방향',t:'textarea'}],w).replace(/^<div class="form">|<\/div>$/g,'')}</div>
         <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm" id="rSave">평가 저장</button></div></div>
-      <div class="card" style="background:var(--s2)"><div class="row between"><div><h3>포폴용 인사이트</h3><p class="sm mut">형식 → 결과 → 배운 점</p></div><button class="btn sm" id="iGen">AI로 쓰기</button></div><textarea id="iTxt" style="margin-top:10px" placeholder="예: POV 형식으로 첫 3초에 고민을 제시해 평균 대비 조회수 3배">${esc(w.insight||'')}</textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" id="iSave">저장</button></div></div>
+      <div class="card" style="background:var(--s2)"><div class="row between"><div><h3>포트폴리오 케이스</h3><p class="sm mut">What 무엇을 → How 어떻게 → Result 숫자의 의미 → Next 다음엔</p></div><button class="btn sm" id="cGen">AI로 초안 쓰기</button></div>
+        <label class="switch" style="margin-top:10px"><input type="checkbox" id="cFeat" ${w.featured?'checked':''}> ⭐ 대표 케이스 (포트폴리오 맨 앞에 크게)</label>
+        <div class="form" style="grid-template-columns:1fr;margin-top:8px">
+          <label class="f">What · 무엇을, 왜 만들었나요 <span class="dim">(처음 보는 사람도 이해하게 1~2줄)</span><textarea id="c_goal" rows="2" placeholder="예: 신입생이 학교 밥집을 몰라 학식만 먹는 문제 → 홍보대사 계정으로 밥약 정보를 정리">${esc(w.goal||'')}</textarea></label>
+          <label class="f">How · 내가 구체적으로 한 일 <span class="dim">(기획 의도)</span><textarea id="c_how" rows="2" placeholder="예: 저장을 부르도록 지도+가격을 한 장에, 첫 장은 질문형 카피">${esc(w.how||w.tried||'')}</textarea></label>
+          <label class="f">Result · 숫자가 말해 주는 것 <span class="dim">(숫자만 쓰지 말고 해석)</span><textarea id="c_meaning" rows="2" placeholder="예: 저장 210회, 계정 평균의 3배 → 실용 정보형이 저장을 부른다는 걸 확인">${esc(w.meaning||w.insight||'')}</textarea></label>
+          <label class="f">Next · 다음엔 이렇게 <span class="dim">(아쉬웠던 점이 있으면 원인과 개선 방향)</span><textarea id="c_next" rows="2" placeholder="예: 조회수 대비 팔로우 전환이 낮음 → 마지막 장에 시리즈 예고를 넣어 팔로우 유도">${esc(w.next||'')}</textarea></label></div>
+        <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm pri" id="cSave">케이스 저장</button></div></div>
     </div></div>
   <div class="mfoot"><button class="btn ghost danger" id="wDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="wPub" ${w.public?'checked':''}> 포폴 공개</label><label class="switch"><input type="checkbox" id="wRv" ${w.showReview?'checked':''}> 셀프 평가 공개</label><label class="switch"><input type="checkbox" id="wPl" ${w.showPlans?'checked':''}> 기획안 공개</label><button class="btn" id="wEdit">정보 수정</button></div></div>`,{wide:true});
   const rd=k=>{const v=$('#m_'+k).value;return v===''?undefined:(k==='date'?v:+v)};
@@ -227,8 +234,13 @@ async function detail(id){
   $$('[data-mx]').forEach(b=>b.onclick=()=>{w.metrics=ms.filter((_,i)=>i!==+b.dataset.mx);St.save('works');detail(id)});
   $('#mShot').onclick=e=>shot(e.target,r=>{for(const k in r)if($('#m_'+k)&&r[k]!=null)$('#m_'+k).value=r[k];toast('숫자를 채웠어요. 확인 후 추가를 누르세요')});
   $('#rSave').onclick=()=>{Object.assign(w,{rating:FS.rating,tried:$('#ff_tried').value,regret:$('#ff_regret').value,next:$('#ff_next').value});St.save('works');toast('평가 저장')};
-  $('#iSave').onclick=()=>{w.insight=$('#iTxt').value.trim();St.save('works');toast('저장')};
-  $('#iGen').onclick=e=>withAI(e.target,async()=>{const avg=St.totals(S.works.filter(x=>x.id!==w.id&&latest(x).views)).views/Math.max(1,S.works.filter(x=>x.id!==w.id&&latest(x).views).length);
+  if($('#iSave'))$('#iSave').onclick=()=>{w.insight=$('#iTxt').value.trim();St.save('works');toast('저장')};
+  $('#cFeat').onchange=e=>{w.featured=e.target.checked;St.save('works');toast(w.featured?'대표 케이스로 올렸어요':'대표 케이스에서 내렸어요')};
+  $('#cSave').onclick=()=>{['goal','how','meaning','next'].forEach(k=>w[k]=$('#c_'+k).value.trim());St.save('works');toast('케이스를 저장했어요')};
+  $('#cGen').onclick=e=>withAI(e.target,async()=>{const others=S.works.filter(x=>x.id!==w.id&&latest(x).views);const avg=others.length?Math.round(St.totals(others).views/others.length):0;
+    const r=await St.ai(`마케터 포트폴리오용 콘텐츠 케이스를 정리해 주세요. 과장 없이 사실만, 숫자에는 반드시 해석을 붙이고, 이현 본인 시점의 담백한 문장으로.\n제목: ${w.title}\n유형: ${w.kind} / ${w.platform} / ${w.channel==='other'?'기관·브랜드 계정':'개인 계정'}\n캡션: ${(w.caption||'').slice(0,300)}\n시도한 점: ${w.tried||''}\n아쉬운 점: ${w.regret||''}\n성과: ${JSON.stringify(latest(w))}\n내 다른 콘텐츠 평균 조회수: ${avg}\nJSON으로만: {"goal":"What 1~2문장","how":"How 1~2문장","meaning":"Result: 숫자+해석 1~2문장","next":"Next: 개선 방향 1문장"}`,{json:true});
+    ['goal','how','meaning','next'].forEach(k=>{if(r&&r[k])$('#c_'+k).value=r[k]});toast('초안을 채웠어요. 다듬고 "케이스 저장"을 눌러 주세요')});
+  if($('#iGen'))$('#iGen').onclick=e=>withAI(e.target,async()=>{const avg=St.totals(S.works.filter(x=>x.id!==w.id&&latest(x).views)).views/Math.max(1,S.works.filter(x=>x.id!==w.id&&latest(x).views).length);
     $('#iTxt').value=await St.ai(`포트폴리오용 콘텐츠 케이스 한 문단(2~3문장)을 써주세요. "어떤 형식/시도 → 어떤 결과(수치) → 배운 점" 순서. 과장 금지.\n제목: ${w.title}\n형식: ${(w.formats||[]).join(', ')}\n시도한 점: ${$('#ff_tried').value}\n성과: 조회 ${m.views||0}, 좋아요 ${m.likes||0}, 저장 ${m.saves||0}, 공유 ${m.shares||0}, 참여율 ${engagement(w).toFixed(1)}%\n내 다른 콘텐츠 평균 조회: ${Math.round(avg)||'자료 없음'}`)});
   $('#wPub').onchange=e=>{w.public=e.target.checked;St.save('works')};
   $('#wRv').onchange=e=>{w.showReview=e.target.checked;St.save('works')};$('#wPl').onchange=e=>{w.showPlans=e.target.checked;St.save('works')};

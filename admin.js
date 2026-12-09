@@ -213,7 +213,7 @@ V.settings={async render(){
     $$('[data-os]',el).forEach(x=>x.onchange=()=>{items[+x.dataset.os].show=x.checked;onChange()});$$('[data-ol]',el).forEach(x=>x.oninput=()=>{items[+x.dataset.ol].label=x.value;onChange()});
     $$('[data-ou]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.ou;[items[i-1],items[i]]=[items[i],items[i-1]];draw();onChange()});$$('[data-od]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.od;[items[i+1],items[i]]=[items[i],items[i+1]];draw();onChange()})};draw()};
   const L=se.layout;let pv=null;const refresh=()=>{St.save('settings');clearTimeout(pv);pv=setTimeout(()=>{const f=$('#pfPrev');if(!f)return;try{f.contentWindow.location.reload()}catch(e){f.src=PF_URL+'#preview'}},450)};
-  const SECL={school:'학교 과제',certs:'자격증',apps:'도전 기록 (지원 현황)',essays:'자기소개서',docs:'자료 (이력서·포폴 파일)',refs:'레퍼런스 보드',ideas:'아이디어 노트',events:'진행 중인 일정',careers:'경력',honors:'수상 · 선정',fame:'명예의 전당',works:'콘텐츠 케이스',data:'성과 데이터',collabs:'함께한 브랜드',products:'제품 분석',trends:'트렌드 노트'};
+  const SECL={cases:'대표 케이스',school:'학교 과제',certs:'자격증',apps:'도전 기록 (지원 현황)',essays:'자기소개서',docs:'자료 (이력서·포폴 파일)',refs:'레퍼런스 보드',ideas:'아이디어 노트',events:'진행 중인 일정',careers:'경력',honors:'수상 · 선정',fame:'명예의 전당',works:'콘텐츠 케이스',data:'성과 데이터',collabs:'함께한 브랜드',products:'제품 분석',trends:'트렌드 노트'};
   const secItems=L.order.concat(Object.keys(SECL).filter(k=>!L.order.includes(k))).map(k=>({k,label:SECL[k],show:k==='data'?(se.pfSections.formats||se.pfSections.growth):se.pfSections[k]!==false}));
   ordList($('#secOrd'),secItems,{onChange:()=>{L.order=secItems.map(x=>x.k);secItems.forEach(x=>{if(x.k==='data'){se.pfSections.formats=se.pfSections.growth=x.show}else se.pfSections[x.k]=x.show});refresh()}});
   $('#mkShow').onchange=e=>{se.pfSections.mediakit=e.target.checked;refresh()};
@@ -356,6 +356,8 @@ async function publish(btn){
     Sync.onPulled(async()=>{await side();const m=$('#modal');if(m&&m.hidden)route();toast('다른 기기에서 바뀐 내용을 받았어요')})}
   /* 한 번만: 채용 담당자에게 보이면 곤란한 칸은 기본으로 끄기 */
   if(!S.settings.pfFix1){S.settings.pfFix1=1;const ps=S.settings.pfSections=S.settings.pfSections||{};['apps','essays','events','ideas','refs'].forEach(k=>ps[k]=false);if(S.settings.music)S.settings.music.portfolio=false;St.save('settings')}
+  /* 한 번만: 포트폴리오 순서를 임팩트 순으로 (대표 케이스 → 수상 → 경력 → …) */
+  if(!S.settings.pfFix2){S.settings.pfFix2=1;const ly=S.settings.layout=S.settings.layout||{};const rec=['cases','honors','careers','fame','works','school','certs','data','collabs'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)));St.save('settings')}
   if(!S.profile.onboarded)onboarding();else route();
   if(window.Sync&&Sync.ready())Sync.check();
 })();

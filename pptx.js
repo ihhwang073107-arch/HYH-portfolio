@@ -120,7 +120,7 @@ async function work(pp,o,n,w){
     s.addText(fmtN(+m[k]||0),{x:x+0.15,y:2.5,w:tw-0.3,h:0.65,fontFace:SERIF,fontSize:24,color:INK});
     s.addText((St.METRICS[k]||k),{x:x+0.15,y:3.12,w:tw-0.3,h:0.35,fontFace:KO,fontSize:10,color:MUT,bold:true})});
   const T=[];const add=(h,t)=>{if(t){T.push({text:h+'\n',options:{bold:true,fontSize:11,color:MUT}},{text:clip(t,230)+'\n\n',options:{fontSize:12.5,color:INK}})}};
-  add('인사이트',w.insight);add('새롭게 시도한 점',w.tried);if(o.review){add('아쉬운 점',w.regret);add('다음엔',w.next)}
+  add('What · 무엇을 왜',w.goal);add('How · 내가 한 일',w.how||w.tried);add('Result · 숫자가 말해 주는 것',w.meaning||w.insight);add('Next · 다음엔',w.next);if(o.review)add('아쉬웠던 점과 배운 것',w.regret);
   if((w.formats||[]).length)T.push({text:(w.formats||[]).map(f=>'#'+f).join('  '),options:{fontSize:11,color:MUT}});
   if(T.length)s.addText(T,{x:rx,y:ks.length?3.85:2.45,w:rw,h:ks.length?2.6:4,fontFace:KO,valign:'top',lineSpacingMultiple:1.2});
   if(okURL(w.url))s.addText('게시물 보기 ↗',{x:rx,y:H-0.95,w:3,h:0.35,fontFace:KO,fontSize:11,bold:true,color:INK,hyperlink:{url:w.url}});
