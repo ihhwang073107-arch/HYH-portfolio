@@ -118,6 +118,7 @@ function brandsOf(c){const B=D.collabs||[];const own=B.filter(b=>b.cid===c.id);r
 function projWorks(c,W){const ws=W.filter(w=>(c.works||[]).includes(w.id)&&!w.templateId);const pk=(c.cs&&c.cs.picks)||[];
   const picked=pk.map(id=>W.find(w=>w.id===id)).filter(Boolean);if(picked.length)return {all:ws.length?ws:picked,show:picked};
   const s=ws.slice().sort((a,b)=>(b.metrics.views||0)-(a.metrics.views||0));return {all:s,show:s}}
+function ctbHTML(L,n){return L&&L.length?`<span class="ctbs" aria-label="기여도">${L.slice(0,n||8).map(z=>`<span class="cb"><span class="cb-k">${esc(z.k)}</span><span class="cb-b"><i style="width:${z.v}%"></i></span><b>${z.v}%</b></span>`).join('')}</span>`:''}
 function kindKey(c){return c.acct?'acct':c.contest?'contest':/대외/.test(c.type||'')?'ext':/교내/.test(c.type||'')?'campus':'etc'}
 function kindOf(c){return c.acct?'내 계정':c.contest?'공모전':(c.type||'활동')}
 function oneLine(c){const x=c.cs||{};return c.acct?(x.theme||c.headline):c.contest?(x.idea||x.theme||c.headline):(x.background||c.headline)}
@@ -139,6 +140,7 @@ function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(
       ${aw.length?`<span class="pc-aw"><b><span aria-hidden="true">🏆</span> ${esc(shortAw(aw[0].l))}</b>${aw.length>1?`<i>외 ${aw.length-1}개</i>`:''}</span>`:''}
       ${line&&sz>1?`<span class="pc-d">${esc(line)}</span>`:''}
       ${sz===3&&cs.myrole?`<span class="pc-r">${esc(cs.myrole)}</span>`:''}
+      ${sz>1&&!c.acct&&cs.contribs&&cs.contribs.length?`<span class="pc-cbh">내 기여도</span>`+ctbHTML(cs.contribs,sz===3?6:3):''}
       ${nums.length&&sz>1?`<span class="pc-n">${nums.map(([v,l])=>`<span><b>${esc(String(v))}</b>${esc(l)}</span>`).join('')}</span>`:''}
       ${sz===3&&cs.result?`<span class="pc-res">${esc(cs.result)}</span>`:''}
       ${c.acct&&br.length&&sz>1?`<span class="pc-br">${br.slice(0,8).map(b=>`<em>${esc(b.brand.replace(/\s*\(.*\)/,''))}</em>`).join('')}${br.length>8?`<em>+${br.length-8}</em>`:''}</span>`:''}
@@ -172,8 +174,9 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
   const rest=ws.filter(w=>!pk.includes(w));
   openModal(head(c.title,`${esc(kindOf(c))} · ${per(c)}`)+`<div class="stack">${x._c?`<img src="${esc(x._c)}" alt="" style="width:100%;max-height:360px;object-fit:cover;border-radius:var(--r)">`:''}
     ${aw.length?`<div class="aw-l">${aw.map(a=>`<span class="pill aw-p">🏆 ${esc(a.l)}${a.c.id!==c.id?` <small>${esc(a.c.title)}</small>`:''}</span>`).join('')}</div>`:''}
-    <div class="row" style="gap:6px">${c.cs&&!c.acct?`<span class="tag">${x.mode==='solo'?'개인 프로젝트':'팀 프로젝트'}</span>`:''}${ws.length?`<span class="tag">콘텐츠 ${ws.length}개${tv?' · 총 조회 '+fmtN(tv):''}</span>`:''}${x.contrib?`<span class="tag">기여도 ${esc(x.contrib)}%</span>`:''}</div>
+    <div class="row" style="gap:6px">${c.cs&&!c.acct?`<span class="tag">${x.mode==='solo'?'개인 프로젝트':'팀 프로젝트'}</span>`:''}${ws.length?`<span class="tag">콘텐츠 ${ws.length}개${tv?' · 총 조회 '+fmtN(tv):''}</span>`:''}</div>
     ${c.acct&&pk.length?`<h4>대표 콘텐츠</h4><div class="works">${wcards(pk.slice(0,8))}</div>`:''}
+    ${(x.contribs||[]).length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}
     ${rows.length?`<dl class="cdl">${rows.map(([k,l])=>`<div><dt>${l}</dt><dd>${esc(x[k])}</dd></div>`).join('')}</dl>`:`${c.headline?`<p style="font-size:17px;font-weight:700">${esc(c.headline)}</p>`:''}${c.bullets.length?`<ul style="padding-left:18px;line-height:1.8">${c.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}`}
     ${br.length?`<div><h4>${c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드'} ${br.length}</h4><div class="brl">${br.map(b=>`<span>${b._logo?`<img src="${esc(b._logo)}" alt="">`:''}${esc(b.brand.replace(/\s*\(.*\)/,''))}${b.paid?'<sup>유가</sup>':''}</span>`).join('')}</div></div>`:''}
     ${x.link?`<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener">${c.acct?'계정 보러 가기 ↗':c.contest?'제안서 · 발표 자료 보기':'결과물 보기'}</a>`:''}

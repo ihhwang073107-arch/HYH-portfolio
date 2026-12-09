@@ -489,3 +489,14 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .pc.s3 .pc-aw b{background:#f6dc7f;color:#3d2e00;font-size:15.5px;padding:8px 16px}
 .pc-aw i{font-size:12.5px}
 .aw-p{background:#f6dc7f;color:#3d2e00}
+
+/* ---------- 항목별 기여도 ---------- */
+.pc-cbh{font-size:12px;font-weight:800;color:var(--mut);margin-top:2px}
+.pc.s3 .pc-cbh{color:color-mix(in srgb,var(--bg) 65%,transparent)}
+.ctbs{display:grid;gap:6px;max-width:420px}
+.cb{display:grid;grid-template-columns:minmax(56px,auto) 1fr 40px;align-items:center;gap:10px;font-size:13px}
+.cb-k{font-weight:700}
+.cb-b{height:7px;border-radius:99px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}
+.cb-b i{display:block;height:100%;border-radius:99px;background:var(--kc,var(--ink))}
+.cb b{font-size:12.5px;text-align:right}
+.ctbm{display:grid;gap:8px}
