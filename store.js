@@ -260,7 +260,7 @@ const KIND_METRICS={'릴스/숏폼':['views','likes','comments','saves','shares'
 function metricsFor(kind){for(const k in KIND_METRICS)if(L(k)===kind)return KIND_METRICS[k];return KIND_METRICS['기타']}
 const mainLabel=kind=>{const k=metricsFor(kind)[0];return k==='views'?'조회수':k==='impressions'?'노출':METRICS[k]};
 /* 경력 케이스(공모전/대외활동 상세) — 비어 있으면 null */
-function caseOf(c,fm){const x=c.cs||{};const keys=['background','theme','host','team','myrole','collab','insight','idea','process','result','lesson','link'];if(!keys.some(k=>(x[k]||'').trim()))return null;
+function caseOf(c,fm){const x=c.cs||{};const keys=['background','theme','host','team','myrole','collab','insight','idea','process','result','lesson','link'];if(!keys.some(k=>(x[k]||'').trim())&&!x.cover&&!(x.picks||[]).length)return null;
   const o={};keys.forEach(k=>o[k]=(x[k]||'').trim());o.cover=x.cover?fm(x.cover):'';o.contrib=x.contrib||'';o.mode=x.mode||'team';o.picks=(x.picks||[]).slice(0,8);if(!/^https:\/\//.test(o.link))o.link='';return o}
 /* 템플릿 운영 기록: 직접 적은 값이 우선, 없으면 묶인 게시물로 계산 */
 function tplStats(w){const kids=S.works.filter(x=>x.templateId===w.id);const own=+latest(w).views||0;
@@ -322,7 +322,7 @@ async function coverURL(){return S.profile.cover?(await fileURL(S.profile.cover)
 function buildPortfolio(fileMap){
   const p=S.profile,sec=S.settings.pfSections;const fm=id=>id?(fileMap?fileMap[id]||'':id):'';
   const pubW=S.works.filter(w=>w.public);
-  const out={generated:new Date().toISOString(),profile:{heroStats:p.heroStats||[],coverWord:p.coverWord||'',coverWords:p.coverWords||'',name:p.name,nameEn:p.nameEn,tagline:p.tagline,bio:p.bio,intro:p.intro,education:p.education,sns:p.sns,photo:fm(p.photo)||DEF_PHOTO,cover:fm(p.cover)||DEF_COVER,accent:p.accent,email:p.showEmail===false?'':(p.email||''),phone:p.showPhone?(p.phone||''):''},sections:sec};
+  const out={generated:new Date().toISOString(),profile:{heroStats:p.heroStats||[],coverWord:p.coverWord||'',coverWords:p.coverWords||'',closeKick:p.closeKick!=null?p.closeKick:'끝까지 봐 주셔서',closeTitle:p.closeTitle||'감사합니다.',closeText:p.closeText||'',name:p.name,nameEn:p.nameEn,tagline:p.tagline,bio:p.bio,intro:p.intro,education:p.education,sns:p.sns,photo:fm(p.photo)||DEF_PHOTO,cover:fm(p.cover)||DEF_COVER,accent:p.accent,email:p.showEmail===false?'':(p.email||''),phone:p.showPhone?(p.phone||''):''},sections:sec};
   out.careers=careerOrder(S.careers).filter(c=>c.public!==false).map(c=>{const s=c.pf&&c.pf.headline?c.pf:pfSummaryFallback(c);return {id:c.id,title:c.title,org:c.org||'',start:c.start,end:c.end,type:c.type,scope:c.scope,fields:c.fields||[],honors:c.honors||[],headline:s.headline,bullets:s.bullets||[],featured:!!c.featured,tier:+c.tier||0,logo:c.cs&&c.cs.logo?fm(c.cs.logo):'',showLogo:!(c.cs&&c.cs.showLogo===false),awardOf:c.awardOf||'',awardShow:c.awardShow!==false,acct:!!(c.cs&&c.cs.mode==='account'),contest:/공모전/.test(c.type||'')||/공모전/.test(c.title||''),cs:caseOf(c,fm),works:pubW.filter(w=>w.careerId===c.id).map(w=>w.id)}});
   /* 대표 케이스 (직접 고른 순서) */
   out.cases=(S.settings.pfCases||[]).map(x=>{const [t,id]=x.split(':');return t==='w'?(pubW.some(w=>w.id===id)?{t,id}:null):(S.careers.some(c=>c.id===id&&c.public!==false)?{t,id}:null)}).filter(Boolean);

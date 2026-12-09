@@ -67,14 +67,13 @@ async function render(){
     <p class="ko"><b>${esc(p.name)}</b>${p.tagline?' &nbsp;'+esc(p.tagline):''}</p>
     <div class="stage"><h1 class="word" aria-label="${esc(p.coverWord||'Portfolio.')}">${coverWord(p.coverWord||'Portfolio.')}</h1><span class="year">${new Date(D.generated).getFullYear()}</span>
       <figure class="subject${LY.front===false?' back':''}" id="subj"><div class="pos" style="translate:${+LY.x||0}vw ${+LY.y||0}vh;scale:${+LY.scale||1};--focus:${+LY.focus||25}%;--fade:${LY.fade!=null?+LY.fade:22}%">${photo?`<img src="${esc(photo)}" alt="${esc(p.name)}" id="subjImg" style="opacity:0">`:`<div class="arch"><span class="init">${esc((p.nameEn||p.name||'').slice(0,1))}</span></div>`}</div></figure></div>
-    ${(()=>{const T=(D.tools||[]).filter(t=>t.name);const LV={3:'능숙',2:'활용',1:'기초'};return T.length?`<div class="toolrow" aria-label="사용하는 툴"><span class="tr-h">Tools</span>${T.map(t=>`<button type="button" class="tl" aria-expanded="false"><span>${esc(t.name)}</span><em class="tl-lv"><i class="lvd">${[1,2,3].map(n=>`<i class="${n<=(+t.level||2)?'on':''}"></i>`).join('')}</i>${LV[t.level]||'활용'}</em></button>`).join('')}</div>`:''})()}
+    ${(()=>{const T=(D.tools||[]).filter(t=>t.name).map(t=>({n:t.name,p:t.pct!=null&&t.pct!==''?+t.pct:({3:90,2:70,1:40})[t.level]||70})).sort((a,b)=>b.p-a.p);return T.length?`<div class="tools-d" aria-label="사용하는 툴과 숙련도">${T.map(t=>`<figure class="td"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.915" class="td-bg"/><circle cx="18" cy="18" r="15.915" class="td-v" stroke-dasharray="${Math.max(0,Math.min(100,t.p))} 100"/></svg><b>${Math.round(t.p)}<small>%</small></b><figcaption>${esc(t.n)}</figcaption></figure>`).join('')}</div>`:''})()}
     <div class="tri">${(p.coverWords||'Plan. Shoot. Prove.').split(/(?<=\.)\s+/).slice(0,3).map(w=>`<span>${esc(w)}</span>`).join('')}</div>
     ${(()=>{const hs=heroStats(p,C,W);return hs.length?`<div class="hl">${hs.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''})()}
-    <div class="acts" style="justify-content:${LY.btnAlign==='left'?'flex-start':LY.btnAlign==='right'?'flex-end':'center'}">${LY.buttons.filter(b=>b.show).map((b,i)=>`<button class="btn ${i?'':'pri'}" data-panel="${esc(b.k)}">${esc(b.label)}</button>`).join('')}</div>
-    <div class="sns">${(p.sns||[]).map(s=>/^https:\/\//.test(s.url||'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.platform)} ${esc(s.handle)}</a>`:`<span class="mut">${esc(s.platform)} ${esc(s.handle)}</span>`).join('')}</div></section>
+</section>
   <div class="nums">${[[D.stats.careers,'활동','all'],[D.stats.awards,'수상','award'],[D.stats.excellent,'우수활동자 선정','excellent']].filter(Boolean).map(([v,l,k])=>k?`<button type="button" class="num-b" data-full="${k}"><b>${v}</b><span>${l}</span><i class="num-go">전체 보기</i></button>`:`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
   ${order.filter(k=>show[k]&&blocks[k]).map(k=>blocks[k]()).join('')}
-  <footer class="foot closing"><p class="cl-k">끝까지 봐 주셔서</p><h2 class="cl-h">감사합니다.</h2><p class="cl-t">${esc(p.tagline||'')}</p>
+  <footer class="foot closing">${p.closeKick?`<p class="cl-k">${esc(p.closeKick)}</p>`:''}<h2 class="cl-h">${esc(p.closeTitle||'감사합니다.')}</h2>${(p.closeText||p.tagline)?`<p class="cl-t">${esc(p.closeText||p.tagline)}</p>`:''}
     <div class="cl-a">${p.email?`<a class="btn pri" href="mailto:${esc(p.email)}">메일 보내기</a>`:''}<button class="btn" data-panel="contact">연락처 보기</button>${(p.sns||[]).filter(x=>/^https:\/\//.test(x.url||'')).slice(0,2).map(x=>`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.platform)}</a>`).join('')}</div>
     <p class="sm dim" style="margin-top:28px">${esc(p.name)} · ${new Date(D.generated).getFullYear()}</p></footer>`;
   wire(W,C);
@@ -119,6 +118,7 @@ function brandsOf(c){const B=D.collabs||[];const own=B.filter(b=>b.cid===c.id);r
 function projWorks(c,W){const ws=W.filter(w=>(c.works||[]).includes(w.id)&&!w.templateId);const pk=(c.cs&&c.cs.picks)||[];
   const picked=pk.map(id=>W.find(w=>w.id===id)).filter(Boolean);if(picked.length)return {all:ws.length?ws:picked,show:picked};
   const s=ws.slice().sort((a,b)=>(b.metrics.views||0)-(a.metrics.views||0));return {all:s,show:s}}
+function kindKey(c){return c.acct?'acct':c.contest?'contest':/대외/.test(c.type||'')?'ext':/교내/.test(c.type||'')?'campus':'etc'}
 function kindOf(c){return c.acct?'내 계정':c.contest?'공모전':(c.type||'활동')}
 function oneLine(c){const x=c.cs||{};return c.acct?(x.theme||c.headline):c.contest?(x.idea||x.theme||c.headline):(x.background||c.headline)}
 function projectsHTML(P,C,W){
@@ -129,14 +129,14 @@ function spans(P){const B={3:6,2:3,1:2};let row=[],used=0;const fill=()=>{if(row
   P.forEach(x=>{x._sp=B[x.size]||3;if(used+x._sp>6)fill();row.push(x);used+=x._sp;if(used===6)fill()});fill();return P}
 function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(c,C);const {all,show:ws}=projWorks(c,W);const tv=all.reduce((a,w)=>a+(w.metrics.views||0),0);
   const bg=x.logo&&c.showLogo!==false?(c._logo||(cs._c)):'';const br=c.acct?brandsOf(c):[];
-  const meta=[kindOf(c),c.acct?'':cs.mode==='solo'?'개인':c.cs?'팀':'',per(c)].filter(Boolean).join(' · ');
+  const meta=[c.acct?'':cs.mode==='solo'?'개인':c.cs?'팀':'',per(c)].filter(Boolean).join(' · ');
   const nums=[c.acct&&br.length?[br.length+'곳','함께한 브랜드']:null,all.length?[all.length,'콘텐츠']:null,tv?[fmtN(tv),'총 조회수']:null].filter(Boolean);
   const nTh=sz===3?4:sz===2?3:0;const line=oneLine(c);
-  return `<article class="pc s${sz}${bg?' has-bg':''}${nTh&&ws.length?'':' no-w'}" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
+  return `<article class="pc s${sz} k-${kindKey(c)}${bg?' has-bg':''}${nTh&&ws.length?'':' no-w'}" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
     <button type="button" class="pc-main" data-cv="${c.id}" aria-label="${esc(c.title)} 자세히 보기">
-      <span class="pc-m">${esc(meta)}</span>
+      <span class="pc-k"><span class="pc-kl">${esc(kindOf(c))}</span><span class="pc-m">${esc(meta)}</span></span>
       <span class="pc-t">${esc(c.title)}</span>
-      ${aw.length?`<span class="pc-aw"><b>${esc(shortAw(aw[0].l))}</b>${aw.length>1?`<i>+${aw.length-1}</i>`:''}</span>`:''}
+      ${aw.length?`<span class="pc-aw"><b><span aria-hidden="true">🏆</span> ${esc(shortAw(aw[0].l))}</b>${aw.length>1?`<i>외 ${aw.length-1}개</i>`:''}</span>`:''}
       ${line&&sz>1?`<span class="pc-d">${esc(line)}</span>`:''}
       ${sz===3&&cs.myrole?`<span class="pc-r">${esc(cs.myrole)}</span>`:''}
       ${nums.length&&sz>1?`<span class="pc-n">${nums.map(([v,l])=>`<span><b>${esc(String(v))}</b>${esc(l)}</span>`).join('')}</span>`:''}
@@ -146,8 +146,8 @@ function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(
     ${nTh&&ws.length?`<div class="pc-w">${ws.slice(0,nTh).map(w=>`<button type="button" class="pw" data-w="${w.id}"><div class="th" style="aspect-ratio:${arOf(w)}">${UI.thumbBox(w._imgs.length>1?w._imgs.slice(0,1):[w._t],w.url,w.kind,w.thumbRatio,w.kind||'')}</div><span>${w.metrics.views?fmtN(w.metrics.views):esc(w.kind||'')}</span></button>`).join('')}</div>`:''}
   </article>`}
 function schoolCard(x){const o=x.o,sz=x.size||2;const bg=x.logo?o._c:'';
-  return `<article class="pc s${sz}${bg?' has-bg':''} no-w" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
-    <button type="button" class="pc-main" data-sv="${o.id}" aria-label="${esc(o.title)} 자세히 보기"><span class="pc-m">${esc(['기획 프로젝트',o.kind,o.team,o.semester||(o.date||'').slice(0,4)].filter(Boolean).join(' · '))}</span><span class="pc-t">${esc(o.title)}</span>
+  return `<article class="pc s${sz} k-plan${bg?' has-bg':''} no-w" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
+    <button type="button" class="pc-main" data-sv="${o.id}" aria-label="${esc(o.title)} 자세히 보기"><span class="pc-k"><span class="pc-kl">기획 프로젝트</span><span class="pc-m">${esc([o.kind,o.team,o.semester||(o.date||'').slice(0,4)].filter(Boolean).join(' · '))}</span></span><span class="pc-t">${esc(o.title)}</span>
     ${o.grade?`<span class="pc-aw"><b>${esc(o.grade)}</b></span>`:''}${o.summary&&sz>1?`<span class="pc-d">${esc(o.summary)}</span>`:''}${o.course&&sz>1?`<span class="pc-r">${esc(o.course)}</span>`:''}<span class="pc-go">자세히 보기</span></button></article>`}
 function schoolModal(o){if(!o)return;
   openModal(head(o.title,[o.kind,o.course,o.semester||fmtD(o.date)].filter(Boolean).map(esc).join(' · '))+`<div class="stack">${o.url&&St.embedOf(o.url)?player(o.url):o._c?`<img src="${esc(o._c)}" alt="" style="width:100%;max-height:420px;object-fit:contain;border-radius:var(--r)">`:''}
@@ -171,7 +171,7 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
   const rows=F.filter(([k])=>x[k]);const tv=ws.reduce((a,w)=>a+(w.metrics.views||0),0);
   const rest=ws.filter(w=>!pk.includes(w));
   openModal(head(c.title,`${esc(kindOf(c))} · ${per(c)}`)+`<div class="stack">${x._c?`<img src="${esc(x._c)}" alt="" style="width:100%;max-height:360px;object-fit:cover;border-radius:var(--r)">`:''}
-    ${aw.length?`<div class="aw-l">${aw.map(a=>`<span class="pill">${esc(a.l)}${a.c.id!==c.id?` <small>${esc(a.c.title)}</small>`:''}</span>`).join('')}</div>`:''}
+    ${aw.length?`<div class="aw-l">${aw.map(a=>`<span class="pill aw-p">🏆 ${esc(a.l)}${a.c.id!==c.id?` <small>${esc(a.c.title)}</small>`:''}</span>`).join('')}</div>`:''}
     <div class="row" style="gap:6px">${c.cs&&!c.acct?`<span class="tag">${x.mode==='solo'?'개인 프로젝트':'팀 프로젝트'}</span>`:''}${ws.length?`<span class="tag">콘텐츠 ${ws.length}개${tv?' · 총 조회 '+fmtN(tv):''}</span>`:''}${x.contrib?`<span class="tag">기여도 ${esc(x.contrib)}%</span>`:''}</div>
     ${c.acct&&pk.length?`<h4>대표 콘텐츠</h4><div class="works">${wcards(pk.slice(0,8))}</div>`:''}
     ${rows.length?`<dl class="cdl">${rows.map(([k,l])=>`<div><dt>${l}</dt><dd>${esc(x[k])}</dd></div>`).join('')}</dl>`:`${c.headline?`<p style="font-size:17px;font-weight:700">${esc(c.headline)}</p>`:''}${c.bullets.length?`<ul style="padding-left:18px;line-height:1.8">${c.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}`}

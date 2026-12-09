@@ -122,6 +122,9 @@ V.settings={async render(){
       <label class="f full">첫 화면 강조 3개 (쉼표로 구분 · 비우면 자동: 대표 수상 · 브랜드 협업 수 · 최고 조회수)<input id="pHs" value="${esc((p.heroStats||[]).join(', '))}" placeholder="여성가족부장관상, 브랜드 협업 19건, 릴스 32만 뷰"></label>
       <label class="f">표지 큰 글자<input id="pCw" value="${esc(p.coverWord||'')}" placeholder="Portfolio."></label>
       <label class="f">표지 아래 세 단어<input id="pCws" value="${esc(p.coverWords||'')}" placeholder="Plan. Shoot. Prove."></label>
+      <label class="f">마지막 장 · 작은 글씨<input id="pClK" value="${esc(p.closeKick!=null?p.closeKick:'끝까지 봐 주셔서')}" placeholder="끝까지 봐 주셔서"></label>
+      <label class="f">마지막 장 · 큰 글씨<input id="pClH" value="${esc(p.closeTitle!=null?p.closeTitle:'감사합니다.')}" placeholder="감사합니다."></label>
+      <label class="f full">마지막 장 · 한 줄 (비우면 한 줄 소개가 들어가요)<input id="pClT" value="${esc(p.closeText||'')}" placeholder="예: 브랜드의 다음 이야기를 함께 만들고 싶어요"></label>
       <p class="sm mut full" style="margin:0">배경을 지운 PNG(누끼) 사진을 올리면 표지에서 큰 글자 앞에 서 있는 모습이 돼요. 일반 사진은 아치 모양 액자에 담겨요. 아이폰은 사진 속 사람을 길게 눌러 "공유 → 이미지 저장"하면 누끼 PNG가 만들어져요.</p>
       <label class="f full">약력 한 줄<input id="pBio" value="${esc(p.bio||'')}"></label>
       <label class="f full">자기소개<textarea id="pIntro" rows="5">${esc(p.intro||'')}</textarea></label>
@@ -184,7 +187,7 @@ V.settings={async render(){
 
   <div class="card sec" id="projCard"><h2>포트폴리오 프로젝트</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 메인에 위에서부터 이 순서대로 나와요. 계정 · 대외활동 · 공모전 · 기획 프로젝트를 섞어서 넣고, 중요한 것일수록 큰 카드로 골라 주세요. 내용은 경력 상세의 "이력 정리"와 기획 프로젝트 상세에서 써요.</p><div id="pjL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="pjAdd">+ 프로젝트 추가</button></div></div>
 
-  <div class="card sec" id="toolCard"><h2>툴 · 사용 능력</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 첫 장, 사진 아래에 작은 줄로 보여요. 숙련도는 툴 이름을 누르면 보여요. "만든 것" 칸은 나만 보는 메모예요.</p><div id="tlL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="tlAdd">+ 툴 추가</button><button class="btn sm pri" id="tlSave">툴 저장</button></div></div>
+  <div class="card sec" id="toolCard"><h2>툴 · 사용 능력</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 첫 장, 사진 아래에 원그래프로 보여요. 숙련도를 0~100%로 적어 주세요. 메모 칸은 나만 봐요.</p><div id="tlL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="tlAdd">+ 툴 추가</button><button class="btn sm pri" id="tlSave">툴 저장</button></div></div>
 
   <div class="card sec" id="syncCard"><h2>기기 간 자동 동기화</h2><p class="sm mut" style="margin:6px 0 14px">켜 두면 컴퓨터·휴대폰 어디서 저장하든 몇 초 뒤 비공개 GitHub 저장소에 올라가고, 다른 기기는 열 때 자동으로 받아와요. 위 "포트폴리오 발행"의 GitHub 사용자 이름·토큰을 같이 써요.</p>
     <div class="form"><label class="f">데이터 저장소 이름 (비공개)<input id="syR" value="${esc((se.sync&&se.sync.repo)||'HYH-data')}"></label>
@@ -246,7 +249,7 @@ V.settings={async render(){
     cutoutDialog(f,setCover)};
   $('#sPh').onclick=async()=>{const [f]=await pick('image/*');if(!f)return;photoId=await St.putFile(f);const u=await St.fileURL(photoId);$('#sPh').style.backgroundImage=`url('${u}')`;acc=await accentFrom(f);applyAccent(acc)};
   $('#edAdd').onclick=()=>{ED.push({school:'',major:'',period:''});drawEd()};$('#snsAdd').onclick=()=>{SNS.push({platform:'인스타그램',handle:'',url:''});drawSns()};
-  $('#pSave').onclick=async()=>{Object.assign(p,{heroStats:$('#pHs').value.split(/[,·]/).map(x=>x.trim()).filter(Boolean).slice(0,3),name:$('#pName').value.trim(),nameEn:$('#pEn').value.trim(),tagline:$('#pTl').value.trim(),coverWord:$('#pCw').value.trim(),coverWords:$('#pCws').value.trim(),bio:$('#pBio').value.trim(),intro:$('#pIntro').value.trim(),email:$('#pMail').value.trim(),phone:$('#pPhone').value.trim(),showEmail:$('#pShowMail').checked,showPhone:$('#pShowPhone').checked,education:ED.filter(e=>e.school.trim()),sns:SNS.filter(s=>s.handle.trim()||s.url.trim()),photo:photoId,cover:coverId,accent:acc});await St.saveNow('profile');side();toast('프로필 저장')};
+  $('#pSave').onclick=async()=>{Object.assign(p,{heroStats:$('#pHs').value.split(/[,·]/).map(x=>x.trim()).filter(Boolean).slice(0,3),name:$('#pName').value.trim(),nameEn:$('#pEn').value.trim(),tagline:$('#pTl').value.trim(),coverWord:$('#pCw').value.trim(),coverWords:$('#pCws').value.trim(),closeKick:$('#pClK').value.trim(),closeTitle:$('#pClH').value.trim(),closeText:$('#pClT').value.trim(),bio:$('#pBio').value.trim(),intro:$('#pIntro').value.trim(),email:$('#pMail').value.trim(),phone:$('#pPhone').value.trim(),showEmail:$('#pShowMail').checked,showPhone:$('#pShowPhone').checked,education:ED.filter(e=>e.school.trim()),sns:SNS.filter(s=>s.handle.trim()||s.url.trim()),photo:photoId,cover:coverId,accent:acc});await St.saveNow('profile');side();toast('프로필 저장')};
   const saveAI=()=>{const m=$('#aiM').value.trim();Object.assign(ai,{provider:$('#aiP').value,model:m,auto:!m,cands:null,noThinkCfg:false,key:$('#aiK').value.trim(),speed:$('#aiSp').value});St.save('settings')};
   $('#aiS').onclick=()=>{saveAI();toast('AI 설정 저장')};
   $('#aiT').onclick=e=>{saveAI();withAI(e.target,async()=>{const r=await St.ai('연결 테스트입니다. "연결됐어요" 라고만 답하세요.');toast('응답: '+r.slice(0,40))})};
@@ -273,10 +276,11 @@ V.settings={async render(){
       $$('[data-pa]').forEach(b=>b.onclick=()=>{const r=b.dataset.pa;se.pfProjects=[...(se.pfProjects||[]),{ref:r,size:2,logo:true}];if(r.startsWith('s:')){const x=(S.school||[]).find(y=>'s:'+y.id===r);if(x&&!x.public){x.public=true;St.save('school')}}St.save('settings');b.remove();toast('추가했어요');pjDraw()})};$('#pcQ').oninput=dr;dr()}}
   /* 툴 */
   const LV=[['3','능숙'],['2','활용'],['1','기초']];
-  const tlRow=(t,i)=>`<div class="tlr" data-i="${i}" style="display:grid;grid-template-columns:1.2fr .7fr 2fr 1.4fr auto;gap:6px;padding:6px 0;border-top:1px solid var(--line)"><input data-k="name" value="${esc(t.name||'')}" placeholder="툴 이름" aria-label="툴 이름"><select data-k="level" aria-label="숙련도">${LV.map(([v,l])=>`<option value="${v}" ${String(t.level||2)===v?'selected':''}>${l}</option>`).join('')}</select><input data-k="proof" value="${esc(t.proof||'')}" placeholder="메모 (나만 봄)" aria-label="메모"><input data-k="url" value="${esc(t.url||'')}" placeholder="링크 (선택)" aria-label="링크"><button class="btn ghost sm danger" data-tx="${i}" aria-label="삭제">✕</button></div>`;
+  const pctOf=t=>t.pct!=null&&t.pct!==''?+t.pct:({3:90,2:70,1:40})[t.level]||70;
+  const tlRow=(t,i)=>`<div class="tlr" data-i="${i}" style="display:grid;grid-template-columns:1.3fr .6fr 2fr 1.3fr auto;gap:6px;padding:6px 0;border-top:1px solid var(--line)"><input data-k="name" value="${esc(t.name||'')}" placeholder="툴 이름" aria-label="툴 이름"><label class="row" style="gap:4px;flex-wrap:nowrap"><input data-k="pct" type="number" min="0" max="100" step="5" value="${pctOf(t)}" aria-label="숙련도 퍼센트" style="min-width:0"><span class="sm mut">%</span></label><input data-k="proof" value="${esc(t.proof||'')}" placeholder="메모 (나만 봄)" aria-label="메모"><input data-k="url" value="${esc(t.url||'')}" placeholder="링크 (선택)" aria-label="링크"><button class="btn ghost sm danger" data-tx="${i}" aria-label="삭제">✕</button></div>`;
   const tlDraw=()=>{$('#tlL').innerHTML=(se.tools||[]).map(tlRow).join('')||'<p class="sm dim">툴을 추가해 주세요</p>';$$('[data-tx]').forEach(b=>b.onclick=()=>{tlRead();se.tools.splice(+b.dataset.tx,1);tlDraw()})};
-  const tlRead=()=>{se.tools=$$('.tlr').map(r=>{const o={};r.querySelectorAll('[data-k]').forEach(x=>o[x.dataset.k]=x.value.trim());return o}).filter(t=>t.name)};
-  if($('#tlL')){tlDraw();$('#tlAdd').onclick=()=>{tlRead();se.tools.push({name:'',level:'2'});tlDraw()};$('#tlSave').onclick=()=>{tlRead();St.save('settings');toast('툴을 저장했어요');tlDraw()}}
+  const tlRead=()=>{se.tools=$$('.tlr').map(r=>{const o={};r.querySelectorAll('[data-k]').forEach(x=>o[x.dataset.k]=x.value.trim());o.pct=Math.max(0,Math.min(100,+o.pct||0));o.level=o.pct>=80?'3':o.pct>=50?'2':'1';return o}).filter(t=>t.name)};
+  if($('#tlL')){tlDraw();$('#tlAdd').onclick=()=>{tlRead();se.tools.push({name:'',pct:70,level:'2'});tlDraw()};$('#tlSave').onclick=()=>{tlRead();St.save('settings');toast('툴을 저장했어요');tlDraw()}}
   const syS=$('#syS');if(syS&&window.Sync){const show=x=>{syS.textContent=x.state==='err'?'⚠ '+x.msg:x.state==='sync'?x.msg:x.state==='wait'?'저장 대기 중…':(se.sync&&se.sync.on?'켜짐 · 최신 상태':'꺼짐');syS.style.color=x.state==='err'?'var(--warn)':''};Sync.onStatus(show);if(Sync.status.state!=='off')show(Sync.status)}
   const syGo=async(btn,fn)=>{btn.disabled=true;try{await fn()}finally{btn.disabled=false}};
   if($('#syOn'))$('#syOn').onclick=e=>syGo(e.target,async()=>{const gh=se.gh;if(!gh.owner||!gh.token){toast('위 "포트폴리오 발행"에 GitHub 사용자 이름과 토큰을 먼저 넣어주세요');return}
