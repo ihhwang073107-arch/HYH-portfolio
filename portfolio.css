@@ -478,8 +478,6 @@ details.awd[open] summary i{transform:rotate(45deg)}
 /* ---------- 프로젝트 종류별 색 ---------- */
 .pc{--kc:#5c5a55}
 .pc.k-acct{--kc:#c2456b}.pc.k-contest{--kc:#2f5bd3}.pc.k-ext{--kc:#1d8a5a}.pc.k-campus{--kc:#b26b12}.pc.k-plan{--kc:#6b4fbb}
-.pc:not(.s3){border-top:4px solid var(--kc)}
-.pc.s3{box-shadow:inset 0 5px 0 var(--kc)}
 .pc-k{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pc-kl{font-size:12.5px;font-weight:800;padding:4px 11px;border-radius:999px;background:var(--kc);color:#fff}
 .pc.s3 .pc-kl{font-size:13.5px;padding:5px 13px}
@@ -509,3 +507,4 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .emc .th{border-radius:12px;overflow:hidden;background:var(--s2) center/cover}
 .emc-b{display:grid;gap:6px}.emc-b b{font-size:14px}
 .emc:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:12px}
+.emv{font-size:12.5px;color:var(--mut)}.emv b{font-size:14px;color:var(--ink)}

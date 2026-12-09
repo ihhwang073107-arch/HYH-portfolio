@@ -119,11 +119,13 @@ function projWorks(c,W){const ws=W.filter(w=>(c.works||[]).includes(w.id)&&!w.te
   const picked=pk.map(id=>W.find(w=>w.id===id)).filter(Boolean);if(picked.length)return {all:ws.length?ws:picked,show:picked};
   const s=ws.slice().sort((a,b)=>(b.metrics.views||0)-(a.metrics.views||0));return {all:s,show:s}}
 function ctbHTML(L,n){return L&&L.length?`<span class="ctbs" aria-label="기여도">${L.slice(0,n||8).map(z=>`<span class="cb"><span class="cb-k">${esc(z.k)}</span><span class="cb-b"><i style="width:${z.v}%"></i></span><b>${z.v}%</b></span>`).join('')}</span>`:''}
+const EML={views:'조회수',likes:'좋아요',comments:'댓글',saves:'저장',shares:'공유',reposts:'리포스트'};
+function emKpi(e){const ks=Object.keys(EML).filter(k=>e.m&&e.m[k]!=null);return ks.length?`<div class="kps">${ks.map(k=>`<div class="kp"><b>${fmtN(e.m[k])}</b><span>${EML[k]}</span></div>`).join('')}</div>`:''}
 function emAr(e){return /릴스|숏폼|쇼츠|영상/.test(e.kind||'')?'9/16':'3/4'}
-function embCards(c){return (c.embeds||[]).map(e=>`<button type="button" class="emc" data-emb="${esc(c.id+'|'+e.id)}"><div class="th" style="aspect-ratio:${emAr(e)}">${UI.thumbBox([],e.url,e.kind,emAr(e).replace('/',':'),e.kind||'')}<em class="emk">참여</em></div><span class="emc-b"><b>${esc(e.title||e.kind||'참여한 결과물')}</b>${e.role?`<span class="sm mut">${esc(e.role)}</span>`:''}${ctbHTML(e.contribs,4)}</span></button>`).join('')}
+function embCards(c){return (c.embeds||[]).map(e=>`<button type="button" class="emc" data-emb="${esc(c.id+'|'+e.id)}"><div class="th" style="aspect-ratio:${emAr(e)}">${UI.thumbBox([],e.url,e.kind,emAr(e).replace('/',':'),e.kind||'')}<em class="emk">참여</em></div><span class="emc-b"><b>${esc(e.title||e.kind||'참여한 결과물')}</b>${e.m&&e.m.views?`<span class="emv"><b>${fmtN(e.m.views)}</b> 조회</span>`:''}${e.role?`<span class="sm mut">${esc(e.role)}</span>`:''}${ctbHTML(e.contribs,4)}</span></button>`).join('')}
 function embModal(key){const [cid,eid]=String(key).split('|');const c=(D.careers||[]).find(x=>x.id===cid);const e=c&&(c.embeds||[]).find(x=>x.id===eid);if(!e)return;
   openModal(head(e.title||'참여한 결과물',`${esc(c.title)} · 참여`)+`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start"><div>${media(e.url,[],'')}<a class="btn sm" style="margin-top:10px" href="${esc(e.url)}" target="_blank" rel="noopener">원본 보기 ↗</a></div>
-    <div class="stack"><span class="tag">직접 만든 게시물이 아니라 참여한 결과물이에요</span>${e.role?`<div><h4>내가 한 일</h4><p style="margin-top:6px">${esc(e.role)}</p></div>`:''}${e.contribs.length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(e.contribs)}</div>`:''}</div></div>`,{wide:true})}
+    <div class="stack"><span class="tag">직접 만든 게시물이 아니라 참여한 결과물이에요</span>${emKpi(e)}${e.insight?`<div><h4>인사이트</h4><p style="margin-top:6px;white-space:pre-wrap">${esc(e.insight)}</p></div>`:''}${e.role?`<div><h4>내가 한 일</h4><p style="margin-top:6px">${esc(e.role)}</p></div>`:''}${e.contribs.length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(e.contribs)}</div>`:''}</div></div>`,{wide:true})}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-emb]');if(b){ev.preventDefault();ev.stopPropagation();embModal(b.dataset.emb)}},true);
 function kindKey(c){return c.acct?'acct':c.contest?'contest':/대외/.test(c.type||'')?'ext':/교내/.test(c.type||'')?'campus':'etc'}
 function kindOf(c){return c.acct?'내 계정':c.contest?'공모전':(c.type||'활동')}
@@ -151,7 +153,7 @@ function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(
       ${sz===3&&cs.result?`<span class="pc-res">${esc(cs.result)}</span>`:''}
       ${c.acct&&br.length&&sz>1?`<span class="pc-br">${br.slice(0,8).map(b=>`<em>${esc(b.brand.replace(/\s*\(.*\)/,''))}</em>`).join('')}${br.length>8?`<em>+${br.length-8}</em>`:''}</span>`:''}
       <span class="pc-go">자세히 보기</span></button>
-    ${strip.length?`<div class="pc-w">${strip.map(({w,e})=>w?`<button type="button" class="pw" data-w="${w.id}"><div class="th" style="aspect-ratio:${arOf(w)}">${UI.thumbBox(w._imgs.length>1?w._imgs.slice(0,1):[w._t],w.url,w.kind,w.thumbRatio,w.kind||'')}</div><span>${w.metrics.views?fmtN(w.metrics.views):esc(w.kind||'')}</span></button>`:`<button type="button" class="pw" data-emb="${esc(c.id+'|'+e.id)}"><div class="th" style="aspect-ratio:${emAr(e)}">${UI.thumbBox([],e.url,e.kind,emAr(e).replace('/',':'),e.kind||'')}<em class="emk">참여</em></div><span>${esc(e.contribs[0]?e.contribs[0].k+' '+e.contribs[0].v+'%':'참여')}</span></button>`).join('')}</div>`:''}
+    ${strip.length?`<div class="pc-w">${strip.map(({w,e})=>w?`<button type="button" class="pw" data-w="${w.id}"><div class="th" style="aspect-ratio:${arOf(w)}">${UI.thumbBox(w._imgs.length>1?w._imgs.slice(0,1):[w._t],w.url,w.kind,w.thumbRatio,w.kind||'')}</div><span>${w.metrics.views?fmtN(w.metrics.views):esc(w.kind||'')}</span></button>`:`<button type="button" class="pw" data-emb="${esc(c.id+'|'+e.id)}"><div class="th" style="aspect-ratio:${emAr(e)}">${UI.thumbBox([],e.url,e.kind,emAr(e).replace('/',':'),e.kind||'')}<em class="emk">참여</em></div><span>${esc(e.m&&e.m.views?fmtN(e.m.views):e.contribs[0]?e.contribs[0].k+' '+e.contribs[0].v+'%':'참여')}</span></button>`).join('')}</div>`:''}
   </article>`}
 function schoolCard(x){const o=x.o,sz=x.size||2;const bg=x.logo?o._c:'';
   return `<article class="pc s${sz} k-plan${bg?' has-bg':''} no-w" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
@@ -181,13 +183,12 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
   openModal(head(c.title,`${esc(kindOf(c))} · ${per(c)}`)+`<div class="stack">${x._c?`<img src="${esc(x._c)}" alt="" style="width:100%;max-height:360px;object-fit:cover;border-radius:var(--r)">`:''}
     ${aw.length?`<div class="aw-l">${aw.map(a=>`<span class="pill aw-p">🏆 ${esc(a.l)}${a.c.id!==c.id?` <small>${esc(a.c.title)}</small>`:''}</span>`).join('')}</div>`:''}
     <div class="row" style="gap:6px">${c.cs&&!c.acct?`<span class="tag">${x.mode==='solo'?'개인 프로젝트':'팀 프로젝트'}</span>`:''}${ws.length?`<span class="tag">콘텐츠 ${ws.length}개${tv?' · 총 조회 '+fmtN(tv):''}</span>`:''}</div>
-    ${c.acct&&pk.length?`<h4>대표 콘텐츠</h4><div class="works">${wcards(pk.slice(0,8))}</div>`:''}
     ${(x.contribs||[]).length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}
     ${rows.length?`<dl class="cdl">${rows.map(([k,l])=>`<div><dt>${l}</dt><dd>${esc(x[k])}</dd></div>`).join('')}</dl>`:`${c.headline?`<p style="font-size:17px;font-weight:700">${esc(c.headline)}</p>`:''}${c.bullets.length?`<ul style="padding-left:18px;line-height:1.8">${c.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}`}
     ${br.length?`<div><h4>${c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드'} ${br.length}</h4><div class="brl">${br.map(b=>`<span>${b._logo?`<img src="${esc(b._logo)}" alt="">`:''}${esc(b.brand.replace(/\s*\(.*\)/,''))}${b.paid?'<sup>유가</sup>':''}</span>`).join('')}</div></div>`:''}
     ${x.link?`<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener">${c.acct?'계정 보러 가기 ↗':c.contest?'제안서 · 발표 자료 보기':'결과물 보기'}</a>`:''}
-    ${(c.embeds||[]).length?`<h4 style="margin-top:8px">참여한 결과물 <span class="dim">${c.embeds.length}</span></h4><p class="sm mut">직접 만들진 않았지만 기획 등에 참여한 게시물이에요</p><div class="emg">${embCards(c)}</div>`:''}
-    ${(c.acct?rest:ws).length?`<h4 style="margin-top:8px">${c.acct?'다른 콘텐츠':'이 활동에서 만든 콘텐츠'}</h4><div class="works">${wcards(c.acct?rest:ws)}</div>`:''}</div>`,{wide:true});
+    ${pk.length?`<h4 style="margin-top:8px">대표 콘텐츠</h4><div class="works">${wcards(pk.slice(0,6))}</div>`:''}
+    ${(c.embeds||[]).length?`<h4 style="margin-top:8px">참여한 결과물 <span class="dim">${c.embeds.length}</span></h4><p class="sm mut">직접 만들진 않았지만 기획 등에 참여한 게시물이에요</p><div class="emg">${embCards(c)}</div>`:''}</div>`,{wide:true});
   $$('#mbody [data-w]').forEach(x2=>x2.onclick=()=>workModal(W.find(w=>w.id===x2.dataset.w)))}
 /* 최근 3년은 펼치고, 그 이전은 한 줄로 접어 둠 */
 function tlc(C){const ys=C.map(c=>+yr(c)).filter(Boolean);if(!ys.length)return tl(C);const cut=Math.max(...ys)-2;const R=C.filter(c=>!(+yr(c))||+yr(c)>=cut),O=C.filter(c=>+yr(c)&&+yr(c)<cut);
