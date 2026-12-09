@@ -245,6 +245,13 @@ const isContest=c=>/공모전/.test(c.type||'')||/공모전/.test(c.title||'');
 /* 팀으로 했는지 혼자 했는지에 따라 칸이 달라요 */
 const modeOf=c=>(c.cs&&c.cs.mode)||'team';
 function caseFields(c,mode){mode=mode||modeOf(c);const team=mode==='team';
+  if(mode==='account')return [
+    ['theme','무엇 (계정 소개)','예: 대학생 눈높이로 올리브영 신상을 써 보는 뷰티 계정 "이현저현"'],
+    ['background','왜 시작했나','계정을 만든 이유, 어떤 사람에게 무엇을 주고 싶었는지'],
+    ['process','어떻게 만드나','콘티 → 촬영 → 편집 → 업로드 → 인사이트 확인처럼 직접 하는 과정'],
+    ['result','무엇을 얻었나 (숫자 + 해석)','예: 협찬 52건, 제안 100건 이상, 브랜드가 내 영상을 광고 소재로 골라 집행해 32만 회'],
+    ['lesson','다음 계획','예: 맞팔 없이 오리지널 콘텐츠로 키우는 새 계정'],
+    ['link','계정 링크','https://instagram.com/…']];
   if(isContest(c))return [
     ['host','주최 · 주관','예: 아모레퍼시픽'],['theme','공모 주제 · 과제','예: 일리윤 소셜 마케팅 혁신 아이디어'],
     ...(team?[['team','팀 구성','예: 3인 팀 (기획 · 디자인 · 데이터)'],['myrole','내 역할 · 맡은 부분','예: 팀장 · 전략 기획 · 발표']]:[]),
@@ -259,18 +266,23 @@ function caseFields(c,mode){mode=mode||modeOf(c);const team=mode==='team';
     ['lesson','얻은 것 · 배운 점','이 활동으로 얻은 역량과 다음에 할 것'],['link','결과물 링크','https://']]}
 function caseCard(c,mode){const x=c.cs||{};mode=mode||modeOf(c);const F=caseFields(c,mode);const pinned=(S.settings.pfCases||[]).includes('c:'+c.id);
   const ws=S.works.filter(w=>w.careerId===c.id);const tv=ws.reduce((a,w)=>a+(+latest(w).views||0),0);
-  return `<div class="card" id="csBox" style="background:var(--s2);margin:12px 0"><div class="row between"><div><h3>프로젝트 정리 <span class="tag">${isContest(c)?'공모전':'활동'} · ${mode==='team'?'팀':'개인'} 양식</span></h3><p class="sm mut">이 활동 + 연결된 제작물 ${ws.length}개${tv?` (총 조회 ${fmtN(tv)})`:''}를 한 프로젝트로 보여 줘요. 채운 칸만 공개돼요</p></div><button class="btn sm" id="csAi">AI로 초안 쓰기</button></div>
-    <div class="row" style="margin-top:10px;gap:14px"><span class="chips" id="csMode"><button type="button" class="chip ${mode==='team'?'on':''}" data-m="team">팀으로 했어요</button><button type="button" class="chip ${mode==='solo'?'on':''}" data-m="solo">혼자 했어요</button></span><label class="switch"><input type="checkbox" id="csPin" ${pinned?'checked':''}> ⭐ 대표 프로젝트로 고정</label></div>
+  return `<div class="card" id="csBox" style="background:var(--s2);margin:12px 0"><div class="row between"><div><h3>이력 정리 <span class="tag">${mode==='account'?'내 계정 · 채널':(isContest(c)?'공모전':'활동')+' · '+(mode==='team'?'팀':'개인')} 양식</span></h3><p class="sm mut">이 활동 + 연결된 제작물 ${ws.length}개${tv?` (총 조회 ${fmtN(tv)})`:''}를 한 프로젝트로 보여 줘요. 채운 칸만 공개돼요</p></div><button class="btn sm" id="csAi">AI로 초안 쓰기</button></div>
+    <div class="row" style="margin-top:10px;gap:14px"><span class="chips" id="csMode"><button type="button" class="chip ${mode==='team'?'on':''}" data-m="team">팀으로 했어요</button><button type="button" class="chip ${mode==='solo'?'on':''}" data-m="solo">혼자 했어요</button><button type="button" class="chip ${mode==='account'?'on':''}" data-m="account">내 계정 · 채널</button></span><label class="f" style="min-width:230px">포트폴리오 프로젝트<select id="csTier">${(()=>{const pp=St.pfProj('c:'+c.id);const v=pp?String(pp.size):'0';return [['3','큰 카드 (가장 중요)'],['2','중간 카드'],['1','작은 카드'],['0','넣지 않음 (전체 보기에만)']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')})()}</select></label></div>
+    <div class="row" style="margin-top:10px;gap:8px"><button type="button" class="btn sm" id="csPick">대표로 보일 제작물 고르기 ${(x.picks||[]).length?`(${x.picks.length}개 골랐어요)`:'(안 고르면 조회수 순)'}</button><span class="sm dim">순서는 관리 → 설정 → 포트폴리오 프로젝트에서 바꿔요</span></div>
     <div class="form" style="margin-top:10px">${F.map(([k,l,ph])=>`<label class="f ${['insight','idea','process','result','lesson','background','collab'].includes(k)?'full':''}">${l}${['insight','idea','process','result','lesson','background','collab'].includes(k)?`<textarea id="cs_${k}" rows="2" placeholder="${esc(ph)}">${esc(x[k]||'')}</textarea>`:`<input id="cs_${k}" value="${esc(x[k]||'')}" placeholder="${esc(ph)}">`}</label>`).join('')}
       <label class="f">기여도 (%)<input id="cs_contrib" type="number" min="0" max="100" value="${esc(x.contrib||'')}" placeholder="예: 40"></label>
-      <label class="f">대표 이미지 (선택)<input type="file" id="cs_cover" accept="image/*"></label></div>
+      <label class="f">대표 사진 (선택)<input type="file" id="cs_cover" accept="image/*"></label>
+      <label class="f">로고 (선택)<input type="file" id="cs_logo" accept="image/*"></label>
+      <label class="switch full"><input type="checkbox" id="cs_showLogo" ${x.showLogo===false?'':'checked'}> 카드 배경에 로고·사진 은은하게 비치기 ${x.cover||x.logo?'<span class="dim">(올린 이미지 있음)</span>':''}</label></div>
     <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm pri" id="csSave">케이스 저장</button></div></div>`}
 function wireCase(c,id){
   $$('#csMode [data-m]').forEach(b=>b.onclick=()=>{const x=c.cs=c.cs||{};caseFields(c).forEach(([k])=>{const el=$('#cs_'+k);if(el)x[k]=el.value.trim()});x.mode=b.dataset.m;const box=$('#csBox');const t=document.createElement('div');t.innerHTML=caseCard(c,x.mode);box.replaceWith(t.firstElementChild);wireCase(c,id)});
-  $('#csPin').onchange=e=>{const L=S.settings.pfCases=S.settings.pfCases||[];const k='c:'+c.id;if(e.target.checked){if(!L.includes(k))L.push(k)}else S.settings.pfCases=L.filter(x=>x!==k);St.save('settings');toast(e.target.checked?'대표 프로젝트로 고정했어요':'고정을 풀었어요')};
-  $('#csSave').onclick=async()=>{const x=c.cs=c.cs||{};x.mode=x.mode||'team';caseFields(c).forEach(([k])=>x[k]=$('#cs_'+k).value.trim());x.contrib=$('#cs_contrib').value;const f=$('#cs_cover').files[0];if(f)x.cover=await St.putFile(f);St.save('careers');toast('케이스를 저장했어요')};
+  $('#csTier').onchange=e=>{const v=+e.target.value;St.setPfProj('c:'+c.id,v?{size:v}:null);toast(v?['','작은 카드','중간 카드','큰 카드'][v]+'로 포트폴리오 프로젝트에 넣었어요':'포트폴리오 프로젝트에서 뺐어요')};
+  $('#csPick').onclick=()=>{const x=c.cs=c.cs||{};const own=S.works.filter(w=>w.careerId===c.id);const pool=(x.mode==='account'||!own.length)?S.works.filter(w=>!w.templateId):own;
+    multiLink('대표로 보일 제작물 (최대 8개)',pool.slice().sort((a,b)=>(+latest(b).views||0)-(+latest(a).views||0)).map(w=>({id:w.id,l:w.title,s:[w.kind,'조회 '+fmtN(latest(w).views||0)].filter(Boolean).join(' · '),on:(x.picks||[]).includes(w.id)})),sel=>{x.picks=[...sel].slice(0,8);St.save('careers');if(sel.size>8)toast('8개까지만 담았어요');detail(id)})};
+  $('#csSave').onclick=async()=>{const x=c.cs=c.cs||{};x.mode=x.mode||'team';caseFields(c).forEach(([k])=>x[k]=$('#cs_'+k).value.trim());x.contrib=$('#cs_contrib').value;x.showLogo=$('#cs_showLogo').checked;const f=$('#cs_cover').files[0];if(f)x.cover=await St.putFile(f);const lg=$('#cs_logo').files[0];if(lg)x.logo=await St.putFile(lg);St.save('careers');toast('케이스를 저장했어요')};
   $('#csAi').onclick=e=>withAI(e.target,async()=>{const F=caseFields(c);const notes=(c.notes||[]).map(n=>n.text||n).join(' / ').slice(0,1500);
-    const r=await St.ai(`대학생 마케터 포트폴리오에 넣을 ${isContest(c)?'공모전':'대외활동'} 케이스 초안을 써 주세요. 사실만, 과장 없이, 숫자엔 해석을 붙이고, 모르는 칸은 빈 문자열로.\n활동: ${c.title} (${c.type}, ${fmtPeriod(c)})\n기관: ${c.org||''}\n역할·성과: ${c.role||''}\n수상·선정: ${(c.honors||[]).map(h=>h.label).join(', ')}\n활동 기록: ${notes}\nJSON으로만, 키: ${F.map(f=>f[0]).filter(k=>k!=='link').join(', ')}`,{json:true});
+    const r=await St.ai(`대학생 마케터 포트폴리오에 넣을 ${modeOf(c)==='account'?'직접 운영하는 SNS 계정':isContest(c)?'공모전':'대외활동'} 케이스 초안을 써 주세요. 사실만, 과장 없이, 숫자엔 해석을 붙이고, 모르는 칸은 빈 문자열로.\n활동: ${c.title} (${c.type}, ${fmtPeriod(c)})\n기관: ${c.org||''}\n역할·성과: ${c.role||''}\n수상·선정: ${(c.honors||[]).map(h=>h.label).join(', ')}\n활동 기록: ${notes}\nJSON으로만, 키: ${F.map(f=>f[0]).filter(k=>k!=='link').join(', ')}`,{json:true});
     F.forEach(([k])=>{if(r&&r[k]&&$('#cs_'+k)&&!$('#cs_'+k).value)$('#cs_'+k).value=r[k]});toast('빈 칸을 채웠어요. 다듬고 "케이스 저장"을 눌러 주세요')});
 }
 
@@ -293,6 +305,10 @@ async function detail(id){
     <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" id="pfSave">요약 저장</button></div></div>
   <div class="sec"><div class="row between"><h3>AI 분석 · 자소서 활용 방향</h3><button class="btn sm" id="cAna">분석하기</button></div><div id="anaOut" style="margin-top:10px">${c.ai?anaHTML(c.ai):'<p class="sm dim">역할, 기록, 제작물을 바탕으로 강점과 자소서에 쓸 방향을 정리해요.</p>'}</div></div>
   ${files.length?`<div class="sec"><h3>증빙 · 결과물</h3><div class="filelist" style="margin-top:10px">${files.map(({fi,u})=>`<a class="fthumb" href="${u}" target="_blank" rel="noopener" style="${/^image/.test(fi.type)?`background-image:url('${u}')`:''}">${/^image/.test(fi.type)?'':esc(fi.name.slice(0,28))}</a>`).join('')}</div></div>`:''}
+  ${(()=>{const own=(c.honors||[]).some(St.isAward);const kids=S.careers.filter(x=>x.awardOf===id);const par=S.careers.find(x=>x.id===c.awardOf);
+    return `<div class="sec" id="awSec"><div class="row between"><h3>수상 연결 ${kids.length?kids.length:''}</h3><button class="btn sm" id="awLink">이 활동으로 받은 상 연결</button></div>
+    ${own?`<div class="row" style="gap:10px;margin-top:10px"><label class="f" style="min-width:260px">이 상은 어느 활동에서 받았나요?<select id="awOf"><option value="">따로 받은 상 (연결 없음)</option>${St.careerOrder(S.careers).filter(x=>x.id!==id&&!/공모전/.test(x.type||'')).map(x=>`<option value="${x.id}" ${c.awardOf===x.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label>${par?`<label class="switch"><input type="checkbox" id="awShow" ${c.awardShow!==false?'checked':''}> 그 활동 카드에 배지로 표시</label>`:''}</div>`:''}
+    ${kids.length?`<div class="stack" style="gap:6px;margin-top:10px">${kids.map(k=>`<div class="row between" style="border-top:1px solid var(--line);padding-top:8px"><span><b>${esc((k.honors||[]).filter(St.isAward).map(h=>h.label).join(', ')||k.title)}</b> <span class="sm mut">${esc(k.title)}</span></span><label class="switch sm"><input type="checkbox" data-aws="${k.id}" ${k.awardShow!==false?'checked':''}> 카드에 표시</label></div>`).join('')}</div>`:`<p class="sm dim" style="margin-top:6px">이 활동을 하면서 받은 상(공모전·대회 등)을 연결하면 포트폴리오 카드 제목 옆에 배지로 나와요.</p>`}</div>`})()}
   ${(()=>{const co=S.collabs.filter(x=>x.careerId===id);return `<div class="sec"><div class="row between"><h3>협찬 · 후원 ${co.length}</h3><div class="row"><button class="btn sm" id="cCoLink">기존 협찬 건 연결</button><button class="btn sm" id="cCoAdd">+ 협찬 기록</button></div></div>${co.length?`<div class="grid g3" style="margin-top:10px">${co.map(x=>`<div class="card click" data-co="${x.id}"><b>${esc(x.brand)}</b><p class="sm mut">${esc([x.item,x.status].filter(Boolean).join(' · '))}</p></div>`).join('')}</div>`:'<p class="sm dim" style="margin-top:6px">이 활동(학교 프로젝트 등)에서 받은 협찬·후원을 적어 두면 포트폴리오 협찬 목록에도 함께 나와요.</p>'}</div>`})()}
   <div class="sec"><div class="row between"><h3>연결된 제작물 ${ws.length}</h3><div class="row"><button class="btn sm" id="cWLink">기존 제작물 여러 개 연결</button><button class="btn sm" id="cWork">+ 제작물 추가</button></div></div><div class="lw ${ws.length>8?'clip':''}" id="lwG">${ws.map(w=>`<button type="button" class="lwi" data-w="${w.id}"><div class="th" data-ar style="--ar:${/릴스|숏폼|쇼츠/.test(w.kind||'')?'9/16':'3/4'}">${UI.thumbBox(LWU[w.id]||[],w.url,w.kind,w.thumbRatio,w.kind||'')}</div><b>${esc(w.title)}</b><span class="sm mut">${esc(w.kind||'')} · 조회 ${fmtN(latest(w).views||0)}</span></button>`).join('')}</div>${ws.length>8?`<button class="btn sm" id="lwMore" style="margin-top:8px">${ws.length}개 모두 보기</button>`:''}</div>
   <div class="mfoot"><button class="btn ghost danger" id="cDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="cPub" ${c.public!==false?'checked':''}> 포폴 공개</label><button class="btn" id="cEdit">정보 수정</button></div></div>`,{wide:true});
@@ -308,6 +324,10 @@ async function detail(id){
   wireCase(c,id);
   $('#cWork').onclick=()=>V.works.edit({careerId:id});
   $('#cCoAdd').onclick=()=>V.collab.edit({careerId:id,brand:''});
+  if($('#awOf'))$('#awOf').onchange=e=>{c.awardOf=e.target.value;St.save('careers');toast(c.awardOf?'활동에 연결했어요':'연결을 풀었어요');detail(id)};
+  if($('#awShow'))$('#awShow').onchange=e=>{c.awardShow=e.target.checked;St.save('careers')};
+  $$('[data-aws]').forEach(b=>b.onchange=()=>{const k=S.careers.find(x=>x.id===b.dataset.aws);if(k){k.awardShow=b.checked;St.save('careers')}});
+  $('#awLink').onclick=()=>multiLink('이 활동으로 받은 상',St.careerOrder(S.careers).filter(x=>x.id!==id&&(x.honors||[]).some(St.isAward)).map(x=>({id:x.id,l:(x.honors||[]).filter(St.isAward).map(h=>h.label).join(', '),s:x.title,on:x.awardOf===id,other:x.awardOf&&x.awardOf!==id})),sel=>{S.careers.forEach(x=>{if(sel.has(x.id))x.awardOf=id;else if(x.awardOf===id)x.awardOf=''});St.save('careers');detail(id)});
   $$('[data-co]').forEach(b=>b.onclick=()=>V.collab.edit(S.collabs.find(x=>x.id===b.dataset.co)));
   $('#cCoLink').onclick=()=>multiLink('협찬 건 연결',S.collabs.map(x=>({id:x.id,l:x.brand,s:x.item||x.status||'',on:x.careerId===id})),sel=>{S.collabs.forEach(x=>{if(sel.has(x.id))x.careerId=id;else if(x.careerId===id)x.careerId=''});St.save('collabs');detail(id)});
   $('#cWLink').onclick=()=>multiLink('제작물 여러 개 연결',S.works.slice().sort((a,b)=>(b.uploadDate||'')<(a.uploadDate||'')?-1:1).map(w=>({id:w.id,l:w.title,s:[w.kind,fmtD(w.uploadDate)].filter(Boolean).join(' · '),on:w.careerId===id,other:w.careerId&&w.careerId!==id})),sel=>{S.works.forEach(w=>{if(sel.has(w.id))w.careerId=id;else if(w.careerId===id)w.careerId=''});St.save('works');detail(id)});
@@ -315,6 +335,7 @@ async function detail(id){
   if($('#lwMore'))$('#lwMore').onclick=e=>{$('#lwG').classList.remove('clip');e.target.remove()};
   $('#cDel').onclick=async()=>{if(await ask('이 경력을 삭제할까요?','삭제',true)){delCareers([id]);closeModal();V.careers.render()}};
 }
+V.careers.detail=detail;
 function ctx(c){const ws=S.works.filter(w=>w.careerId===c.id);return `활동명: ${c.title}\n기간: ${fmtPeriod(c)}\n유형: ${c.type}\n성과: ${(c.honors||[]).map(h=>h.label).join(', ')}\n역할: ${c.role}\n활동 기록:\n${(c.notes||[]).map(n=>'- '+n.date+' '+n.text).join('\n')}\n관련 제작물: ${ws.map(w=>w.title+' (조회 '+(latest(w).views||0)+', 형식 '+(w.formats||[]).join('/')+')').join('; ')}`}
 async function pfAI(c){const r=await St.ai(`아래 활동 정보를 포트폴리오에 넣을 문장으로 정리해 주세요. 과장 없이 사실만, 수치가 있으면 앞에, 명사형 종결.\n${ctx(c)}\nJSON: {"headline":"35자 이내 한 줄","bullets":["핵심 성과 2~3개, 각 40자 이내"]}`,{json:true});return {headline:r.headline||'',bullets:(r.bullets||[]).slice(0,4),auto:true}}
 async function anaAI(c){return await St.ai(`아래 활동을 분석해 주세요.\n${ctx(c)}\nJSON: {"summary":"3문장 요약","strengths":["드러나는 역량 3개"],"keywords":["자소서 키워드 4개"],"directions":[{"q":"어울리는 자소서 문항 유형","angle":"어떤 관점으로 쓸지","hook":"첫 문장 예시"}] (2~3개)}`,{json:true})}

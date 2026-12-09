@@ -182,9 +182,9 @@ V.settings={async render(){
     <div id="pubLog" class="sm mut" style="margin-top:10px;white-space:pre-wrap"></div>
     ${se.lastPublish?`<p class="sm dim">마지막 발행 ${fmtD(se.lastPublish)}${gh.site&&/^https:\/\//.test(gh.site)?` · <a href="${esc(gh.site)}" target="_blank" rel="noopener">${esc(gh.site)}</a>`:gh.owner&&gh.repo?` · <a href="https://${esc(gh.owner)}.github.io/${esc(gh.repo)}/" target="_blank" rel="noopener">${esc(gh.owner)}.github.io/${esc(gh.repo)}</a>`:''}</p>`:''}</div>
 
-  <div class="card sec" id="caseCard"><h2>대표 프로젝트 · 케이스 고정</h2><p class="sm mut" style="margin:6px 0 12px">공모전 · 대외활동을 고르면 <b>대표 프로젝트</b>(활동 + 연결된 제작물)로, 제작물을 고르면 <b>대표 케이스</b>로 포트폴리오 맨 앞에 나와요. 순서도 그대로예요.</p><div id="pcL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="pcAdd">+ 케이스 추가</button></div></div>
+  <div class="card sec" id="projCard"><h2>포트폴리오 프로젝트</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 메인에 위에서부터 이 순서대로 나와요. 계정 · 대외활동 · 공모전 · 기획 프로젝트를 섞어서 넣고, 중요한 것일수록 큰 카드로 골라 주세요. 내용은 경력 상세의 "이력 정리"와 기획 프로젝트 상세에서 써요.</p><div id="pjL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="pjAdd">+ 프로젝트 추가</button></div></div>
 
-  <div class="card sec" id="toolCard"><h2>툴 · 사용 능력</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 "툴" 칸에 보여요. 그 툴로 만든 결과물을 적어 두면 말보다 강한 증거가 돼요.</p><div id="tlL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="tlAdd">+ 툴 추가</button><button class="btn sm pri" id="tlSave">툴 저장</button></div></div>
+  <div class="card sec" id="toolCard"><h2>툴 · 사용 능력</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 첫 장, 사진 아래에 작은 줄로 보여요. 숙련도는 툴 이름을 누르면 보여요. "만든 것" 칸은 나만 보는 메모예요.</p><div id="tlL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="tlAdd">+ 툴 추가</button><button class="btn sm pri" id="tlSave">툴 저장</button></div></div>
 
   <div class="card sec" id="syncCard"><h2>기기 간 자동 동기화</h2><p class="sm mut" style="margin:6px 0 14px">켜 두면 컴퓨터·휴대폰 어디서 저장하든 몇 초 뒤 비공개 GitHub 저장소에 올라가고, 다른 기기는 열 때 자동으로 받아와요. 위 "포트폴리오 발행"의 GitHub 사용자 이름·토큰을 같이 써요.</p>
     <div class="form"><label class="f">데이터 저장소 이름 (비공개)<input id="syR" value="${esc((se.sync&&se.sync.repo)||'HYH-data')}"></label>
@@ -217,7 +217,8 @@ V.settings={async render(){
     $$('[data-os]',el).forEach(x=>x.onchange=()=>{items[+x.dataset.os].show=x.checked;onChange()});$$('[data-ol]',el).forEach(x=>x.oninput=()=>{items[+x.dataset.ol].label=x.value;onChange()});
     $$('[data-ou]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.ou;[items[i-1],items[i]]=[items[i],items[i-1]];draw();onChange()});$$('[data-od]',el).forEach(x=>x.onclick=()=>{const i=+x.dataset.od;[items[i+1],items[i]]=[items[i],items[i+1]];draw();onChange()})};draw()};
   const L=se.layout;let pv=null;const refresh=()=>{St.save('settings');clearTimeout(pv);pv=setTimeout(()=>{const f=$('#pfPrev');if(!f)return;try{f.contentWindow.location.reload()}catch(e){f.src=PF_URL+'#preview'}},450)};
-  const SECL={tools:'툴 · 사용 능력',cases:'대표 케이스',school:'학교 과제',certs:'자격증',apps:'도전 기록 (지원 현황)',essays:'자기소개서',docs:'자료 (이력서·포폴 파일)',refs:'레퍼런스 보드',ideas:'아이디어 노트',events:'진행 중인 일정',careers:'경력',honors:'수상 · 선정',fame:'명예의 전당',works:'콘텐츠 케이스',data:'성과 데이터',collabs:'함께한 브랜드',products:'제품 분석',trends:'트렌드 노트'};
+  const SECL={projects:'프로젝트',works:'콘텐츠',data:'성과 데이터',certs:'자격증',collabs:'함께한 브랜드',products:'제품 분석',trends:'트렌드 노트',apps:'도전 기록 (지원 현황)',essays:'자기소개서',docs:'자료 (이력서·포폴 파일)',refs:'레퍼런스 보드',ideas:'아이디어 노트',events:'진행 중인 일정'};
+  L.order=L.order.filter(k=>SECL[k]);
   const secItems=L.order.concat(Object.keys(SECL).filter(k=>!L.order.includes(k))).map(k=>({k,label:SECL[k],show:k==='data'?(se.pfSections.formats||se.pfSections.growth):se.pfSections[k]!==false}));
   ordList($('#secOrd'),secItems,{onChange:()=>{L.order=secItems.map(x=>x.k);secItems.forEach(x=>{if(x.k==='data'){se.pfSections.formats=se.pfSections.growth=x.show}else se.pfSections[x.k]=x.show});refresh()}});
   $('#mkShow').onchange=e=>{se.pfSections.mediakit=e.target.checked;refresh()};
@@ -225,7 +226,7 @@ V.settings={async render(){
   [['lx','x',1],['ly','y',1],['ls','scale',.01],['lf','focus',1],['lfd','fade',1]].forEach(([id,k,m])=>$('#'+id).oninput=e=>{L[k]=+e.target.value*m;$('#'+id+'v').textContent=e.target.value;refresh()});
   $('#lfront').onchange=e=>{L.front=e.target.checked;refresh()};$('#lalign').onchange=e=>{L.btnAlign=e.target.value;refresh()};
   $('#lreset').onclick=()=>{Object.assign(L,{x:0,y:0,scale:1,focus:25,fade:22,front:true});St.save('settings');V.settings.render()};
-  const VIS=[['careers','경력',x=>x.public!==false],['school','학교 과제',x=>!!x.public],['certs','자격증',x=>x.public!==false],['works','제작물',x=>!!x.public],['collabs','협업 브랜드',x=>x.public!==false],['products','제품 분석',x=>!!x.public],['trends','트렌드 노트',x=>!!x.public],['apps','지원 현황',x=>!!x.public],['essays','자기소개서',x=>!!x.public],['docs','문서함',x=>!!x.public],['refs','레퍼런스',x=>!!x.public],['ideas','아이디어',x=>!!x.public],['events','일정',x=>!!x.public]];
+  const VIS=[['careers','경력',x=>x.public!==false],['school','기획 프로젝트',x=>!!x.public],['certs','자격증',x=>x.public!==false],['works','제작물',x=>!!x.public],['collabs','협업 브랜드',x=>x.public!==false],['products','제품 분석',x=>!!x.public],['trends','트렌드 노트',x=>!!x.public],['apps','지원 현황',x=>!!x.public],['essays','자기소개서',x=>!!x.public],['docs','문서함',x=>!!x.public],['refs','레퍼런스',x=>!!x.public],['ideas','아이디어',x=>!!x.public],['events','일정',x=>!!x.public]];
   const drawVis=()=>{$('#visTbl').innerHTML=`<table class="stack"><thead><tr><th>항목</th><th class="r">공개 / 전체</th><th></th></tr></thead><tbody>${VIS.map(([c,l,f])=>`<tr><td><b>${l}</b></td><td class="r">${S[c].filter(f).length} / ${S[c].length}</td><td style="text-align:right"><button class="btn sm" data-va="${c}">전부 공개</button> <button class="btn ghost sm" data-vn="${c}">전부 비공개</button></td></tr>`).join('')}</tbody></table>`;
     $$('[data-va]').forEach(b=>b.onclick=()=>{S[b.dataset.va].forEach(x=>x.public=true);St.save(b.dataset.va);drawVis();refresh()});$$('[data-vn]').forEach(b=>b.onclick=()=>{S[b.dataset.vn].forEach(x=>x.public=false);St.save(b.dataset.vn);drawVis();refresh()})};
   drawVis();
@@ -256,19 +257,23 @@ V.settings={async render(){
   $('#pfPub').onclick=e=>{saveGH();publish(e.target)};
   $('#pfDl').onclick=async()=>{const pf=St.buildPortfolio({});download(new Blob([JSON.stringify(pf,null,1)],{type:'application/json'}),'portfolio.json');toast('사진은 GitHub 발행 때 함께 올라가요')};
   $('#bkE').onclick=async e=>{e.target.disabled=true;e.target.textContent='만드는 중…';try{const b=await St.exportAll($('#bkK').checked);download(b,`archive-backup-${today()}.json`);se.lastBackup=today();St.save('settings');side();toast('백업 파일을 받았어요')}finally{e.target.disabled=false;e.target.textContent='백업 파일 받기'}};
-  /* 대표 케이스 고정 */
-  const pcLabel=k=>{const [t,id]=k.split(':');if(t==='w'){const w=S.works.find(x=>x.id===id);return w?['제작물',w.title]:null}const c=S.careers.find(x=>x.id===id);return c?[c.type||'경력',c.title]:null};
-  const pcDraw=()=>{const L=(se.pfCases||[]).filter(pcLabel);se.pfCases=L;$('#pcL').innerHTML=L.length?L.map((k,i)=>{const [t,l]=pcLabel(k);return `<div class="row" style="gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:nowrap"><b style="width:22px">${i+1}</b><span class="tag">${esc(t)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l)}</span><button class="btn ghost sm" data-pu="${i}" ${i?'':'disabled'}>↑</button><button class="btn ghost sm" data-pd="${i}" ${i<L.length-1?'':'disabled'}>↓</button><button class="btn ghost sm danger" data-px="${i}">빼기</button></div>`}).join(''):'<p class="sm dim">아직 고른 케이스가 없어요. 비워 두면 조회수 상위 제작물 3개가 자동으로 나와요.</p>';
-    const mv=(i,d)=>{const L2=se.pfCases;[L2[i],L2[i+d]]=[L2[i+d],L2[i]];St.save('settings');pcDraw()};
+  /* 포트폴리오 프로젝트: 순서 · 카드 크기 · 로고 비침 */
+  const pjLabel=ref=>{const [t,id]=ref.split(':');if(t==='s'){const x=(S.school||[]).find(y=>y.id===id);return x?['기획 프로젝트',x.title||'(제목 없음)']:null}const c=S.careers.find(x=>x.id===id);return c?[c.cs&&c.cs.mode==='account'?'내 계정':/공모전/.test((c.type||'')+c.title)?'공모전':(c.type||'활동'),c.title]:null};
+  const SZ=[['3','큰'],['2','중간'],['1','작은']];
+  const pjDraw=()=>{const L=se.pfProjects=(se.pfProjects||[]).filter(x=>pjLabel(x.ref));$('#pjL').innerHTML=L.length?L.map((x,i)=>{const [t,l]=pjLabel(x.ref);return `<div class="row" style="gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap"><b style="width:22px">${i+1}</b><span class="tag">${esc(t)}</span><button type="button" class="btn ghost sm" data-po="${esc(x.ref)}" style="flex:1 1 180px;min-width:0;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l)}</button><select data-ps="${i}" aria-label="카드 크기" style="width:auto">${SZ.map(([v,n])=>`<option value="${v}" ${String(x.size||2)===v?'selected':''}>${n} 카드</option>`).join('')}</select><label class="row sm" style="gap:4px"><input type="checkbox" data-pl="${i}" ${x.logo!==false?'checked':''}> 로고 비침</label><button class="btn ghost sm" data-pu="${i}" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn ghost sm" data-pd="${i}" ${i<L.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="btn ghost sm danger" data-px="${i}">빼기</button></div>`}).join(''):'<p class="sm dim">아직 넣은 프로젝트가 없어요. "+ 프로젝트 추가"로 골라 주세요.</p>';
+    const L2=se.pfProjects;const mv=(i,d)=>{[L2[i],L2[i+d]]=[L2[i+d],L2[i]];St.save('settings');pjDraw()};
     $$('[data-pu]').forEach(b=>b.onclick=()=>mv(+b.dataset.pu,-1));$$('[data-pd]').forEach(b=>b.onclick=()=>mv(+b.dataset.pd,1));
-    $$('[data-px]').forEach(b=>b.onclick=()=>{se.pfCases.splice(+b.dataset.px,1);St.save('settings');pcDraw()})};
-  if($('#pcL')){pcDraw();$('#pcAdd').onclick=()=>{const items=[...S.works.filter(w=>!w.templateId).map(w=>['w:'+w.id,'제작물',w.title]),...St.careerOrder(S.careers).map(c=>['c:'+c.id,c.type||'경력',c.title])].filter(x=>!(se.pfCases||[]).includes(x[0]));
-    openModal(head('대표 케이스 추가','눌러서 추가해요')+`<input id="pcQ" placeholder="검색" style="margin-bottom:10px"><div id="pcR" style="max-height:55vh;overflow:auto;display:grid;gap:2px"></div><div class="mfoot"><span></span><button class="btn" data-close>닫기</button></div>`);
-    const dr=()=>{const q=$('#pcQ').value.toLowerCase();$('#pcR').innerHTML=items.filter(x=>!q||x[2].toLowerCase().includes(q)).map(([k,t,l])=>`<button class="btn ghost" style="justify-content:flex-start;text-align:left" data-pa="${k}"><span class="tag">${esc(t)}</span>&nbsp;${esc(l)}</button>`).join('');
-      $$('[data-pa]').forEach(b=>b.onclick=()=>{se.pfCases=[...(se.pfCases||[]),b.dataset.pa];St.save('settings');b.remove();toast('추가했어요');pcDraw()})};$('#pcQ').oninput=dr;dr()}}
+    $$('[data-px]').forEach(b=>b.onclick=()=>{L2.splice(+b.dataset.px,1);St.save('settings');pjDraw()});
+    $$('[data-ps]').forEach(b=>b.onchange=()=>{L2[+b.dataset.ps].size=+b.value;St.save('settings')});
+    $$('[data-pl]').forEach(b=>b.onchange=()=>{L2[+b.dataset.pl].logo=b.checked;St.save('settings')});
+    $$('[data-po]').forEach(b=>b.onclick=()=>{const [t,id]=b.dataset.po.split(':');t==='s'?V.school.detail(id):V.careers.detail(id)})};
+  if($('#pjL')){pjDraw();$('#pjAdd').onclick=()=>{const has=new Set((se.pfProjects||[]).map(x=>x.ref));const items=[...St.careerOrder(S.careers).map(c=>'c:'+c.id),...(S.school||[]).map(x=>'s:'+x.id)].filter(r=>!has.has(r)).map(r=>[r,...pjLabel(r)]);
+    openModal(head('프로젝트 추가','눌러서 맨 아래에 추가해요. 순서는 목록에서 ↑↓로 바꿔요')+`<input id="pcQ" placeholder="검색" style="margin-bottom:10px"><div id="pcR" style="max-height:55vh;overflow:auto;display:grid;gap:2px"></div><div class="mfoot"><span></span><button class="btn" data-close>닫기</button></div>`);
+    const dr=()=>{const q=$('#pcQ').value.toLowerCase();$('#pcR').innerHTML=items.filter(x=>!q||(x[1]+x[2]).toLowerCase().includes(q)).map(([k,t,l])=>`<button class="btn ghost" style="justify-content:flex-start;text-align:left" data-pa="${esc(k)}"><span class="tag">${esc(t)}</span>&nbsp;${esc(l)}</button>`).join('');
+      $$('[data-pa]').forEach(b=>b.onclick=()=>{const r=b.dataset.pa;se.pfProjects=[...(se.pfProjects||[]),{ref:r,size:2,logo:true}];if(r.startsWith('s:')){const x=(S.school||[]).find(y=>'s:'+y.id===r);if(x&&!x.public){x.public=true;St.save('school')}}St.save('settings');b.remove();toast('추가했어요');pjDraw()})};$('#pcQ').oninput=dr;dr()}}
   /* 툴 */
   const LV=[['3','능숙'],['2','활용'],['1','기초']];
-  const tlRow=(t,i)=>`<div class="tlr" data-i="${i}" style="display:grid;grid-template-columns:1.2fr .7fr 2fr 1.4fr auto;gap:6px;padding:6px 0;border-top:1px solid var(--line)"><input data-k="name" value="${esc(t.name||'')}" placeholder="툴 이름" aria-label="툴 이름"><select data-k="level" aria-label="숙련도">${LV.map(([v,l])=>`<option value="${v}" ${String(t.level||2)===v?'selected':''}>${l}</option>`).join('')}</select><input data-k="proof" value="${esc(t.proof||'')}" placeholder="이 툴로 만든 것 (예: 32만 뷰 릴스 편집)" aria-label="결과물"><input data-k="url" value="${esc(t.url||'')}" placeholder="링크 (선택)" aria-label="링크"><button class="btn ghost sm danger" data-tx="${i}" aria-label="삭제">✕</button></div>`;
+  const tlRow=(t,i)=>`<div class="tlr" data-i="${i}" style="display:grid;grid-template-columns:1.2fr .7fr 2fr 1.4fr auto;gap:6px;padding:6px 0;border-top:1px solid var(--line)"><input data-k="name" value="${esc(t.name||'')}" placeholder="툴 이름" aria-label="툴 이름"><select data-k="level" aria-label="숙련도">${LV.map(([v,l])=>`<option value="${v}" ${String(t.level||2)===v?'selected':''}>${l}</option>`).join('')}</select><input data-k="proof" value="${esc(t.proof||'')}" placeholder="메모 (나만 봄)" aria-label="메모"><input data-k="url" value="${esc(t.url||'')}" placeholder="링크 (선택)" aria-label="링크"><button class="btn ghost sm danger" data-tx="${i}" aria-label="삭제">✕</button></div>`;
   const tlDraw=()=>{$('#tlL').innerHTML=(se.tools||[]).map(tlRow).join('')||'<p class="sm dim">툴을 추가해 주세요</p>';$$('[data-tx]').forEach(b=>b.onclick=()=>{tlRead();se.tools.splice(+b.dataset.tx,1);tlDraw()})};
   const tlRead=()=>{se.tools=$$('.tlr').map(r=>{const o={};r.querySelectorAll('[data-k]').forEach(x=>o[x.dataset.k]=x.value.trim());return o}).filter(t=>t.name)};
   if($('#tlL')){tlDraw();$('#tlAdd').onclick=()=>{tlRead();se.tools.push({name:'',level:'2'});tlDraw()};$('#tlSave').onclick=()=>{tlRead();St.save('settings');toast('툴을 저장했어요');tlDraw()}}
@@ -343,7 +348,7 @@ async function publish(btn){
     /* 3. 올릴 파일 고르기 (이미 같은 파일이 있으면 건너뜀) */
     const pre=St.buildPortfolio(null);const ids=new Set();
     const addId=x=>{if(x&&String(x).startsWith('f_'))ids.add(x)};
-    addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.careers||[]).forEach(c=>{if(c.cs)addId(c.cs.cover)});(pre.school||[]).forEach(x=>{addId(x.cover);(x.files||[]).forEach(addId)});(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
+    addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.careers||[]).forEach(c=>{if(c.cs)addId(c.cs.cover);addId(c.logo)});(pre.school||[]).forEach(x=>{addId(x.cover);(x.files||[]).forEach(addId)});(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
     const map={},todo=[];
     for(const id of ids){const f=await St.getFile(id);if(!f)continue;if(/^video\//.test(f.type||'')){say('영상 파일은 건너뜀: '+f.name+' → 제작물에 영상 링크를 넣어 주세요');continue}if(f.size>18*1024*1024){say('건너뜀(18MB 초과): '+f.name+' → 큰 영상은 유튜브·인스타 링크로 연결하세요');continue}
       const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path='media/'+id+'.'+ext;map[id]=path;
@@ -388,6 +393,18 @@ function restoreGH(){try{const k=JSON.parse(localStorage.getItem(GHK)||'null');c
   if(!S.settings.pfFix1){S.settings.pfFix1=1;const ps=S.settings.pfSections=S.settings.pfSections||{};['apps','essays','events','ideas','refs'].forEach(k=>ps[k]=false);if(S.settings.music)S.settings.music.portfolio=false;St.save('settings')}
   /* 한 번만: 포트폴리오 순서를 임팩트 순으로 (대표 케이스 → 수상 → 경력 → …) */
   if(!S.settings.pfFix2){S.settings.pfFix2=1;const ly=S.settings.layout=S.settings.layout||{};const rec=['cases','honors','careers','tools','school','works','data','collabs'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)));St.save('settings')}
+  /* 한 번만: 프로젝트 하나의 흐름으로 (계정 · 활동 · 공모전 · 기획 프로젝트를 내가 정한 순서대로) */
+  if(!S.settings.pfFix4){S.settings.pfFix4=1;const se2=S.settings;
+    if(!se2.pfProjects){const L=[];const add=(r,size)=>{if(!L.some(x=>x.ref===r))L.push({ref:r,size,logo:true})};
+      const acct=S.careers.find(c=>/이현저현|크리에이터/.test(c.title||''));if(acct){acct.cs=acct.cs||{};if(!acct.cs.mode||acct.cs.mode==='solo')acct.cs.mode='account';add('c:'+acct.id,3)}
+      (se2.pfCases||[]).filter(k=>k.startsWith('c:')).forEach(k=>{if(S.careers.some(c=>'c:'+c.id===k))add(k,L.length<3?3:2)});
+      St.careerOrder(S.careers).filter(c=>c.featured&&c.public!==false).forEach(c=>add('c:'+c.id,2));
+      (S.school||[]).filter(x=>x.public).forEach(x=>add('s:'+x.id,1));
+      se2.pfProjects=L.slice(0,12)}
+    const ly=se2.layout=se2.layout||{};(ly.buttons||[]).forEach(b=>{if(b.k==='edu')b.label='학력'});
+    const rec=['projects','works','data'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)&&!['resume','cases','honors','careers','fame','tools','school'].includes(k)));
+    if(ly.order.includes('collabs')){ly.order=ly.order.filter(k=>k!=='collabs');ly.order.push('collabs')}
+    St.save('careers');St.save('settings')}
   if(!S.profile.onboarded)onboarding();else route();
   if(window.Sync&&Sync.ready())Sync.check();
 })();

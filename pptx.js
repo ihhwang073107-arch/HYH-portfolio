@@ -148,7 +148,7 @@ function certs(pp,o,n,L){
     s.addText(fmtD(c.date),{x:W-M-2,y,w:2,h:0.4,fontFace:KO,fontSize:11,color:MUT,align:'right'})});
 }
 function school(pp,o,n,L){
-  const per=7;for(let i=0;i<L.length;i+=per){const s=base(pp,'School',++n);title(s,'School work.',`학교 과제 · 프로젝트 ${L.length}건`);
+  const per=7;for(let i=0;i<L.length;i+=per){const s=base(pp,'School',++n);title(s,'School work.',`기획 프로젝트 ${L.length}건`);
     L.slice(i,i+per).forEach((x,j)=>{const y=2.3+j*0.66;
       s.addText([x.course,x.semester].filter(Boolean).join(' · '),{x:M,y,w:2.6,h:0.6,fontFace:KO,fontSize:10,color:MUT,valign:'top'});
       s.addText([{text:clip(x.title,44)+(x.grade&&(o.priv||x.showGrade)?'   '+x.grade:''),options:{bold:true,fontSize:13,color:INK,breakLine:true}},{text:clip([x.kind,x.team,x.role].filter(Boolean).join(' · ')+(x.summary?'  —  '+x.summary:''),96),options:{fontSize:10,color:MUT}}],{x:M+2.7,y,w:W-2*M-2.7,h:0.6,fontFace:KO,valign:'top'});
@@ -197,7 +197,7 @@ function open(){
   UI.openModal(UI.head('PPT로 뽑기','지금까지의 활동을 사이트와 같은 디자인의 발표 자료(.pptx)로 만들어요. 파워포인트·키노트·구글 슬라이드에서 열려요.')+`
   <div class="stack" style="gap:14px">
     <div><h4 style="margin-bottom:8px">넣을 내용</h4><div class="row" style="gap:6px 16px;flex-wrap:wrap">
-      ${[['cover','표지 · 마지막 장'],['about','자기소개'],['numbers','숫자로 보는 나'],['honors','수상 · 선정'],['careers','경력 (유형별)'],['works','제작물 (1개당 1장)'],['school','학교 과제'],['perf','성과 그래프'],['collabs','브랜드 협업'],['certs','자격증']].map(([k,l])=>`<label class="row sm" style="gap:6px"><input type="checkbox" data-o="${k}" checked> ${l}</label>`).join('')}</div></div>
+      ${[['cover','표지 · 마지막 장'],['about','자기소개'],['numbers','숫자로 보는 나'],['honors','수상 · 선정'],['careers','경력 (유형별)'],['works','제작물 (1개당 1장)'],['school','기획 프로젝트'],['perf','성과 그래프'],['collabs','브랜드 협업'],['certs','자격증']].map(([k,l])=>`<label class="row sm" style="gap:6px"><input type="checkbox" data-o="${k}" checked> ${l}</label>`).join('')}</div></div>
     <div class="form"><label class="f">제작물 순서<select id="ppSort"><option value="views">조회수 높은 순</option><option value="date">최신 순</option></select></label>
       <label class="f">제작물 최대 개수<select id="ppMax"><option value="10">10개</option><option value="20">20개</option><option value="0">전부</option><option value="5">5개</option></select></label></div>
     <label class="row sm" style="gap:6px"><input type="checkbox" id="ppPriv"> 비공개로 둔 경력·제작물도 넣기 (지금 공개 제작물 ${pubW}개)</label>

@@ -81,11 +81,11 @@ async function photo(){
   catch(e){toast(e.message);edit({files:[fid],status:St.L('취득'),public:true})}
 }
 
-/* ================= 학교 과제 ================= */
+/* ================= 기획 프로젝트 (수업 · 개인 기획) ================= */
 const SF2={kind:'',sem:'',q:''};
 const SCF=()=>[
-  {k:'title',label:'과제 이름',full:true,ph:'예: 유튜브 섭식장애 정책과 먹방 산업 보고서'},
-  {k:'course',label:'과목',ph:'예: 헬스커뮤니케이션'},
+  {k:'title',label:'프로젝트 이름',full:true,ph:'예: 유튜브 섭식장애 정책과 먹방 산업 보고서'},
+  {k:'course',label:'과목 · 계기',ph:'예: 브랜드 커뮤니케이션 수업, 개인 기획'},
   {k:'kind',label:'유형',t:'select',opts:St.SCHOOL_KINDS},
   {k:'semester',label:'학기',ph:'예: 2026-2학기'},
   {k:'date',label:'제출일',t:'date'},
@@ -96,19 +96,19 @@ const SCF=()=>[
   {k:'grade',label:'점수 · 성적',ph:'예: A+, 95점'},
   {k:'feedback',label:'교수님 피드백',t:'textarea',full:true},
   {k:'cover',label:'대표 이미지 (표지·첫 장 캡처)',t:'file',accept:'image/*'},
-  {k:'files',label:'과제 파일 (PPT · PDF · 한글 등)',t:'files',full:true},
+  {k:'files',label:'파일 (PPT · PDF · 한글 등)',t:'files',full:true},
   {k:'url',label:'링크 (구글 드라이브 · 유튜브 · 노션 등)',full:true},
   {k:'careerId',label:'관련 활동',t:'select',opts:[['','없음'],...St.careerOrder(S.careers).map(c=>[c.id,c.title.slice(0,40)])]},
   {k:'public',label:'포트폴리오에 공개',t:'toggle'},
   {k:'showGrade',label:'성적·피드백도 공개',t:'toggle'},
-  {k:'showFiles',label:'과제 파일도 공개 (내려받기)',t:'toggle'}
+  {k:'showFiles',label:'파일도 공개 (내려받기)',t:'toggle'}
 ];
 V.school={async render(){
   const L0=S.school||[];const sems=[...new Set(L0.map(x=>x.semester).filter(Boolean))].sort().reverse();
-  main().innerHTML=`<div class="ph"><div><h1>학교 과제</h1><p>${L0.length}개 · 보고서·발표·영상 과제를 모아 두고 포트폴리오로 꺼내 써요</p></div><button class="btn pri" id="scAdd">+ 과제 추가</button></div>
+  main().innerHTML=`<div class="ph"><div><h1>기획 프로젝트</h1><p>${L0.length}개 · 수업 과제와 직접 기획한 프로젝트를 모아 두고 포트폴리오로 꺼내 써요</p></div><button class="btn pri" id="scAdd">+ 프로젝트 추가</button></div>
   <div class="toolbar"><div class="row"><span class="lab">유형</span><div class="chips" id="scK">${['',...St.SCHOOL_KINDS].map(k=>`<button class="chip ${SF2.kind===k?'on':''}" data-v="${esc(k)}">${k||'전체'}</button>`).join('')}</div></div>
     ${sems.length?`<div class="row"><span class="lab">학기</span><div class="chips" id="scS">${['',...sems].map(k=>`<button class="chip ${SF2.sem===k?'on':''}" data-v="${esc(k)}">${k||'전체'}</button>`).join('')}</div></div>`:''}
-    <div class="row"><input id="scQ" placeholder="과목 · 과제 검색" value="${esc(SF2.q)}" style="width:220px"></div></div><div id="scL"></div>`;
+    <div class="row"><input id="scQ" placeholder="과목 · 프로젝트 검색" value="${esc(SF2.q)}" style="width:220px"></div></div><div id="scL"></div>`;
   $('#scAdd').onclick=()=>scEdit({});
   $('#scK').onclick=e=>{const b=e.target.closest('.chip');if(b){SF2.kind=b.dataset.v;V.school.render()}};
   if($('#scS'))$('#scS').onclick=e=>{const b=e.target.closest('.chip');if(b){SF2.sem=b.dataset.v;V.school.render()}};
@@ -117,21 +117,22 @@ V.school={async render(){
 async function scList(){
   const q=SF2.q.toLowerCase();const L=(S.school||[]).filter(x=>(!SF2.kind||x.kind===SF2.kind)&&(!SF2.sem||x.semester===SF2.sem)&&(!q||((x.title||'')+(x.course||'')).toLowerCase().includes(q))).sort((a,b)=>(b.date||'')<(a.date||'')?-1:1);
   const el=$('#scL');if(!el)return;
-  if(!L.length){el.innerHTML=`<div class="empty">${(S.school||[]).length?'조건에 맞는 과제가 없어요.':'아직 과제가 없어요. "+ 과제 추가"로 보고서·발표 자료를 올려 보세요.'}</div>`;return}
+  if(!L.length){el.innerHTML=`<div class="empty">${(S.school||[]).length?'조건에 맞는 프로젝트가 없어요.':'아직 없어요. "+ 프로젝트 추가"로 보고서·발표 자료를 올려 보세요.'}</div>`;return}
   const cards=[];for(const x of L){const u=x.cover?await St.fileURL(x.cover):'';
     cards.push(`<div class="wcard" data-sc="${x.id}"><div class="th" style="${u?`background-image:url('${u}')`:''}">${u?'':`<span class="th-lab" style="font-size:15px;font-weight:800;color:var(--ink)">${esc(x.kind||'과제')}</span>`}<span class="badge tag ac">${esc(x.kind||'과제')}</span></div><div class="bd"><b>${esc(x.title||'(제목 없음)')}</b><div class="sm mut">${esc([x.course,x.semester].filter(Boolean).join(' · '))}</div><div class="row" style="gap:4px">${x.team?`<span class="tag">${esc(x.team)}</span>`:''}${x.grade?`<span class="tag ok">${esc(x.grade)}</span>`:''}${(x.files||[]).length?`<span class="tag">파일 ${(x.files||[]).length}</span>`:''}${x.public?'':'<span class="tag">비공개</span>'}</div></div></div>`)}
   el.innerHTML=`<div class="grid g4">${cards.join('')}</div>`;
   $$('[data-sc]',el).forEach(c=>c.onclick=()=>scDetail(c.dataset.sc));
 }
+V.school.detail=id=>scDetail(id);
 async function scDetail(id){
   const x=(S.school||[]).find(y=>y.id===id);if(!x)return;
   const files=[];for(const f of x.files||[]){const fi=await St.getFile(f);if(fi)files.push({fi,u:await St.fileURL(f)})}
   const cov=x.cover?await St.fileURL(x.cover):'';const car=S.careers.find(c=>c.id===x.careerId);
   const em=St.embedOf(x.url);
-  openModal(head(x.title||'과제',[x.course,x.semester,fmtD(x.date)].filter(Boolean).map(esc).join(' · '))+`
+  openModal(head(x.title||'기획 프로젝트',[x.course,x.semester,fmtD(x.date)].filter(Boolean).map(esc).join(' · '))+`
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start">
     <div class="stack">${em?UI.player(x.url):cov?`<img src="${cov}" alt="" style="width:100%;border-radius:var(--r2)">`:''}
-      ${files.length?`<div class="card" style="background:var(--s2)"><h4>과제 파일 ${x.showFiles?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h4><div class="stack" style="gap:4px;margin-top:8px">${files.map(({fi,u})=>`<a href="${u}" target="_blank" rel="noopener" download="${esc(fi.name)}" class="sm">📎 ${esc(fi.name)}</a>`).join('')}</div></div>`:''}
+      ${files.length?`<div class="card" style="background:var(--s2)"><h4>파일 ${x.showFiles?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h4><div class="stack" style="gap:4px;margin-top:8px">${files.map(({fi,u})=>`<a href="${u}" target="_blank" rel="noopener" download="${esc(fi.name)}" class="sm">📎 ${esc(fi.name)}</a>`).join('')}</div></div>`:''}
       ${x.url&&!em&&/^https:\/\//.test(x.url)?`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">링크 열기 ↗</a>`:''}</div>
     <div class="stack">
       <div class="row" style="gap:4px"><span class="tag ac">${esc(x.kind||'과제')}</span>${x.team?`<span class="tag">${esc(x.team)}${x.members?' · '+esc(x.members):''}</span>`:''}${x.grade?`<span class="tag ok">${esc(x.grade)}</span>`:''}${car?`<span class="tag">활동: ${esc(car.title.slice(0,24))}</span>`:''}</div>
@@ -139,17 +140,18 @@ async function scDetail(id){
       ${x.summary?`<div><h4>무엇을 했나요</h4><p style="margin-top:6px;white-space:pre-wrap">${esc(x.summary)}</p></div>`:''}
       ${x.feedback?`<div><h4>교수님 피드백</h4><p style="margin-top:6px;white-space:pre-wrap">${esc(x.feedback)}</p></div>`:''}
     </div></div>
-  <div class="mfoot"><button class="btn ghost danger" id="scDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="scPub" ${x.public?'checked':''}> 포폴 공개</label><button class="btn" id="scAI">AI로 소개 다듬기</button><button class="btn pri" id="scEd">수정</button></div></div>`,{wide:true});
+  <div class="mfoot"><button class="btn ghost danger" id="scDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="scPub" ${x.public?'checked':''}> 포폴 공개</label><select id="scPP" aria-label="포트폴리오 프로젝트" style="width:auto">${(()=>{const pp=St.pfProj('s:'+x.id);const v=pp?String(pp.size):'0';return [['3','프로젝트: 큰 카드'],['2','프로젝트: 중간 카드'],['1','프로젝트: 작은 카드'],['0','프로젝트에 안 넣음']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')})()}</select><button class="btn" id="scAI">AI로 소개 다듬기</button><button class="btn pri" id="scEd">수정</button></div></div>`,{wide:true});
   $('#scEd').onclick=()=>scEdit(x);
   $('#scPub').onchange=e=>{x.public=e.target.checked;St.save('school')};
-  $('#scDel').onclick=async()=>{if(!(await ask('이 과제를 삭제할까요?','삭제',true)))return;S.school.splice(S.school.indexOf(x),1);St.save('school');closeModal();V.school.render()};
-  $('#scAI').onclick=e=>withAI(e.target,async()=>{const r=await St.ai(`대학 과제를 포트폴리오용 소개 2~3문장으로 다듬어 주세요. 사실만, 과장 없이, 명사형이 아닌 자연스러운 문장. 내 역할과 결과가 드러나게.\n과목: ${x.course}\n과제: ${x.title}\n유형: ${x.kind}\n역할: ${x.role||''}\n내용: ${x.summary||''}\n성적: ${x.grade||''}`);x.summary=String(r).trim();St.save('school');toast('소개를 다듬었어요');scDetail(id)});
+  $('#scPP').onchange=e=>{const v=+e.target.value;St.setPfProj('s:'+x.id,v?{size:v}:null);if(v&&!x.public){x.public=true;St.save('school');$('#scPub').checked=true}toast(v?'포트폴리오 프로젝트에 넣었어요':'포트폴리오 프로젝트에서 뺐어요')};
+  $('#scDel').onclick=async()=>{if(!(await ask('이 프로젝트를 삭제할까요?','삭제',true)))return;S.school.splice(S.school.indexOf(x),1);St.save('school');closeModal();V.school.render()};
+  $('#scAI').onclick=e=>withAI(e.target,async()=>{const r=await St.ai(`기획 프로젝트를 포트폴리오용 소개 2~3문장으로 다듬어 주세요. 사실만, 과장 없이, 명사형이 아닌 자연스러운 문장. 내 역할과 결과가 드러나게.\n과목: ${x.course}\n과제: ${x.title}\n유형: ${x.kind}\n역할: ${x.role||''}\n내용: ${x.summary||''}\n성적: ${x.grade||''}`);x.summary=String(r).trim();St.save('school');toast('소개를 다듬었어요');scDetail(id)});
 }
 function scEdit(x){
   const ex=x.id?(S.school||[]).find(y=>y.id===x.id):null;const F=SCF();
-  openModal(head(ex?'과제 수정':'과제 추가','제목과 파일만 넣어도 돼요. 나머지는 나중에 채워도 괜찮아요.')+form(F,Object.assign({kind:St.SCHOOL_KINDS[0],public:false},x))+`<div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="scSave">저장</button></div></div>`,{wide:true});
+  openModal(head(ex?'프로젝트 수정':'프로젝트 추가','제목과 파일만 넣어도 돼요. 나머지는 나중에 채워도 괜찮아요.')+form(F,Object.assign({kind:St.SCHOOL_KINDS[0],public:false},x))+`<div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="scSave">저장</button></div></div>`,{wide:true});
   wireForm();
-  $('#scSave').onclick=()=>{const d=collect(F);if(!d.title){toast('과제 이름을 적어주세요');return}
+  $('#scSave').onclick=()=>{const d=collect(F);if(!d.title){toast('프로젝트 이름을 적어주세요');return}
     if(ex)Object.assign(ex,d);else{S.school=S.school||[];S.school.push(Object.assign({id:St.uid()},d))}
     St.save('school');closeModal();toast('저장했어요');if(location.hash==='#school')V.school.render()};
 }
