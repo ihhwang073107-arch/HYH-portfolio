@@ -196,7 +196,8 @@ function tlc(C){const ys=C.map(c=>+yr(c)).filter(Boolean);if(!ys.length)return t
 function tl(C){const by={};C.forEach(c=>(by[yr(c)||'-']=by[yr(c)||'-']||[]).push(c));return Object.keys(by).sort().reverse().map(y=>`<div class="yr"><h3>${y}</h3><div>${by[y].map(c=>`<div class="ci"><div class="row between"><span class="t">${esc(c.title)}</span><span class="sm dim nowrap">${per(c)}</span></div><p class="sm mut" style="margin:4px 0 0">${esc(c.headline)}</p>${c.bullets.length?`<ul>${c.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}<div class="row" style="gap:4px;margin-top:6px"><span class="tag">${esc(c.type)}</span>${(c.honors||[]).map(h=>`<span class="tag ac">${esc(h.label)}</span>`).join('')}${c.works.length?`<button class="btn ghost sm" data-cw="${c.id}">콘텐츠 ${c.works.length}개 보기</button>`:''}</div></div>`).join('')}</div></div>`).join('')}
 function works(W0,C){
   const T=W0.filter(w=>w.template);const kid=new Set(W0.filter(w=>w.templateId&&T.some(t=>t.id===w.templateId)).map(w=>w.id));
-  const W=W0.filter(w=>!kid.has(w.id)).sort((a,b)=>(b.featured?1:0)-(a.featured?1:0));
+  const PIN=(D.cases||[]).filter(x=>x.t==='w').map(x=>x.id);const rk=w=>{const i=PIN.indexOf(w.id);return i>=0?i:w.featured?900:9999};/* ⭐ 누른 순서대로 맨 앞 */
+  const W=W0.filter(w=>!kid.has(w.id)).sort((a,b)=>rk(a)-rk(b));
   const kinds=['전체',...new Set(W.map(w=>w.kind).filter(Boolean))];
   const pj=C.filter(c=>W.some(w=>w.cid===c.id)).map(c=>[c.id,c.acct?'내 계정':c.title.replace(/\s*\(.*?\)/g,'').slice(0,22)]);
   return `<section class="band alt" id="works"><div class="wrap"><h2>콘텐츠</h2><p class="lead">${W.length}개 결과물을 형식별, 프로젝트별로 골라 볼 수 있어요</p>
