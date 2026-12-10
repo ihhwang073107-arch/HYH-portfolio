@@ -314,3 +314,19 @@ body:has(#lockScr:not([hidden])) .pubfab,body:has(.modal:not([hidden])) .pubfab{
 .epr{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr)) auto;gap:6px;align-items:end;margin-top:6px}
 .epr .epn{font-weight:800;font-size:13px;padding-bottom:10px}.epr .f span{font-size:11px}
 @media(max-width:560px){.epr{grid-template-columns:36px repeat(2,minmax(0,1fr)) auto}.epr .epn{grid-row:span 2}}
+
+.mhead .rsbtn{margin-left:auto;margin-right:8px;white-space:nowrap}
+/* 글 속 사진: 배치 + 편집 창 */
+.rtp figure.rti{cursor:pointer;max-width:100%}.rtp figure.rti.al-c{margin:10px auto}.rtp figure.rti.al-l{float:left;margin:4px 14px 8px 0}.rtp figure.rti.al-r{float:right;margin:4px 0 8px 14px}
+.rtp figure.rti img{width:100%;max-height:none}.rtp figure.rti:hover img{outline:2px solid var(--ink);outline-offset:2px}
+.rtp::after,.rtp .st::after{content:"";display:block;clear:both}
+.imged{position:fixed;inset:0;z-index:9999;background:rgba(20,20,20,.55);display:grid;place-items:center;padding:16px}
+.imged-box{background:var(--bg,#fff);border-radius:16px;width:min(720px,100%);max-height:94vh;overflow:auto;padding:16px 18px;display:grid;gap:12px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+.imged-stage{display:grid;place-items:center;background:var(--s2,#eee);border-radius:12px;padding:12px}
+.imged-wrap{position:relative;display:inline-block;line-height:0}.imged-wrap img{max-width:100%;max-height:48vh;display:block;user-select:none;-webkit-user-drag:none}
+.imged-crop{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);cursor:move;touch-action:none}
+.imged-crop i{position:absolute;width:16px;height:16px;background:#fff;border:2px solid var(--ink,#111);border-radius:3px}
+.imged-crop i[data-h=nw]{left:-9px;top:-9px;cursor:nwse-resize}.imged-crop i[data-h=ne]{right:-9px;top:-9px;cursor:nesw-resize}.imged-crop i[data-h=sw]{left:-9px;bottom:-9px;cursor:nesw-resize}.imged-crop i[data-h=se]{right:-9px;bottom:-9px;cursor:nwse-resize}
+.imged-ctl{display:grid;gap:10px}.imged-ctl .f>span{display:block;font-size:13px;margin-bottom:4px}.imged-ctl input[type=range]{width:100%}
+.imged .seg{display:flex;gap:4px;flex-wrap:wrap}.imged .seg button{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;border:1px solid var(--line,#ddd);font-size:13px}.imged .seg button.on{background:var(--ink,#111);color:#fff;border-color:transparent}
+.imged .seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}

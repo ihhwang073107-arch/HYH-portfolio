@@ -94,7 +94,7 @@ const val=k=>k==='settings'?LOCAL_ONLY(S.settings):S[k];
 function fnv(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(36)+str.length}
 const hashes=()=>{const o={};KEYS().forEach(k=>o[k]=fnv(JSON.stringify(val(k)??null)));return o};
 function dirtyNow(){const me=st();if(!me.h)return me.sha?KEYS():[];const now=hashes();return KEYS().filter(k=>now[k]!==me.h[k])}
-function usedFileIds(){const ids=new Set();const walk=v=>{if(typeof v==='string'){if(/^f_[a-z0-9]+$/i.test(v))ids.add(v)}else if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')Object.values(v).forEach(walk)};
+function usedFileIds(){const ids=new Set();const walk=v=>{if(typeof v==='string'){if(/^f_[a-z0-9]+$/i.test(v))ids.add(v);else if(v.includes('](f_'))(v.match(/\]\((f_[a-z0-9]+)\)/gi)||[]).forEach(x=>ids.add(x.slice(2,-1)))}else if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')Object.values(v).forEach(walk)};
   walk(S.profile);walk(S.settings);St.COLS.forEach(k=>walk(S[k]));return ids}
 
 /* ---- 받기 ---- */

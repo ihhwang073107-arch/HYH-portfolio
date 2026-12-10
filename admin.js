@@ -466,7 +466,7 @@ function rtWrap(ta){if(ta.dataset.rt)return;ta.dataset.rt=1;ta.classList.add('rt
   if(/^(cs_|wc_|c_)/.test(ta.id)){const pv=document.createElement('div');pv.className='rtp';pv.tabIndex=0;pv.setAttribute('role','button');pv.setAttribute('aria-label','눌러서 고치기');ta.after(pv);
     const show=()=>{if(document.activeElement===ta)return;const v=ta.value.trim();pv.innerHTML=v?rtRender(v,rtRefs(ta)):Store.esc(ta.placeholder||'눌러서 쓰기');pv.querySelectorAll('img[data-fid]').forEach(async im=>{im.src=await Store.fileURL(im.dataset.fid)||''});pv.classList.toggle('empty',!v);pv.hidden=false;ta.hidden=true};
     const edit=()=>{pv.hidden=true;ta.hidden=false;ta.focus();grow()};
-    pv.onclick=e=>{e.preventDefault();if(e.target.closest('a'))return;edit()};pv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}};
+    pv.onclick=e=>{e.preventDefault();if(e.target.closest('a'))return;const fg=e.target.closest('figure.rti');if(fg){imgEdit(ta,+fg.dataset.n);return}edit()};pv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}};
     ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===ta||bar.contains(document.activeElement)||bar.querySelector('.wref-pop'))return;show()},160));
     ta.addEventListener('rtp-refresh',()=>{if(document.activeElement!==ta&&ta.hidden)show()});
     show()}}
@@ -500,8 +500,50 @@ function wrefPick(ta,bar){const S=Store.S;const box=ta.closest('#csBox');const c
 const AUTO_NUM=/(^|[^0-9A-Za-z가-힣.,#&·~\-])(\d[\d,.]*\s?(?:%|만|천|억|K|M|배|위|명|건)(?![A-Za-z0-9]|차|째|간|기|대|번))/g;
 const AUTO_AW=/(최우수상|우수상|대상|장려상|금상|은상|동상|입상|우수\s?활동(?:자|팀)?\s?선정|최종 우수[^\s,.]*\s?선정)/g;
 function rtInl(t,refs){return Store.esc(t).replace(AUTO_NUM,'$1<mark>$2</mark>').replace(AUTO_AW,'<b>$1</b>').replace(/\[(\d{1,2})\]/g,(m,n)=>`<span class="rf"><i>${n}</i>${Store.esc(((refs||[])[+n-1]||'').slice(0,18))}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[^*])\*(?=\S)(.+?)\*(?!\*)/g,'$1<i>$2</i>')}
-function rtRender(t,refs){const L=String(t).split('\n');let h='',st=false,ul=null,par=[];const fp=()=>{if(par.length){h+=`<p>${par.join('<br>')}</p>`;par=[]}};const fu=()=>{if(ul){h+=`<ul>${ul.join('')}</ul>`;ul=null}};const fl=()=>{fp();fu();if(st){h+='</div>';st=false}};
-  L.forEach(raw=>{const l=raw.trim();const im=l.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);if(im){fp();fu();h+=`<figure class="rti"><img data-fid="${Store.esc(im[2])}" alt="${Store.esc(im[1])}">${im[1]?`<figcaption>${Store.esc(im[1])}</figcaption>`:''}</figure>`;return}const m=l.match(/^(\d{1,2})[.)]\s+(.+)$/);if(m){fl();const [ti,su]=m[2].split(/\s*\|\s*/);h+=`<div class="st"><h6><i>${m[1]}</i><b>${rtInl(ti,refs)}</b>${su?`<em>${rtInl(su,refs)}</em>`:''}</h6>`;st=true;return}
+function rtRender(t,refs){const L=String(t).split('\n');let h='',st=false,ul=null,par=[],NI=0;const fp=()=>{if(par.length){h+=`<p>${par.join('<br>')}</p>`;par=[]}};const fu=()=>{if(ul){h+=`<ul>${ul.join('')}</ul>`;ul=null}};const fl=()=>{fp();fu();if(st){h+='</div>';st=false}};
+  L.forEach(raw=>{const l=raw.trim();const im=l.match(/^!\[([^\]]*)\]\(([^)\s]+)\)(?:\{([^}]*)\})?$/);if(im){fp();fu();const A=imgAttr(im[3]);h+=`<figure class="rti al-${A.a}" data-n="${NI++}" style="width:${A.w}%" title="눌러서 크기 · 위치 · 자르기"><img data-fid="${Store.esc(im[2])}" alt="${Store.esc(im[1])}">${im[1]?`<figcaption>${Store.esc(im[1])}</figcaption>`:''}</figure>`;return}const m=l.match(/^(\d{1,2})[.)]\s+(.+)$/);if(m){fl();const [ti,su]=m[2].split(/\s*\|\s*/);h+=`<div class="st"><h6><i>${m[1]}</i><b>${rtInl(ti,refs)}</b>${su?`<em>${rtInl(su,refs)}</em>`:''}</h6>`;st=true;return}
     if(!l){fp();fu();return}if(/^[-•·]\s+/.test(l)){fp();(ul=ul||[]).push(`<li>${rtInl(l.replace(/^[-•·]\s+/,''),refs)}</li>`);return}fu();par.push(rtInl(l,refs))});fl();return h}
 function rtRefs(ta){const S=Store.S;const box=ta.closest('#csBox');const c=box&&S.careers.find(x=>x.id===box.dataset.cid);if(!c)return [];
   return ((c.cs||{}).picks||[]).map(id=>id.startsWith('s:')?(S.school||[]).find(o=>'s:'+o.id===id&&o.public):S.works.find(w=>w.id===id&&w.public)).filter(Boolean).map(w=>w.title||'')}
+
+/* ---- 글 속 사진 편집: 크기 · 배치(글 감싸기) · 위아래 이동 · 자르기 · 캡션 ---- */
+const IMG_RE=/^!\[([^\]]*)\]\(([^)\s]+)\)(?:\{([^}]*)\})?$/;
+function imgAttr(s){const o={w:100,a:'c',o:''};String(s||'').split(',').forEach(kv=>{const [k,v]=kv.split('=').map(x=>(x||'').trim());if(k==='w'&&+v)o.w=Math.max(15,Math.min(100,Math.round(+v)));if(k==='a'&&/^[lcr]$/.test(v))o.a=v;if(k==='o'&&/^f_/.test(v))o.o=v});return o}
+function imgTokStr(cap,id,A){const at=[];if(A.w!==100)at.push('w='+A.w);if(A.a!=='c')at.push('a='+A.a);if(A.o)at.push('o='+A.o);return `![${cap}](${id})`+(at.length?`{${at.join(',')}}`:'')}
+function imgEdit(ta,n){const lines=()=>ta.value.split('\n');const find=()=>{let k=-1;const L=lines();for(let i=0;i<L.length;i++){if(IMG_RE.test(L[i].trim())){k++;if(k===n)return i}}return -1};
+  let li=find();if(li<0)return;let m=lines()[li].trim().match(IMG_RE);let cap=m[1],id=m[2],A=imgAttr(m[3]);
+  const commit=()=>{const L=lines();L[li]=imgTokStr(cap,id,A);ta.value=L.join('\n');ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('rtp-refresh'))};
+  const ov=document.createElement('div');ov.className='imged';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','사진 편집');
+  ov.innerHTML=`<div class="imged-box"><div class="row between"><b>사진 편집</b><button type="button" class="btn ghost sm" data-x>완료</button></div>
+   <div class="imged-stage"><div class="imged-wrap"><img alt=""><div class="imged-crop" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>
+   <div class="imged-ctl">
+    <label class="f"><span>크기 <b data-wv></b></span><input type="range" min="15" max="100" step="5" data-w></label>
+    <div class="f"><span>배치</span><div class="seg" data-a><button type="button" data-v="l">왼쪽 · 글 감싸기</button><button type="button" data-v="c">가운데</button><button type="button" data-v="r">오른쪽 · 글 감싸기</button></div><small class="sm mut" style="display:block;margin-top:4px">글 감싸기는 사진 <b>아래</b>에 오는 글이 옆으로 흘러요. 감쌀 문단보다 위로 옮겨 두세요.</small></div>
+    <div class="f"><span>위치 (글 사이에서 옮기기)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-mv="-1">↑ 위로</button><button type="button" class="btn sm" data-mv="1">↓ 아래로</button><span class="sm mut" data-pos></span></div></div>
+    <label class="f"><span>캡션 (사진 아래 설명)</span><input data-cap placeholder="예: 개편 전 → 후 템플릿"></label>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-crop>✂ 자르기</button><button type="button" class="btn sm pri" data-cok hidden>자르기 적용</button><button type="button" class="btn sm" data-ccancel hidden>취소</button><button type="button" class="btn sm" data-orig hidden>원본으로</button><span style="flex:1"></span><button type="button" class="btn sm ghost danger" data-del>사진 빼기</button></div>
+   </div></div>`;
+  document.body.appendChild(ov);const q=s=>ov.querySelector(s);const img=q('.imged-wrap img');
+  const load=async()=>{img.src=await Store.fileURL(id)||''};load();
+  const sync=()=>{q('[data-w]').value=A.w;q('[data-wv]').textContent=A.w+'%';ov.querySelectorAll('[data-a] button').forEach(b=>b.classList.toggle('on',b.dataset.v===A.a));q('[data-orig]').hidden=!A.o;q('[data-cap]').value=cap;
+    const L=lines();q('[data-pos]').textContent=`${li+1}번째 줄 / ${L.length}줄`;q('[data-mv="-1"]').disabled=li<=0;q('[data-mv="1"]').disabled=li>=L.length-1};sync();
+  q('[data-w]').oninput=e=>{A.w=+e.target.value;q('[data-wv]').textContent=A.w+'%';commit()};
+  ov.querySelectorAll('[data-a] button').forEach(b=>b.onclick=()=>{A.a=b.dataset.v;if(A.a!=='c'&&A.w>60)A.w=45;sync();commit()});
+  q('[data-cap]').oninput=e=>{cap=e.target.value.replace(/[\[\]\n]/g,'');commit()};
+  ov.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const d=+b.dataset.mv;const L=lines();let j=li+d;/* 빈 줄은 건너뛰고 문단 단위로 */while(j>0&&j<L.length-1&&!L[j].trim())j+=d;if(j<0||j>=L.length)return;const [x]=L.splice(li,1);L.splice(j,0,x);ta.value=L.join('\n');li=j;ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('rtp-refresh'));n=-1;sync()});
+  q('[data-del]').onclick=()=>{const L=lines();L.splice(li,1);ta.value=L.join('\n');ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('rtp-refresh'));close()};
+  q('[data-orig]').onclick=()=>{id=A.o;A.o='';load();sync();commit()};
+  /* 자르기: 박스를 끌어서 옮기고, 모서리로 크기 조절 */
+  const cb=q('.imged-crop');let C={x:.1,y:.1,w:.8,h:.8};const place=()=>{cb.style.left=C.x*100+'%';cb.style.top=C.y*100+'%';cb.style.width=C.w*100+'%';cb.style.height=C.h*100+'%'};
+  const crop=on=>{cb.hidden=!on;q('[data-crop]').hidden=on;q('[data-cok]').hidden=!on;q('[data-ccancel]').hidden=!on;if(on){C={x:.1,y:.1,w:.8,h:.8};place()}};
+  q('[data-crop]').onclick=()=>crop(true);q('[data-ccancel]').onclick=()=>crop(false);
+  cb.addEventListener('pointerdown',e=>{e.preventDefault();const r=img.getBoundingClientRect();const h=e.target.dataset.h;const s0={...C},x0=e.clientX,y0=e.clientY;cb.setPointerCapture(e.pointerId);
+    const mv=ev=>{const dx=(ev.clientX-x0)/r.width,dy=(ev.clientY-y0)/r.height;const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+      if(!h){C.x=cl(s0.x+dx,0,1-s0.w);C.y=cl(s0.y+dy,0,1-s0.h)}else{let x1=s0.x,y1=s0.y,x2=s0.x+s0.w,y2=s0.y+s0.h;if(h.includes('w'))x1=cl(x1+dx,0,x2-.05);if(h.includes('e'))x2=cl(x2+dx,x1+.05,1);if(h.includes('n'))y1=cl(y1+dy,0,y2-.05);if(h.includes('s'))y2=cl(y2+dy,y1+.05,1);C={x:x1,y:y1,w:x2-x1,h:y2-y1}}place()};
+    const up=()=>{cb.removeEventListener('pointermove',mv);cb.removeEventListener('pointerup',up)};cb.addEventListener('pointermove',mv);cb.addEventListener('pointerup',up)});
+  q('[data-cok]').onclick=async()=>{const b=q('[data-cok]');b.disabled=true;b.textContent='자르는 중…';try{const f=await Store.getFile(id);const bm=await createImageBitmap(f.blob);const sx=Math.round(C.x*bm.width),sy=Math.round(C.y*bm.height),sw=Math.max(1,Math.round(C.w*bm.width)),sh=Math.max(1,Math.round(C.h*bm.height));
+      const cv=document.createElement('canvas');cv.width=sw;cv.height=sh;cv.getContext('2d').drawImage(bm,sx,sy,sw,sh,0,0,sw,sh);const png=/png/.test(f.type||'');const blob=await new Promise(r=>cv.toBlob(r,png?'image/png':'image/jpeg',.9));
+      const nf=new File([blob],(f.name||'photo').replace(/\.\w+$/,'')+(png?'-crop.png':'-crop.jpg'),{type:blob.type});const nid=await Store.putFile(nf);if(!A.o)A.o=id;id=nid;await load();crop(false);sync();commit();UI.toast('잘랐어요 · "원본으로"로 되돌릴 수 있어요')}
+    catch(e){UI.toast('자르기에 실패했어요')}b.disabled=false;b.textContent='자르기 적용'};
+  const close=()=>{ov.remove();document.removeEventListener('keydown',esc,true);ta.dispatchEvent(new Event('rtp-refresh'))};const esc=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();close()}};document.addEventListener('keydown',esc,true);
+  q('[data-x]').onclick=close;ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});setTimeout(()=>q('[data-w]').focus(),30)}

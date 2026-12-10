@@ -263,7 +263,7 @@ function metricsFor(kind){for(const k in KIND_METRICS)if(L(k)===kind)return KIND
 const mainLabel=kind=>{const k=metricsFor(kind)[0];return k==='views'?'조회수':k==='impressions'?'노출':METRICS[k]};
 /* 경력 케이스(공모전/대외활동 상세) — 비어 있으면 null */
 /* 글 속 사진 ![설명](f_id) → 발행 경로로 */
-function imgTok(t,fm){return String(t||'').replace(/!\[([^\]]*)\]\((f_[\w-]+)\)/g,(m,c,id)=>{const p=fm(id);return p?`![${c}](${p})`:''})}
+function imgTok(t,fm){return String(t||'').replace(/!\[([^\]]*)\]\((f_[\w-]+)\)(?:\{([^}]*)\})?/g,(m,c,id,at)=>{const p=fm(id);const A=String(at||'').split(',').filter(x=>/^[wa]=/.test(x));return p?`![${c}](${p})`+(A.length?`{${A.join(',')}}`:''):''})}
 function caseOf(c,fm){const x=c.cs||{};const keys=['background','theme','host','team','myrole','collab','insight','idea','process','result','lesson','link'];if(!keys.some(k=>(x[k]||'').trim())&&!x.cover&&!(x.picks||[]).length&&!(x.contribs||[]).length&&!+x.contrib)return null;
   const o={};keys.forEach(k=>o[k]=imgTok((x[k]||'').trim(),fm));o.cover=x.cover?fm(x.cover):'';o.contrib=x.contrib||'';o.contribs=(x.contribs||[]).filter(c=>c&&c.k&&+c.v>=0).map(c=>({k:String(c.k),v:Math.max(0,Math.min(100,+c.v||0))}));if(!o.contribs.length&&+x.contrib)o.contribs=[{k:'전체',v:+x.contrib}];o.mode=x.mode||'team';o.picks=(x.picks||[]).slice(0,8);if(!/^https:\/\//.test(o.link))o.link='';return o}
 /* 템플릿 운영 기록: 직접 적은 값이 우선, 없으면 묶인 게시물로 계산 */
