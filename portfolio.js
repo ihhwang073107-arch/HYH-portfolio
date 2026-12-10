@@ -161,9 +161,21 @@ function motion(){
   if(td&&'IntersectionObserver' in window){$$('.td-v',td).forEach(c=>{c.dataset.v=c.getAttribute('stroke-dasharray');c.setAttribute('stroke-dasharray','0 100')});const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){$$('.td-v',td).forEach((c,i)=>setTimeout(()=>c.setAttribute('stroke-dasharray',c.dataset.v),i*90));o.disconnect()}},{threshold:.4});o.observe(td)}
 }
 function kpis(w,n){const m=w.metrics;return (w.mkeys||['views','likes','saves']).filter(k=>m[k]).slice(0,n).map(k=>`<div class="kp"><b>${fmtN(m[k])}</b><span>${esc(St.METRICS[k]||k)}</span></div>`).join('')}
+/* 긴 글 꾸미기: "1. 제목" 줄은 번호 박스로 묶고, **굵게** *기울임* ==형광펜== - 목록 */
+function rinl(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[^*])\*(?=\S)(.+?)\*(?!\*)/g,'$1<i>$2</i>')}
+function rich(t){t=String(t||'').replace(/\r/g,'');if(!t.trim())return '';const L=t.split('\n');let h='',st=null,ul=null,par=[],sub=false;
+  const fp=()=>{if(par.length){h+=`<p>${par.join('<br>')}</p>`;par=[]}};const fu=()=>{if(ul){h+=`<ul>${ul.join('')}</ul>`;ul=null}};
+  const flush=()=>{fp();fu();if(st!==null){h+='</div>';st=null}};
+  L.forEach(raw=>{const l=raw.trim();let m=l.match(/^(\d{1,2})[.)]\s+(.+)$/)||(l.match(/^##\s+(.+)$/)?[0,'',l.slice(3)]:null);
+    if(m){flush();const [ti,su]=m[2].split(/\s*\|\s*/);h+=`<div class="rx-st"><h5>${m[1]?`<span class="n">${m[1]}</span>`:''}<b>${rinl(ti)}</b>${su?`<em>${rinl(su)}</em>`:''}</h5>`;st=1;sub=true;return}
+    if(!l){fp();fu();sub=false;return}
+    if(/^[-•·]\s+/.test(l)){fp();(ul=ul||[]).push(`<li>${rinl(l.replace(/^[-•·]\s+/,''))}</li>`);sub=false;return}
+    fu();if(sub&&st!==null&&l.length<=28&&!/[.!?다요함음됨임]$/.test(l)&&!par.length){h+=`<p class="rx-sub">${rinl(l)}</p>`;sub=false;return}
+    sub=false;par.push(rinl(l))});
+  flush();return `<div class="rx">${h}</div>`}
 function caseBody(w){const res=w.meaning||w.insight;return `<dl class="whr">
-  ${w.goal?`<div><dt>What</dt><dd>${esc(w.goal)}</dd></div>`:''}
-  ${w.how||w.tried?`<div><dt>How</dt><dd>${esc(w.how||w.tried)}</dd></div>`:''}
+  ${w.goal?`<div><dt>What</dt><dd>${rich(w.goal)}</dd></div>`:''}
+  ${w.how||w.tried?`<div><dt>How</dt><dd>${rich(w.how||w.tried)}</dd></div>`:''}
   <div><dt>Result</dt><dd><div class="kps">${kpis(w,3)}</div>${res?`<p>${esc(res)}</p>`:''}</dd></div>
   ${w.next?`<div><dt>Next</dt><dd>${esc(w.next)}</dd></div>`:''}</dl>`}
 /* ---------- 프로젝트: 관리 사이트에서 정한 순서 · 크기 · 로고 비침 ---------- */
@@ -211,15 +223,19 @@ function arrange(C,W){const sec=$('#projects');if(!sec)return;let on=false;
   const stSync=()=>$$('.arr-bar [data-st]',bar).forEach(b=>b.classList.toggle('pri',(b.dataset.st||'')===(pjStyle()||'')));stSync();
   $$('.arr-bar [data-st]',bar).forEach(b=>b.onclick=()=>{const ly=se.layout=se.layout||{};ly.pjStyle=b.dataset.st;D.layout=Object.assign(D.layout||{},{pjStyle:ly.pjStyle});save();stSync();draw()});
   const save=()=>{St.save('settings')};
-  const resolve=()=>{const SCH=D.school||[];return L().map(x=>{const [t,id]=String(x.ref).split(':');const o=t==='c'?C.find(c=>c.id===id):SCH.find(y=>y.id===id);return o?{t,id,ref:x.ref,size:+x.size||2,w:+x.w||0,h:+x.h||0,logo:x.logo!==false,dark:x.dark!=null?!!x.dark:(+x.size||2)===3,o}:null}).filter(Boolean)};
+  const resolve=()=>{const SCH=D.school||[];return L().map(x=>{const [t,id]=String(x.ref).split(':');const o=t==='c'?C.find(c=>c.id===id):SCH.find(y=>y.id===id);return o?{t,id,ref:x.ref,size:+x.size||2,w:+x.w||0,h:+x.h||0,logo:x.logo!==false,bo:x.bo!=null?+x.bo:null,dark:x.dark!=null?!!x.dark:(+x.size||2)===3,o}:null}).filter(Boolean)};
   const ent=ref=>L().find(x=>x.ref===ref);
   const draw=()=>{const P=resolve();const g=$('#projects .pj');g.outerHTML=`<div class="pj${on?' arr':''}${pjStyle()==='jelly'?' jelly':''}">${spans(P).map(x=>x.t==='s'?schoolCard(x):projCard(x,C,W)).join('')}</div>`;
     const cards=$$('#projects .pj > .pc');
     cards.forEach((el,i)=>{const x=P[i];el.dataset.ref=x.ref;
       if(!on)return;const JF=()=>!!$('#projects .pj.jelly.free');el.draggable=!JF();
       const t=document.createElement('div');t.className='arr-t';
-      t.innerHTML=`<button type="button" class="ord" data-a="up" aria-label="순서 앞으로">←</button><button type="button" class="ord" data-a="down" aria-label="순서 뒤로">→</button><button type="button" class="lay" data-a="zf" title="다른 카드 위로 올려요">앞으로</button><button type="button" class="lay" data-a="zb" title="다른 카드 밑으로 내려요">뒤로</button>${[3,2,1].map(n=>`<button type="button" data-a="sz" data-v="${n}" class="${x.size===n?'on':''}">${SZ[n]}</button>`).join('')}<button type="button" data-a="dk" class="${x.dark?'on':''}">${x.dark?'검정':'밝게'}</button><button type="button" data-a="lg" class="${x.logo?'on':''}">로고 ${x.logo?'켬':'끔'}</button><button type="button" data-a="rm" class="x" aria-label="빼기">빼기</button>`;
+      t.innerHTML=`<button type="button" class="ord" data-a="up" aria-label="순서 앞으로">←</button><button type="button" class="ord" data-a="down" aria-label="순서 뒤로">→</button><button type="button" class="lay" data-a="zf" title="다른 카드 위로 올려요">앞으로</button><button type="button" class="lay" data-a="zb" title="다른 카드 밑으로 내려요">뒤로</button>${[3,2,1].map(n=>`<button type="button" data-a="sz" data-v="${n}" class="${x.size===n?'on':''}">${SZ[n]}</button>`).join('')}<button type="button" data-a="dk" class="${x.dark?'on':''}">${x.dark?'검정':'밝게'}</button><button type="button" data-a="lg" class="${x.logo?'on':''}">로고 ${x.logo?'켬':'끔'}</button><button type="button" data-a="rm" class="x" aria-label="빼기">빼기</button>${el.classList.contains('has-bg')?`<label class="arr-op" title="카드 뒤 사진이 얼마나 보일지">사진 <input type="range" min="0" max="100" step="5" value="${x.bo!=null?x.bo:(x.dark?100:20)}" aria-label="사진 진하기"><b>${x.bo!=null?x.bo:(x.dark?100:20)}%</b></label>`:''}`;
       el.appendChild(t);
+      {const rg=t.querySelector('.arr-op input');if(rg){const bgE=el.querySelector('.pc-bg'),lab=t.querySelector('.arr-op b');
+        ['pointerdown','mousedown','click'].forEach(ev=>rg.addEventListener(ev,e=>e.stopPropagation()));
+        rg.oninput=()=>{if(bgE)bgE.style.opacity=rg.value/100;lab.textContent=rg.value+'%'};
+        rg.onchange=()=>{const it=ent(x.ref);if(it){it.bo=+rg.value;save()}}}}
       const rz=document.createElement('div');rz.className='arr-rz';rz.title='끌어서 크기 조절';rz.setAttribute('aria-hidden','true');el.appendChild(rz);
       /* 젤리 자유 배치: 카드를 끌어 아무 데나 놓고, 모서리로 가로·세로 자유롭게 */
       const freeze=()=>{const g=el.parentNode,W=g.clientWidth;$$('#projects .pj > .pc').forEach(c=>{const it=ent(c.dataset.ref);if(!it)return;it.fx=+(c.offsetLeft/W*100).toFixed(2);it.fy=c.offsetTop;it.fw=+(c.offsetWidth/W*100).toFixed(2);if(c.classList.contains('sized'))it.fh=c.offsetHeight;else delete it.fh})};
@@ -327,28 +343,26 @@ function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(
   const meta=[c.acct?'':cs.mode==='solo'?'개인':c.cs?'팀':'',per(c)].filter(Boolean).join(' · ');
   const nums=[c.acct&&br.length?[br.length+'곳','함께한 브랜드']:null,all.length?[all.length,'콘텐츠']:null,tv?[fmtN(tv),'총 조회수']:null].filter(Boolean);
   const nTh=0;/* 카드엔 제작물을 띄우지 않고, 열면 보여요 */const line=oneLine(c);const EM=c.embeds||[];const strip=[...ws.map(w=>({w})),...EM.map(e=>({e}))].slice(0,nTh);
-  return `<article class="pc s${sz} k-${kindKey(c)}${x.dark?' dk':''}${bg?' has-bg':''}${strip.length?'':' no-w'}" data-ref="c:${c.id}" style="--sp:${x._sp||6}${x.h?`;min-height:${+x.h}px`:''}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
+  return `<article class="pc s${sz} k-${kindKey(c)}${x.dark?' dk':''}${bg?' has-bg':''}${strip.length?'':' no-w'}" data-ref="c:${c.id}" style="--sp:${x._sp||6}${x.h?`;min-height:${+x.h}px`:''}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')${x.bo!=null?`;opacity:${x.bo/100}`:''}" aria-hidden="true"></div>`:''}
     <button type="button" class="pc-main" data-cv="${c.id}" aria-label="${esc(c.title)} 자세히 보기">
       <span class="pc-k"><span class="pc-kl">${esc(kindOf(c))}</span><span class="pc-m">${esc(meta)}</span></span>
       <span class="pc-t">${esc(c.title)}</span>
       ${aw.length?`<span class="pc-aw"><b><span aria-hidden="true">🏆</span> ${esc(shortAw(aw[0].l))}</b>${aw.length>1?`<i>외 ${aw.length-1}개</i>`:''}</span>`:''}
-      ${line&&sz>1?`<span class="pc-d">${esc(line)}</span>`:''}
       ${sz===3&&cs.myrole?`<span class="pc-r">${esc(cs.myrole)}</span>`:''}
       ${sz>1&&!c.acct&&cs.contribs&&cs.contribs.length?`<span class="pc-cbh">내 기여도</span>`+ctbHTML(cs.contribs,sz===3?6:3):''}
       ${nums.length&&sz>1?`<span class="pc-n">${nums.map(([v,l])=>`<span><b>${esc(String(v))}</b>${esc(l)}</span>`).join('')}</span>`:''}
-      ${sz===3&&cs.result?`<span class="pc-res">${esc(cs.result)}</span>`:''}
 
       <span class="pc-go">자세히 보기</span></button>
     ${strip.length?`<div class="pc-w">${strip.map(({w,e})=>w?`<button type="button" class="pw" data-w="${w.id}"><div class="th" style="aspect-ratio:${arOf(w)}">${UI.thumbBox(w._imgs.length>1?w._imgs.slice(0,1):[w._t],w.url,w.kind,frOf(w),w.kind||'')}</div><span>${w.metrics.views?fmtN(w.metrics.views):esc(w.kind||'')}</span></button>`:`<button type="button" class="pw" data-emb="${esc(c.id+'|'+e.id)}"><div class="th" style="aspect-ratio:${emAr(e)}">${UI.thumbBox([],e.url,e.kind,emAr(e).replace('/',':'),e.kind||'')}<em class="emk">참여</em></div><span>${esc(e.m&&e.m.views?fmtN(e.m.views):e.contribs[0]?e.contribs[0].k+' '+e.contribs[0].v+'%':'참여')}</span></button>`).join('')}</div>`:''}
   </article>`}
 function schoolCard(x){const o=x.o,sz=x.size||2;const bg=x.logo?o._c:'';
-  return `<article class="pc s${sz} k-plan${x.dark?' dk':''}${bg?' has-bg':''} no-w" data-ref="s:${o.id}" style="--sp:${x._sp||6}${x.h?`;min-height:${+x.h}px`:''}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
+  return `<article class="pc s${sz} k-plan${x.dark?' dk':''}${bg?' has-bg':''} no-w" data-ref="s:${o.id}" style="--sp:${x._sp||6}${x.h?`;min-height:${+x.h}px`:''}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')${x.bo!=null?`;opacity:${x.bo/100}`:''}" aria-hidden="true"></div>`:''}
     <button type="button" class="pc-main" data-sv="${o.id}" aria-label="${esc(o.title)} 자세히 보기"><span class="pc-k"><span class="pc-kl">기획 프로젝트</span><span class="pc-m">${esc([o.kind,o.team,o.semester||(o.date||'').slice(0,4)].filter(Boolean).join(' · '))}</span></span><span class="pc-t">${esc(o.title)}</span>
-    ${o.grade?`<span class="pc-aw"><b>${esc(o.grade)}</b></span>`:''}${o.summary&&sz>1?`<span class="pc-d">${esc(o.summary)}</span>`:''}${o.course&&sz>1?`<span class="pc-r">${esc(o.course)}</span>`:''}<span class="pc-go">자세히 보기</span></button></article>`}
+    ${o.grade?`<span class="pc-aw"><b>${esc(o.grade)}</b></span>`:''}${o.course&&sz>1?`<span class="pc-r">${esc(o.course)}</span>`:''}<span class="pc-go">자세히 보기</span></button></article>`}
 function schoolModal(o){if(!o)return;
   openModal(head(o.title,[o.kind,o.course,o.semester||fmtD(o.date)].filter(Boolean).map(esc).join(' · '))+`<div class="stack">${o.url&&St.embedOf(o.url)?player(o.url):o._c?`<img src="${esc(o._c)}" alt="" style="width:100%;max-height:420px;object-fit:contain;border-radius:var(--r)">`:''}
     <div class="row" style="gap:6px">${o.team?`<span class="tag">${esc(o.team)}</span>`:''}${o.grade?`<span class="pill">${esc(o.grade)}</span>`:''}${o.career?`<span class="tag">${esc(o.career)}</span>`:''}</div>
-    <dl class="cdl">${[['role','내 역할'],['summary','무엇을 했나'],['feedback','교수님 피드백']].filter(([k])=>o[k]).map(([k,l])=>`<div><dt>${l}</dt><dd>${esc(o[k])}</dd></div>`).join('')}</dl>
+    <dl class="cdl">${[['role','내 역할'],['summary','무엇을 했나'],['feedback','교수님 피드백']].filter(([k])=>o[k]).map(([k,l])=>`<div><dt>${l}</dt><dd>${rich(o[k])}</dd></div>`).join('')}</dl>
     <div class="row" style="gap:6px">${o.url&&/^https:\/\//.test(o.url)&&!St.embedOf(o.url)?`<a class="btn sm" href="${esc(o.url)}" target="_blank" rel="noopener">결과물 보기 ↗</a>`:''}${(o._f||[]).map((f,i)=>`<a class="btn sm" href="${esc(f)}" target="_blank" rel="noopener">파일 ${i+1}</a>`).join('')}</div></div>`,{wide:true})}
 /* 형식별 고정 비율: 릴스 9:16, 카드뉴스 3:4 (따로 정한 비율보다 우선) */
 function frOf(w){return /릴스|숏폼|쇼츠/.test(w.kind||'')?'9:16':/카드뉴스/.test(w.kind||'')?'3:4':(w.thumbRatio||'')}
@@ -373,7 +387,7 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
     ${aw.length?`<div class="aw-l">${aw.map(a=>`<span class="pill aw-p">🏆 ${esc(a.l)}${a.c.id!==c.id?` <small>${esc(a.c.title)}</small>`:''}</span>`).join('')}</div>`:''}
     <div class="row" style="gap:6px">${c.cs&&!c.acct?`<span class="tag">${x.mode==='solo'?'개인 프로젝트':'팀 프로젝트'}</span>`:''}${ws.length?`<span class="tag">콘텐츠 ${ws.length}개${tv?' · 총 조회 '+fmtN(tv):''}</span>`:''}</div>
     ${(x.contribs||[]).length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}
-    ${rows.length?`<dl class="cdl">${rows.map(([k,l])=>`<div><dt>${l}</dt><dd>${esc(x[k])}</dd></div>`).join('')}</dl>`:`${c.headline?`<p style="font-size:17px;font-weight:700">${esc(c.headline)}</p>`:''}${c.bullets.length?`<ul style="padding-left:18px;line-height:1.8">${c.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}`}
+    ${rows.length?`<dl class="cdl">${rows.map(([k,l])=>`<div><dt>${l}</dt><dd>${rich(x[k])}</dd></div>`).join('')}</dl>`:`${c.headline?`<p style="font-size:17px;font-weight:700">${esc(c.headline)}</p>`:''}${c.bullets.length?`<ul style="padding-left:18px;line-height:1.8">${c.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}`}
     ${br.length?`<div><h4>${c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드'}</h4><p class="brn"><b>${br.length}</b>곳${br.filter(b=>b.paid).length?` · 유가 협업 ${br.filter(b=>b.paid).length}건`:''}</p></div>`:''}
     ${x.link?`<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener">${c.acct?'계정 보러 가기 ↗':c.contest?'제안서 · 발표 자료 보기':'결과물 보기'}</a>`:''}
     ${pk.length?`<h4 style="margin-top:8px">대표 콘텐츠</h4><div class="works">${wcards(pk.slice(0,6))}</div>`:''}

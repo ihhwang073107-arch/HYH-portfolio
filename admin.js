@@ -371,9 +371,10 @@ async function publish(btn){
     const addId=x=>{if(x&&String(x).startsWith('f_'))ids.add(x)};
     addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.careers||[]).forEach(c=>{if(c.cs)addId(c.cs.cover);addId(c.logo);(c.photos||[]).forEach(addId)});(pre.school||[]).forEach(x=>{addId(x.cover);(x.files||[]).forEach(addId)});(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
     const map={},todo=[];
-    for(const id of ids){const f=await St.getFile(id);if(!f)continue;if(/^video\//.test(f.type||'')){say('영상 파일은 건너뜀: '+f.name+' → 제작물에 영상 링크를 넣어 주세요');continue}if(f.size>18*1024*1024){say('건너뜀(18MB 초과): '+f.name+' → 큰 영상은 유튜브·인스타 링크로 연결하세요');continue}
+    const lost=[];for(const id of ids){const f=await St.getFile(id);if(!f){lost.push(id);continue}if(/^video\//.test(f.type||'')){say('영상 파일은 건너뜀: '+f.name+' → 제작물에 영상 링크를 넣어 주세요');continue}if(f.size>18*1024*1024){say('건너뜀(18MB 초과): '+f.name+' → 큰 영상은 유튜브·인스타 링크로 연결하세요');continue}
       const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path='media/'+id+'.'+ext;map[id]=path;
       if(have[path]&&have[path]===await gitSha(f.blob))continue;todo.push({path,blob:f.blob,name:f.name})}
+    if(lost.length){say(`⚠ 이 기기에 없는 사진·파일 ${lost.length}개는 빠져요 (다른 기기에서 올린 파일이면 그 기기에서 동기화를 마친 뒤 발행하거나, 여기서 다시 올려 주세요)`);toast(`사진·파일 ${lost.length}개를 이 기기에서 못 찾았어요 — 발행 기록을 확인해 주세요`)}
     const pfBlob=new Blob([JSON.stringify(St.buildPortfolio(map))],{type:'application/json'});
     if(have['data/portfolio.json']!==await gitSha(pfBlob))todo.push({path:'data/portfolio.json',blob:pfBlob,name:'포트폴리오 데이터'});
     if(!todo.length){say('바뀐 내용이 없어요. 이미 최신이에요.');toast('이미 최신 상태예요');return}
@@ -431,3 +432,22 @@ function restoreGH(){try{const k=JSON.parse(localStorage.getItem(GHK)||'null');c
   if(window.Sync&&Sync.ready())Sync.check();
 })();
 })();
+
+/* 긴 글 칸: 넓고 자동으로 늘어나게 + 꾸미기 도구(번호 제목·굵게·기울임·형광펜·목록) */
+function rtWrap(ta){if(ta.dataset.rt)return;ta.dataset.rt=1;ta.classList.add('rt-ta');
+  const bar=document.createElement('div');bar.className='rt-bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','글 꾸미기');
+  bar.innerHTML='<button type="button" data-r="h" title="번호 제목 — 포트폴리오에서 박스로 묶여요">1. 제목</button><button type="button" data-r="b" title="굵게 (Ctrl+B)"><b>B</b></button><button type="button" data-r="i" title="기울임 (Ctrl+I)"><i>I</i></button><button type="button" data-r="m" title="형광펜"><mark>형광펜</mark></button><button type="button" data-r="l" title="목록">• 목록</button>';
+  ta.parentNode.insertBefore(bar,ta);
+  const fire=()=>ta.dispatchEvent(new Event('input',{bubbles:true}));
+  const grow=()=>{ta.style.height='auto';ta.style.height=Math.max(110,ta.scrollHeight+4)+'px'};
+  const wrap=(a,b)=>{const s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e);
+    if(sel&&sel.startsWith(a)&&sel.endsWith(b)&&sel.length>=a.length+b.length){ta.setRangeText(sel.slice(a.length,sel.length-b.length),s,e,'select')}
+    else{const t=sel||'강조할 글';ta.setRangeText(a+t+b,s,e,'end');ta.setSelectionRange(s+a.length,s+a.length+t.length)}fire()};
+  const lines=fn=>{const v=ta.value,s=ta.selectionStart,e=ta.selectionEnd,ls=v.lastIndexOf('\n',s-1)+1;let le=v.indexOf('\n',e);if(le<0)le=v.length;ta.setRangeText(v.slice(ls,le).split('\n').map(fn).join('\n'),ls,le,'end');fire()};
+  const act=r=>{ta.focus();if(r==='b')wrap('**','**');if(r==='i')wrap('*','*');if(r==='m')wrap('==','==');if(r==='l')lines(x=>/^- /.test(x)?x.slice(2):(x.trim()?'- '+x:x));
+    if(r==='h'){const ls=ta.value.lastIndexOf('\n',ta.selectionStart-1)+1;const n=(ta.value.slice(0,ls).match(/^\d{1,2}[.)]\s/gm)||[]).length+1;let first=true;lines(x=>{if(!first)return x;first=false;return /^\d{1,2}[.)]\s+/.test(x)?x.replace(/^\d{1,2}[.)]\s+/,''):n+'. '+x})}};
+  bar.addEventListener('mousedown',e=>e.preventDefault());bar.onclick=e=>{const b=e.target.closest('button');if(b)act(b.dataset.r)};
+  ta.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){const k=e.key.toLowerCase();if(k==='b'||k==='i'){e.preventDefault();act(k)}}});
+  ta.addEventListener('input',grow);requestAnimationFrame(grow)}
+const rtLong=t=>!['dvT','bTxt','bkL'].includes(t.id)&&!t.hasAttribute('data-tp')&&!t.closest('.rt-skip')&&!t.closest('[hidden]');
+new MutationObserver(()=>document.querySelectorAll('#main textarea:not([data-rt]),#modal textarea:not([data-rt])').forEach(t=>{if(rtLong(t))rtWrap(t)})).observe(document.body,{childList:true,subtree:true});

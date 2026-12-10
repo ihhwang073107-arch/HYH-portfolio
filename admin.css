@@ -189,3 +189,11 @@
 .six button{all:unset;cursor:pointer;flex:none;font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;border:1px solid var(--line2);background:var(--s1);white-space:nowrap}
 .six button:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .six button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* 긴 글 칸 꾸미기 도구 */
+.rt-bar{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}
+.rt-bar button{all:unset;cursor:pointer;font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;background:var(--s3,rgba(255,255,255,.06));border:1px solid var(--line);color:inherit;line-height:1.4}
+.rt-bar button:hover{background:var(--s2)}.rt-bar button:focus-visible{outline:2px solid var(--acc,#e5487f);outline-offset:1px}
+.rt-bar mark{background:linear-gradient(transparent 50%,#f6dc7f 50%);color:inherit}
+textarea.rt-ta{width:100%;min-height:110px;resize:vertical;line-height:1.7;font-size:14.5px;overflow:hidden}
+.mbox:has(#csBox),.mbox:has(.rt-ta){width:min(1040px,100%)}
+.form label.f:has(> textarea.rt-ta){grid-column:1/-1}
