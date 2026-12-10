@@ -187,7 +187,7 @@ V.settings={async render(){
 
   <div class="card sec" id="projCard"><h2>포트폴리오 프로젝트</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 메인에 위에서부터 이 순서대로 나와요. 계정 · 대외활동 · 공모전 · 기획 프로젝트를 섞어서 넣고, 중요한 것일수록 큰 카드로 골라 주세요. 내용은 경력 상세의 "이력 정리"와 기획 프로젝트 상세에서 써요.</p><div id="pjL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="pjAdd">+ 프로젝트 추가</button><button class="btn ghost sm" id="pjSort">중요도 순 정렬</button><a class="btn ghost sm" href="${PF_URL}#preview" target="_blank" rel="noopener">미리보기에서 직접 배치하기 ↗</a></div></div>
 
-  <div class="card sec" id="devCard"><h2>개발 과정</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 맨 위 "개발 과정" 버튼을 누르면 보이는 내용이에요. 비우고 저장하면 버튼이 사라져요.<br>쓰는 법: <b>#</b> 제목, <b>##</b> 큰 소제목, <b>###</b> 작은 소제목, <b>-</b> 목록, <b>**굵게**</b>, <b>&gt;</b> 강조 문장, <b>| 칸 | 칸 |</b> 표 (첫 줄이 머리글)</p><textarea id="dvT" rows="18" style="font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.6">${esc(se.devlog||'')}</textarea><div class="row" style="margin-top:10px;gap:8px"><button class="btn pri sm" id="dvS">저장</button><button class="btn ghost sm" id="dvR">기본 내용으로 되돌리기</button></div></div>
+  <div class="card sec" id="devCard"><h2>개발 과정</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 맨 위 "개발 과정" 버튼을 누르면 보이는 내용이에요. 비우고 저장하면 버튼이 사라져요.<br>쓰는 법: <b>#</b> 제목, <b>##</b> 큰 소제목, <b>###</b> 작은 소제목, <b>-</b> 목록, <b>**굵게**</b>, <b>&gt;</b> 강조 문장, <b>| 칸 | 칸 |</b> 표 (첫 줄이 머리글), <b>=&gt; 가 → 나 → 다</b> 흐름도, <b>:: 숫자 | 설명 :: 숫자 | 설명</b> 숫자 카드</p><label class="f" style="margin-bottom:10px">버튼 이름<input id="dvL" value="${esc(se.devLabel||'이 사이트, 왜 만들었을까?')}" placeholder="이 사이트, 왜 만들었을까?"></label><textarea id="dvT" rows="18" style="font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.6">${esc(se.devlog||'')}</textarea><div class="row" style="margin-top:10px;gap:8px"><button class="btn pri sm" id="dvS">저장</button><button class="btn ghost sm" id="dvR">기본 내용으로 되돌리기</button></div></div>
   <div class="card sec" id="toolCard"><h2>툴 · 사용 능력</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 첫 장, 사진 아래에 원그래프로 보여요. 숙련도를 0~100%로 적어 주세요. 메모 칸은 나만 봐요.</p><div id="tlL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="tlAdd">+ 툴 추가</button><button class="btn sm pri" id="tlSave">툴 저장</button></div></div>
 
   <div class="card sec" id="syncCard"><h2>기기 간 자동 동기화</h2><p class="sm mut" style="margin:6px 0 14px">켜 두면 컴퓨터·휴대폰 어디서 저장하든 몇 초 뒤 비공개 GitHub 저장소에 올라가고, 다른 기기는 열 때 자동으로 받아와요. 위 "포트폴리오 발행"의 GitHub 사용자 이름·토큰을 같이 써요.</p>
@@ -277,7 +277,7 @@ V.settings={async render(){
     const dr=()=>{const q=$('#pcQ').value.toLowerCase();$('#pcR').innerHTML=items.filter(x=>!q||(x[1]+x[2]).toLowerCase().includes(q)).map(([k,t,l])=>`<button class="btn ghost" style="justify-content:flex-start;text-align:left" data-pa="${esc(k)}"><span class="tag">${esc(t)}</span>&nbsp;${esc(l)}</button>`).join('');
       $$('[data-pa]').forEach(b=>b.onclick=()=>{const r=b.dataset.pa;se.pfProjects=[...(se.pfProjects||[]),{ref:r,size:2,logo:true}];if(r.startsWith('s:')){const x=(S.school||[]).find(y=>'s:'+y.id===r);if(x&&!x.public){x.public=true;St.save('school')}}St.save('settings');b.remove();toast('추가했어요');pjDraw()})};$('#pcQ').oninput=dr;dr()}}
   /* 개발 과정 */
-  if($('#dvS')){$('#dvS').onclick=()=>{se.devlog=$('#dvT').value;St.save('settings');toast(se.devlog.trim()?'저장했어요. 발행하면 포트폴리오에 반영돼요':'비웠어요. 버튼이 사라져요')};
+  if($('#dvS')){$('#dvS').onclick=()=>{se.devlog=$('#dvT').value;se.devLabel=$('#dvL').value.trim();St.save('settings');toast(se.devlog.trim()?'저장했어요. 발행하면 포트폴리오에 반영돼요':'비웠어요. 버튼이 사라져요')};
     $('#dvR').onclick=async()=>{if(!(await ask('지금 쓴 내용을 지우고 기본 내용으로 되돌릴까요?','되돌리기',true)))return;$('#dvT').value=DEVLOG0}}
   /* 툴 */
   const LV=[['3','능숙'],['2','활용'],['1','기초']];
@@ -418,7 +418,7 @@ function restoreGH(){try{const k=JSON.parse(localStorage.getItem(GHK)||'null');c
     const rec=['projects','works','data'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)&&!['resume','cases','honors','careers','fame','tools','school'].includes(k)));
     if(ly.order.includes('collabs')){ly.order=ly.order.filter(k=>k!=='collabs');ly.order.push('collabs')}
     St.save('careers');St.save('settings')}
-  if(S.settings.devlog===undefined){S.settings.devlog=DEVLOG0;St.save('settings')}
+  if(S.settings.devlog===undefined||String(S.settings.devlog).trim()===window.DEVLOG_OLD.trim()){S.settings.devlog=DEVLOG0;St.save('settings')}
   if(!S.profile.onboarded)onboarding();else route();
   if(window.Sync&&Sync.ready())Sync.check();
 })();

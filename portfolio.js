@@ -39,7 +39,7 @@ async function render(){
   if(order.includes('collabs')){order.splice(order.indexOf('collabs'),1);order.push('collabs')}/* 함께한 브랜드는 맨 밑 */
   $('#pnav').innerHTML=navHTML();
   {const ob=$('#devBtn');if(ob)ob.remove();if(D.devlog){const lg=$('#logo');let wr=lg.parentNode;if(!wr.classList.contains('lgw')){wr=document.createElement('div');wr.className='lgw';lg.parentNode.insertBefore(wr,lg);wr.appendChild(lg)}
-    wr.insertAdjacentHTML('beforeend','<button type="button" class="btn sm devb" id="devBtn">개발 과정</button>');$('#devBtn').onclick=()=>openModal(`<div class="devlog">${mdLite(D.devlog)}</div>`,{wide:true})}}/* 왼쪽 위 이름 옆 */
+    wr.insertAdjacentHTML('beforeend',`<button type="button" class="btn sm devb" id="devBtn">${esc(D.devLabel||'이 사이트, 왜 만들었을까?')}</button>`);$('#devBtn').onclick=()=>openModal(`<div class="devlog">${mdLite(D.devlog)}</div>`,{wide:true})}}/* 왼쪽 위 이름 옆 */
   const blocks={
     projects:()=>projectsHTML(PJ,C,W),
     certs:()=>`<section class="band alt" id="certs"><div class="wrap"><h2>자격증</h2><p class="lead">취득한 자격과 어학 성적</p><div class="certs">${D.certs.map(c=>`<div class="cert"><span class="tag">${esc(c.kind)}</span><h3>${esc(c.name)}</h3>${c.grade?`<p class="gr">${esc(c.grade)}</p>`:''}<p class="sm mut">${[c.issuer,c.date?fmtD(c.date):'',c.expiry?fmtD(c.expiry)+'까지':''].filter(Boolean).map(esc).join(' · ')}</p>${c._f?`<a class="sm" href="${esc(c._f)}" target="_blank" rel="noopener">자격증 보기</a>`:''}</div>`).join('')}</div></div></section>`,
@@ -77,7 +77,7 @@ async function render(){
   ${order.filter(k=>show[k]&&blocks[k]).map(k=>blocks[k]()).join('')}
   <footer class="foot closing">${p.closeKick?`<p class="cl-k">${esc(p.closeKick)}</p>`:''}<h2 class="cl-h">${esc(p.closeTitle||'감사합니다.')}</h2>${(p.closeText||p.tagline)?`<p class="cl-t">${esc(p.closeText||p.tagline)}</p>`:''}
     <div class="cl-a">${p.email?`<a class="btn pri" href="mailto:${esc(p.email)}">메일 보내기</a>`:''}<button class="btn" data-panel="contact">연락처 보기</button>${(p.sns||[]).filter(x=>/^https:\/\//.test(x.url||'')).slice(0,2).map(x=>`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.platform)}</a>`).join('')}</div>
-    <p class="sm dim" style="margin-top:28px">${esc(p.name)} · ${new Date(D.generated).getFullYear()}</p></footer>`;
+    <p class="sm dim" style="margin-top:28px">© ${new Date(D.generated).getFullYear()} ${esc(p.name)} · 이 사이트의 디자인, 코드, 콘텐츠는 무단 복제와 재사용을 금합니다</p></footer>`;
   wire(W,C);
   if(PREVIEW)arrange(C,W);
   jelly();
@@ -137,12 +137,14 @@ function mdLite(src){const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');c
     if(!l.trim()){i++;continue}
     let m;
     if((m=l.match(/^(#{1,3})\s+(.*)/))){const n=m[1].length;h+=`<h${n+1} class="dl-h${n}">${inl(m[2])}</h${n+1}>`;i++;continue}
+    if(/^::/.test(l)){const it=l.split('::').map(x=>x.trim()).filter(Boolean).map(x=>x.split('|').map(y=>y.trim()));h+=`<div class="dl-stats">${it.map(([n,t])=>`<div><b>${inl(n||'')}</b><span>${inl(t||'')}</span></div>`).join('')}</div>`;i++;continue}
+    if(/^=>/.test(l)){const st=l.replace(/^=>\s*/,'').split(/\s*(?:→|->)\s*/).filter(Boolean);h+=`<ol class="dl-flow">${st.map((x,k)=>`<li><i>${k+1}</i><span>${inl(x)}</span></li>`).join('')}</ol>`;i++;continue}
     if(/^>\s?/.test(l)){h+=`<p class="dl-q">${inl(l.replace(/^>\s?/,''))}</p>`;i++;continue}
     if(/^\|/.test(l)){const rows=[];while(i<L.length&&/^\|/.test(L[i])){const c=L[i].replace(/^\||\|\s*$/g,'').split('|').map(x=>x.trim());if(!c.every(x=>/^:?-{2,}:?$/.test(x)))rows.push(c);i++}
       h+=`<div class="dl-tw"><table class="dl-t">${rows.map((r,ri)=>`<tr>${r.map(x=>ri?`<td>${inl(x)}</td>`:`<th>${inl(x)}</th>`).join('')}</tr>`).join('')}</table></div>`;continue}
     if(/^\s*[-*]\s+/.test(l)){let s='';while(i<L.length&&/^\s*[-*]\s+/.test(L[i])){s+=`<li>${inl(L[i].replace(/^\s*[-*]\s+/,''))}</li>`;i++}h+=`<ul class="dl-l">${s}</ul>`;continue}
     if(/^\s*\d+[.)]\s+/.test(l)){let s='';while(i<L.length&&/^\s*\d+[.)]\s+/.test(L[i])){s+=`<li>${inl(L[i].replace(/^\s*\d+[.)]\s+/,''))}</li>`;i++}h+=`<ol class="dl-l">${s}</ol>`;continue}
-    let p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,3}\s|>|\||\s*[-*]\s|\s*\d+[.)]\s)/.test(L[i])){p.push(inl(L[i]));i++}h+=`<p>${p.join('<br>')}</p>`}
+    let p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,3}\s|>|\||::|=>|\s*[-*]\s|\s*\d+[.)]\s)/.test(L[i])){p.push(inl(L[i]));i++}h+=`<p>${p.join('<br>')}</p>`}
   return h}
 /* 미리보기에서 카드 순서 · 크기 · 색 · 로고를 바로 고침 (관리 사이트 데이터에 저장) */
 function arrange(C,W){const sec=$('#projects');if(!sec)return;let on=false;

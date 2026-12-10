@@ -591,3 +591,49 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .pj.jelly .arr-t{top:12px;right:12px;max-width:calc(100% - 24px)}
 .pj.jelly .arr-rz{right:10px;bottom:10px}
 @media(max-width:700px){.pj.jelly .pc{border-radius:20px}.pj.jelly .pc-main{padding:24px 22px}}
+
+/* 커서 빛 없앰 */
+.pj.jelly .pc::before{display:none}
+/* 이 사이트, 왜 만들었을까: 숫자 카드 · 흐름도 */
+.dl-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0 8px}
+.dl-stats div{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:var(--s1);display:flex;flex-direction:column;gap:4px}
+.dl-stats b{font-family:var(--disp);font-size:clamp(26px,3vw,34px);line-height:1.05;letter-spacing:-.02em}
+.dl-stats span{font-size:13px;color:var(--mut);font-weight:700}
+.dl-flow{list-style:none;padding:0;margin:14px 0 18px;display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.dl-flow li{position:relative;display:flex;align-items:center;gap:8px;padding:10px 14px 10px 10px;border-radius:14px;background:var(--s2);font-size:14px;font-weight:700;line-height:1.4}
+.dl-flow li i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-style:normal;font-size:11.5px;display:grid;place-items:center}
+.dl-flow li:not(:last-child)::after{content:"→";position:absolute;right:-8px;top:50%;translate:50% -50%;color:var(--mut);font-weight:800;z-index:1}
+.dl-flow li:not(:last-child){margin-right:10px}
+.dl-flow li:last-child{background:var(--ink);color:var(--bg)}.dl-flow li:last-child i{background:var(--bg);color:var(--ink)}
+@media(max-width:600px){.dl-flow{flex-direction:column}.dl-flow li:not(:last-child){margin:0 0 10px}.dl-flow li:not(:last-child)::after{content:"↓";right:auto;left:22px;top:auto;bottom:-9px;translate:-50% 50%}}
+
+/* ---------- 버튼 글래스모피즘 (포트폴리오만, 색은 그대로) ---------- */
+:root{
+  --gl-l:linear-gradient(135deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.22) 55%,rgba(255,255,255,.34) 100%);
+  --gl-l-bd:rgba(255,255,255,.78);
+  --gl-l-sh:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(0,0,0,.05),inset 0 0 0 1px rgba(255,255,255,.12),0 10px 26px -14px rgba(30,24,16,.35);
+  --gl-d:linear-gradient(135deg,rgba(28,28,28,.86) 0%,rgba(18,18,18,.66) 55%,rgba(40,40,40,.74) 100%);
+  --gl-d-bd:rgba(255,255,255,.2);
+  --gl-d-sh:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.35),0 12px 28px -14px rgba(0,0,0,.55);
+  --gl-blur:blur(16px) saturate(170%);
+}
+/* 밝은 유리: 일반 버튼, 필터 칩, 큰 버튼, 브랜드 칩 */
+#pf .btn,.top .btn,.top .devb,#pf .chip,#pf .bigbtn,.brandband .bchip,#mbody .btn{
+  background:var(--gl-l);border:1px solid var(--gl-l-bd);box-shadow:var(--gl-l-sh);
+  -webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,background .3s}
+#pf .btn:hover,.top .btn:hover,.top .devb:hover,#pf .chip:hover,#pf .bigbtn:hover,.brandband .bchip:hover,#mbody .btn:hover{
+  transform:translateY(-1px);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.05),0 16px 32px -14px rgba(30,24,16,.42);
+  background:linear-gradient(135deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.3) 55%,rgba(255,255,255,.46) 100%);color:var(--ink)}
+#pf .btn:active,.top .btn:active,#pf .chip:active,.brandband .bchip:active{transform:scale(.97)}
+/* 어두운 유리: 원래 검정이던 것들 (칩, 전체 보기, 선택된 필터, 유가 협업, 주요 버튼) */
+.cover .hl span,.num-go,#pf .chip.on,.brandband .bchip.paid,#pf .btn.pri,#mbody .btn.pri{
+  background:var(--gl-d);color:var(--bg);border:1px solid var(--gl-d-bd);box-shadow:var(--gl-d-sh);
+  -webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
+.brandband .bchip.paid:hover,#pf .btn.pri:hover{background:var(--gl-d);color:var(--bg)}
+/* 어두운 바탕(마지막 장) 위의 버튼 */
+#pf .foot.closing .btn{background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04));color:var(--bg);border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 24px -14px rgba(0,0,0,.6)}
+#pf .foot.closing .btn:hover{background:linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,.08));color:var(--bg);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 28px -14px rgba(0,0,0,.7)}
+/* 상단 메뉴 선택 표시도 유리 */
+.pnav a.on,.pnav a:hover{background:var(--gl-l);box-shadow:var(--gl-l-sh)}
+@media(prefers-reduced-transparency:reduce){#pf .btn,.top .btn,#pf .chip,.brandband .bchip,.cover .hl span,.num-go{-webkit-backdrop-filter:none;backdrop-filter:none}}
