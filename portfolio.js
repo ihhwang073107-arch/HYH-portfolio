@@ -351,13 +351,11 @@ function works(W0,C){
   const T=W0.filter(w=>w.template);const kid=new Set(W0.filter(w=>w.templateId&&T.some(t=>t.id===w.templateId)).map(w=>w.id));
   const PIN=(D.cases||[]).filter(x=>x.t==='w').map(x=>x.id);const rk=w=>{const i=PIN.indexOf(w.id);return i>=0?i:w.featured?900:9999};/* ⭐ 누른 순서대로 맨 앞 */
   const W=W0.filter(w=>!kid.has(w.id)).sort((a,b)=>rk(a)-rk(b));
-  /* 릴스·카드뉴스 두 갈래로 나눠 한눈에 다 보여 줌 */
-  const GR=w=>/카드/.test(w.kind||'')?'카드뉴스':/릴스|숏폼|reel/i.test((w.kind||'')+(w.formats||[]).join(''))?'릴스':'그 외';
-  const G=['릴스','카드뉴스','그 외'].map(g=>[g,W.filter(w=>GR(w)===g)]).filter(([,L])=>L.length);
+  const kinds=['전체',...new Set(W.map(w=>w.kind).filter(Boolean))];
   const pj=C.filter(c=>W.some(w=>w.cid===c.id)).map(c=>[c.id,c.acct?'내 계정':c.title.replace(/\s*\(.*?\)/g,'').slice(0,22)]);
-  return `<section class="band alt" id="works"><div class="wrap"><h2>콘텐츠</h2><p class="lead">${W.length}개 결과물 전부예요. 릴스와 카드뉴스로 나눠 볼 수 있어요</p>
-  <div class="wf"><div class="chips" id="wK" role="group" aria-label="형식"><button class="chip on" data-v="전체">전체 <em>${W.length}</em></button>${G.map(([g,L])=>`<button class="chip" data-v="${g}">${g} <em>${L.length}</em></button>`).join('')}</div>${pj.length?`<label class="wf-p"><span>프로젝트</span><select id="wP"><option value="">전체 프로젝트</option>${pj.map(([id,l])=>`<option value="${id}">${esc(l)}</option>`).join('')}</select></label>`:''}</div>
-  <div id="wG">${G.map(([g,L])=>`<div class="wgp" data-g="${g}"><h3 class="wgp-h">${g} <span>${L.length}</span></h3><div class="works mini">${wcards(L)}</div></div>`).join('')||'<p class="mut">공개된 콘텐츠가 없어요.</p>'}</div></div></section>`;
+  return `<section class="band alt" id="works"><div class="wrap"><h2>콘텐츠</h2><p class="lead">${W.length}개 결과물을 형식별, 프로젝트별로 골라 볼 수 있어요</p>
+  <div class="wf"><div class="chips" id="wK" role="group" aria-label="형식">${kinds.map((k,i)=>`<button class="chip ${i?'':'on'}" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>${pj.length?`<label class="wf-p"><span>프로젝트</span><select id="wP"><option value="">전체 프로젝트</option>${pj.map(([id,l])=>`<option value="${id}">${esc(l)}</option>`).join('')}</select></label>`:''}</div>
+  <div class="works" id="wG">${wcards(W)}</div>${W.length>5?`<button type="button" class="bigbtn" id="wMore"><span><b>${W.length-5}</b>개 더보기</span><small>대표 5개만 먼저 보여요</small><i aria-hidden="true">＋</i></button>`:''}</div></section>`;
 }
 function wcards(W){return W.map(w=>{const kids=w.template?(D.works||[]).filter(x=>x.templateId===w.id):[];const kv=kids.reduce((a,x)=>a+(x.metrics.views||0),0)+(w.metrics.views||0);
   return `<div class="wk ${w.template?'tpl':''}" data-w="${w.id}" data-k="${esc(w.kind)}" data-c="${esc(w.channel)}" data-p="${esc(w.cid||'')}"><div class="th" style="aspect-ratio:${arOf(w)}">${UI.thumbBox(w._imgs.length>1?w._imgs:[w._t],w.url,w.kind,w.thumbRatio,w.platform||'')}${w.template?`<span class="tplmark">템플릿 · ${(w.tpl&&w.tpl.count)||kids.length+1}편</span>`:''}<div class="ov"><span>${esc(w.platform||'')}</span>${w.template?`<span>평균 <b>${fmtN((w.tpl&&w.tpl.avg)||0)}</b></span>`:w.metrics.views?`<span><b>${fmtN(w.metrics.views)}</b> ${esc(w.mainLabel||'조회')}</span>`:''}</div></div><div class="bd"><div class="row" style="gap:4px">${w.formats.map(f=>`<span class="tag ac">${esc(f)}</span>`).join('')}</div><b style="display:block;margin-top:8px">${esc(w.title)}</b>${w.insight||w.tried?`<p class="ins">${esc(w.insight||w.tried)}</p>`:''}</div></div>`}).join('')||'<p class="mut">공개된 콘텐츠가 없어요.</p>'}
@@ -391,7 +389,7 @@ function wire(W,C){
   $$('.rail').forEach(r=>{const sc=r.querySelector('.rail-s');r.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>sc.scrollBy({left:+b.dataset.rl*sc.clientWidth*.8,behavior:'smooth'}))});
   const bindCW=()=>$$('[data-cw]').forEach(b=>b.onclick=()=>{const c=C.find(x=>x.id===b.dataset.cw);const ws=W.filter(w=>c.works.includes(w.id));openModal(head(c.title,per(c))+`<div class="works">${wcards(ws)}</div>`,{wide:true});$$('#mbody [data-w]').forEach(x=>x.onclick=()=>workModal(W.find(w=>w.id===x.dataset.w)))});bindCW();
   const ct=$('#cT');if(ct)ct.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$$('.chip',ct).forEach(x=>x.classList.toggle('on',x===b));$('#cTl').innerHTML=b.dataset.v==='전체'?tlc(C):tl(C.filter(c=>c.type===b.dataset.v));bindCW()};
-  const f={k:'전체',p:''};const ap=()=>{$$('#wG .wgp').forEach(gp=>{let n=0;$$('.wk',gp).forEach(x=>{const ok=!f.p||x.dataset.p===f.p;x.style.display=ok?'':'none';if(ok)n++});gp.style.display=(f.k==='전체'||gp.dataset.g===f.k)&&n?'':'none';const c=$('.wgp-h span',gp);if(c)c.textContent=n});if(window.UI&&UI.fitLive)UI.fitLive()};
+  const f={k:'전체',p:''};const ap=()=>$$('#wG .wk').forEach(x=>x.style.display=(f.k==='전체'||x.dataset.k===f.k)&&(!f.p||x.dataset.p===f.p)?'':'none');
   const unclip=()=>{const g=$('#wG');if(g)g.classList.remove('clip');const mm=$('#wMore');if(mm)mm.remove()};
   const wk=$('#wK');if(wk)wk.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$$('.chip',wk).forEach(x=>x.classList.toggle('on',x===b));f.k=b.dataset.v;unclip();ap()};
   const wp=$('#wP');if(wp)wp.onchange=()=>{f.p=wp.value;unclip();ap()};

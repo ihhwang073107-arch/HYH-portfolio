@@ -373,7 +373,7 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .works{display:block;columns:4 220px;column-gap:16px}
 .works .wk{break-inside:avoid;margin-bottom:16px;display:block}
 .wk .th{aspect-ratio:auto}
-.works.clip .wk:nth-child(n+9){display:none}
+.works.clip .wk:nth-child(n+6){display:none}
 /* 다음 장 예고 */
 .nextch{margin-top:clamp(40px,6vw,72px)}
 .nextch a{display:inline-flex;align-items:baseline;gap:10px;text-decoration:none;color:var(--ink);padding:10px 0;border-bottom:1px solid var(--line2)}
@@ -711,19 +711,9 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .arr-gd.h{left:-12px;right:-12px;height:1px;translate:0 -.5px}
 .pj.free .pc.moving{z-index:999!important}
 .pj.free .arr-t .ord,.pj:not(.free) .arr-t .lay{display:none}
-/* 콘텐츠: 릴스·카드뉴스 나눠 작게, 한눈에 */
-.chip em{font-style:normal;opacity:.55;margin-left:3px;font-variant-numeric:tabular-nums}
-.wgp+.wgp{margin-top:34px}
-.wgp-h{font-size:17px;font-weight:800;margin:0 0 12px;display:flex;align-items:baseline;gap:8px}
-.wgp-h span{font-size:13px;color:var(--mut);font-weight:700}
-.works.mini{display:grid;columns:auto;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;align-items:start}
-.works.mini .wk{margin:0;border-radius:14px}
-.works.mini .wk .bd{padding:8px 10px 10px}
-.works.mini .wk .bd .row,.works.mini .wk .ins{display:none}
-.works.mini .wk .bd b{margin-top:0!important;font-size:12.5px;line-height:1.4;font-weight:700;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
-.works.mini .wk .ov{left:8px;right:8px;bottom:6px;font-size:11px}.works.mini .wk .ov b{font-size:15px}
-.works.mini .tplmark{font-size:10px;padding:2px 7px}
-@media(max-width:600px){.works.mini{grid-template-columns:repeat(3,1fr);gap:8px}.works.mini .wk .bd{padding:6px 7px 8px}.works.mini .wk .bd b{font-size:11.5px}}
 /* PC에서 화면이 너무 꽉 차 보여서 전체를 90% 배율로 */
 @media(min-width:1024px){html{zoom:.9}}
-.works.mini .wk .ov>span:first-child:not(:only-child){display:none}.works.mini .wk .ov{justify-content:flex-start}.works.mini .wk .ov span{line-height:1.2}
+/* 대표 5개만 보일 때는 한 줄로 가지런히 */
+.works.clip{display:grid;columns:auto;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;align-items:start}
+.works.clip .wk{margin:0}
+@media(max-width:700px){.works.clip{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
