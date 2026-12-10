@@ -508,3 +508,7 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .emc-b{display:grid;gap:6px}.emc-b b{font-size:14px}
 .emc:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:12px}
 .emv{font-size:12.5px;color:var(--mut)}.emv b{font-size:14px;color:var(--ink)}
+
+/* 표지 아래 세 단어: 한글이면 나눔스퀘어 네오로, 작게 */
+.tri.ko{font-family:var(--sans);font-weight:800;font-size:clamp(15px,1.5vw,20px);letter-spacing:-.01em}
+@media(max-width:700px){.tri.ko{font-size:14px}}
