@@ -116,10 +116,10 @@ function placeSubject(){const im=document.getElementById('subjImg');if(!im){cons
   const go=()=>{let cut=false;try{const c=document.createElement('canvas');const w=c.width=64,h=c.height=64;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let t=0;for(const[px,py]of[[1,1],[w-2,1],[1,h-2],[w-2,h-2],[w>>1,1]])if(d[(py*w+px)*4+3]<30)t++;cut=t>=2}catch(e){}
     if(cut)im.className='cut';else{const a=document.createElement('div');a.className='arch';im.replaceWith(a);a.appendChild(im)}im.style.opacity=1;document.getElementById('subj').classList.add('in')};
   if(im.complete&&im.naturalWidth)go();else im.onload=go}
-/* 표지 글씨 위치·크기: layout.cov = {키:{x,y,s}} — 위치는 PC(701px~)에서만, 크기는 어디서나 */
+/* 표지 글씨 위치·크기: layout.cov = {키:{x,y,s}} — PC(701px~)에서만 적용, 폰은 기본 배치 */
 const COV=[['kick','.cover .kick','카피 한 줄'],['ko','.cover .ko','이름'],['word','.cover .word','큰 제목'],['year','.cover .year','연도'],['tools','.cover .tools-d','툴 그래프'],['hl','.cover .hl','칩'],['tri','.cover .tri','세 단어']];
 function covData(){return ((D.layout||{}).cov)||{}}
-function covApply(){const V=covData(),wide=innerWidth>700;COV.forEach(([k,sel])=>{const el=document.querySelector(sel);if(!el)return;const v=V[k]||{},x=wide?+v.x||0:0,y=wide?+v.y||0:0,sc=+v.s||1;
+function covApply(){const V=covData(),wide=innerWidth>700;COV.forEach(([k,sel])=>{const el=document.querySelector(sel);if(!el)return;const v=V[k]||{},x=wide?+v.x||0:0,y=wide?+v.y||0:0,sc=wide?+v.s||1:1;
   if(!el.dataset.cpos)el.dataset.cpos=getComputedStyle(el).position==='absolute'?'abs':'rel';
   if(el.dataset.cpos==='abs'){el.style.marginLeft=x?x+'px':'';el.style.marginTop=y?y+'px':''}else{el.style.position=x||y?'relative':'';el.style.left=x?x+'px':'';el.style.top=y?y+'px':''}
   el.style.zoom=sc!==1?sc:''})}
@@ -155,7 +155,7 @@ function motion(){
   if(UI.RM)return;const w=document.querySelector('.word'),sj=document.getElementById('subj'),yr=document.querySelector('.year');let tick=false;
   const td=document.querySelector('.tools-d'),hl=document.querySelector('.cover .hl'),tri=$$('.tri span');
   addEventListener('scroll',()=>{if(tick)return;tick=true;requestAnimationFrame(()=>{const y=Math.min(scrollY,900);if(w)w.style.transform=`translateY(${y*.18}px)`;if(yr)yr.style.translate=`0 ${y*.28}px`;if(sj)sj.style.translate=`0 ${-y*.06}px`;document.documentElement.classList.toggle('scrolled',y>60);
-    /* 아래 요소도 살짝씩 다른 속도로 */if(td)td.style.translate=`0 ${-y*.035}px`;if(tri.length===3){tri[0].style.translate=`${-y*.03}px 0`;tri[2].style.translate=`${y*.03}px 0`}/* 세로로는 안 움직여서 아래 줄에 안 걸림 */tick=false})},{passive:true});
+    /* 아래 요소도 살짝씩 다른 속도로 */if(td)td.style.translate=`0 ${-y*.035}px`;if(tri.length===3&&innerWidth>700){tri[0].style.translate=`${-y*.03}px 0`;tri[2].style.translate=`${y*.03}px 0`}/* 세로로는 안 움직여서 아래 줄에 안 걸림 */tick=false})},{passive:true});
   /* 툴 원그래프: 보일 때 0에서 차오름 */
   if(td&&'IntersectionObserver' in window){$$('.td-v',td).forEach(c=>{c.dataset.v=c.getAttribute('stroke-dasharray');c.setAttribute('stroke-dasharray','0 100')});const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){$$('.td-v',td).forEach((c,i)=>setTimeout(()=>c.setAttribute('stroke-dasharray',c.dataset.v),i*90));o.disconnect()}},{threshold:.4});o.observe(td)}
 }
@@ -336,7 +336,7 @@ function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(
       ${sz>1&&!c.acct&&cs.contribs&&cs.contribs.length?`<span class="pc-cbh">내 기여도</span>`+ctbHTML(cs.contribs,sz===3?6:3):''}
       ${nums.length&&sz>1?`<span class="pc-n">${nums.map(([v,l])=>`<span><b>${esc(String(v))}</b>${esc(l)}</span>`).join('')}</span>`:''}
       ${sz===3&&cs.result?`<span class="pc-res">${esc(cs.result)}</span>`:''}
-      ${c.acct&&br.length&&sz>1?`<span class="pc-br">${br.slice(0,8).map(b=>`<em>${esc(b.brand.replace(/\s*\(.*\)/,''))}</em>`).join('')}${br.length>8?`<em>+${br.length-8}</em>`:''}</span>`:''}
+
       <span class="pc-go">자세히 보기</span></button>
     ${strip.length?`<div class="pc-w">${strip.map(({w,e})=>w?`<button type="button" class="pw" data-w="${w.id}"><div class="th" style="aspect-ratio:${arOf(w)}">${UI.thumbBox(w._imgs.length>1?w._imgs.slice(0,1):[w._t],w.url,w.kind,frOf(w),w.kind||'')}</div><span>${w.metrics.views?fmtN(w.metrics.views):esc(w.kind||'')}</span></button>`:`<button type="button" class="pw" data-emb="${esc(c.id+'|'+e.id)}"><div class="th" style="aspect-ratio:${emAr(e)}">${UI.thumbBox([],e.url,e.kind,emAr(e).replace('/',':'),e.kind||'')}<em class="emk">참여</em></div><span>${esc(e.m&&e.m.views?fmtN(e.m.views):e.contribs[0]?e.contribs[0].k+' '+e.contribs[0].v+'%':'참여')}</span></button>`).join('')}</div>`:''}
   </article>`}
@@ -373,7 +373,7 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
     <div class="row" style="gap:6px">${c.cs&&!c.acct?`<span class="tag">${x.mode==='solo'?'개인 프로젝트':'팀 프로젝트'}</span>`:''}${ws.length?`<span class="tag">콘텐츠 ${ws.length}개${tv?' · 총 조회 '+fmtN(tv):''}</span>`:''}</div>
     ${(x.contribs||[]).length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}
     ${rows.length?`<dl class="cdl">${rows.map(([k,l])=>`<div><dt>${l}</dt><dd>${esc(x[k])}</dd></div>`).join('')}</dl>`:`${c.headline?`<p style="font-size:17px;font-weight:700">${esc(c.headline)}</p>`:''}${c.bullets.length?`<ul style="padding-left:18px;line-height:1.8">${c.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}`}
-    ${br.length?`<div><h4>${c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드'} ${br.length}</h4><div class="brl">${br.map(b=>`<span>${b._logo?`<img src="${esc(b._logo)}" alt="">`:''}${esc(b.brand.replace(/\s*\(.*\)/,''))}${b.paid?'<sup>유가</sup>':''}</span>`).join('')}</div></div>`:''}
+    ${br.length?`<div><h4>${c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드'}</h4><p class="brn"><b>${br.length}</b>곳${br.filter(b=>b.paid).length?` · 유가 협업 ${br.filter(b=>b.paid).length}건`:''}</p></div>`:''}
     ${x.link?`<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener">${c.acct?'계정 보러 가기 ↗':c.contest?'제안서 · 발표 자료 보기':'결과물 보기'}</a>`:''}
     ${pk.length?`<h4 style="margin-top:8px">대표 콘텐츠</h4><div class="works">${wcards(pk.slice(0,6))}</div>`:''}
     ${(c.embeds||[]).length?`<h4 style="margin-top:8px">참여한 결과물 <span class="dim">${c.embeds.length}</span></h4><p class="sm mut">직접 만들진 않았지만 기획 등에 참여한 게시물이에요</p><div class="emg">${embCards(c)}</div>`:''}</div>`,{wide:true});
