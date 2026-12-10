@@ -160,6 +160,13 @@ async function keys(store){if(!idb)return Object.keys(mem[store]);return new Pro
 
 const S={profile:null,settings:null};COLS.forEach(c=>S[c]=[]);
 let persistent=false;
+
+/* 예전 '글 속 사진 줄' → 미리보기에서 옮기는 사진(figs)으로 옮김 */
+function migrateImgTok(){let n=0;const RE=/^!\[([^\]]*)\]\((f_[\w-]+)\)(?:\{([^}]*)\})?$/;
+  for(const c of S.careers||[]){const x=c.cs;if(!x)continue;for(const k of Object.keys(x)){if(typeof x[k]!=='string'||!x[k].includes('](f_'))continue;
+    const keep=[];x[k].split('\n').forEach(l=>{const m=l.trim().match(RE);if(!m){keep.push(l);return}const A={w:100,a:'c'};String(m[3]||'').split(',').forEach(kv=>{const [q,v]=kv.split('=');if(q==='w'&&+v)A.w=+v;if(q==='a')A.a=v});
+      (x.figs=x.figs||[]).push({id:m[2],sec:k,side:A.a==='l'?'l':A.a==='r'?'r':'c',w:A.w===100?60:A.w,cap:m[1]||''});n++});x[k]=keep.join('\n').replace(/\n{3,}/g,'\n\n').trim()}}
+  return n}
 async function load(){
   persistent=await openDB();
   const first=!(await get('data','profile'));
@@ -169,6 +176,7 @@ async function load(){
   applyLists();
   if(!S.settings.fix1){const h=S.careers.find(c=>/하와이 국외역사체험/.test(c.title)&&c.type==='대외활동');if(h){h.type=L('기타');save('careers')}S.settings.fix1=true;save('settings')}
   if(first){const sd=seed();for(const k in sd){S[k]=sd[k];await put('data',k,S[k])}await put('data','profile',S.profile);await put('data','settings',S.settings)}
+  try{if(migrateImgTok())await put('data','careers',S.careers)}catch(e){}
   return S;
 }
 const timers={};let changeHook=null;const onChange=fn=>{changeHook=fn};const ping=n=>{try{changeHook&&changeHook(n)}catch(e){}};
@@ -264,8 +272,8 @@ const mainLabel=kind=>{const k=metricsFor(kind)[0];return k==='views'?'조회수
 /* 경력 케이스(공모전/대외활동 상세) — 비어 있으면 null */
 /* 글 속 사진 ![설명](f_id) → 발행 경로로 */
 function imgTok(t,fm){return String(t||'').replace(/!\[([^\]]*)\]\((f_[\w-]+)\)(?:\{([^}]*)\})?/g,(m,c,id,at)=>{const p=fm(id);const A=String(at||'').split(',').filter(x=>/^[wa]=/.test(x));return p?`![${c}](${p})`+(A.length?`{${A.join(',')}}`:''):''})}
-function caseOf(c,fm){const x=c.cs||{};const keys=['background','theme','host','team','myrole','collab','insight','idea','process','result','lesson','link'];if(!keys.some(k=>(x[k]||'').trim())&&!x.cover&&!(x.picks||[]).length&&!(x.contribs||[]).length&&!+x.contrib)return null;
-  const o={};keys.forEach(k=>o[k]=imgTok((x[k]||'').trim(),fm));o.cover=x.cover?fm(x.cover):'';o.contrib=x.contrib||'';o.contribs=(x.contribs||[]).filter(c=>c&&c.k&&+c.v>=0).map(c=>({k:String(c.k),v:Math.max(0,Math.min(100,+c.v||0))}));if(!o.contribs.length&&+x.contrib)o.contribs=[{k:'전체',v:+x.contrib}];o.mode=x.mode||'team';o.picks=(x.picks||[]).slice(0,8);if(!/^https:\/\//.test(o.link))o.link='';return o}
+function caseOf(c,fm){const x=c.cs||{};const keys=['background','theme','host','team','myrole','collab','insight','idea','process','result','lesson','link'];if(!keys.some(k=>(x[k]||'').trim())&&!(x.figs||[]).length&&!x.cover&&!(x.picks||[]).length&&!(x.contribs||[]).length&&!+x.contrib)return null;
+  const o={};keys.forEach(k=>o[k]=imgTok((x[k]||'').trim(),fm));o.cover=x.cover?fm(x.cover):'';o.contrib=x.contrib||'';o.contribs=(x.contribs||[]).filter(c=>c&&c.k&&+c.v>=0).map(c=>({k:String(c.k),v:Math.max(0,Math.min(100,+c.v||0))}));if(!o.contribs.length&&+x.contrib)o.contribs=[{k:'전체',v:+x.contrib}];o.figs=(x.figs||[]).filter(f=>f&&f.id).map(f=>({id:fm(f.id),sec:f.sec||'',side:/^[lcr]$/.test(f.side)?f.side:'r',w:Math.max(15,Math.min(100,+f.w||40)),cap:f.cap||''})).filter(f=>f.id);o.mode=x.mode||'team';o.picks=(x.picks||[]).slice(0,8);if(!/^https:\/\//.test(o.link))o.link='';return o}
 /* 템플릿 운영 기록: 직접 적은 값이 우선, 없으면 묶인 게시물로 계산 */
 function tplStats(w){const kids=S.works.filter(x=>x.templateId===w.id);const own=+latest(w).views||0;
   const eps=(w.eps||[]).filter(e=>e&&['v','l','s','sh'].some(k=>e[k]!==''&&e[k]!=null&&!isNaN(+e[k])));
@@ -464,6 +472,6 @@ function seed(){
 
 window.Store={getRaw:get,pfProj,setPfProj,isAward,tplStats,SCHOOL_KINDS,CERT_KINDS,CERT_ST,METRICS,KIND_METRICS,metricsFor,mainLabel,S,COLS,SCOPES,SCORES,DOC_KINDS,IDEA_ST,APP_STAGES,LISTS,L,renameItem,addItem,removeItem,moveItem,countUse,isDone,applyLists,TYPES,HONORS,FIELDS,FORMATS,WORK_KINDS,PLATFORMS,EVENT_TAGS,APP_CATS,COLLAB_ST,DEFAULT_TEMPLATES,
   uid,esc,pad,ymd,today,careerOrder,parseD,addDays,diffDays,fmtN,fmtD,fmtPeriod,yearOf,isOngoing,parsePeriod,classify,tagEvent,planStages,
-  platLatest,platsOf,load,save,saveNow,onChange,put,get,keys,unb64,putFile,getFile,fileURL,delFile,exportAll,importAll,resetAll,b64,ai,aiReady,claudeSample,
+  platLatest,platsOf,load,save,saveNow,onChange,put,get,keys,unb64,putFile,shrink,getFile,fileURL,delFile,exportAll,importAll,resetAll,b64,ai,aiReady,claudeSample,
   photoURL,coverURL,DEF_PHOTO,DEF_COVER,latest,engagement,totals,formatStats,badges,embedOf,linkThumb,buildPortfolio,pfSummaryFallback,get persistent(){return persistent}};
 })();
