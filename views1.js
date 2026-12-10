@@ -386,7 +386,7 @@ async function detail(id){
     const info=document.createElement('section');info.className='cdx-info';
     info.innerHTML=`<div class="row between"><h4>기본 정보</h4><button type="button" class="linkbtn" id="cInfoEd">고치기</button></div><dl>${[['기관',c.org],['기간',fmtPeriod(c)],['유형',[c.type,c.scope].filter(Boolean).join(' · ')],['분야',(c.fields||[]).join(' · ')]].filter(r=>r[1]).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
     const lw=$('#lwSec'),ph=byH(/활동 사진/),aw=$('#awSec'),em=byH(/참여한 결과물/),co=byH(/협찬/);
-    [lw,ph].forEach(e=>{if(e)Lc.appendChild(e)});if(!c._draft)Lc.appendChild(info);
+    [lw,ph].forEach(e=>{if(e)Lc.appendChild(e)});if(!c._draft)Lc.appendChild(info);if(!c._draft&&window.Sync&&Sync.ready()){const rb=document.createElement('button');rb.type='button';rb.className='linkbtn';rb.style.marginTop='10px';rb.textContent='↺ 날아간 내용 이전 버전에서 되살리기';rb.onclick=()=>restoreDlg(c.id);Lc.appendChild(rb)}
     const cb=$('#cBasic'),cs=$('#csBox');if(cb)Rc.appendChild(cb);if(cs)Rc.appendChild(cs);
     [[aw,'수상 연결'],[em,'참여한 결과물'],[co,'협찬 · 후원 브랜드']].forEach(([e,t])=>{if(!e)return;const d=document.createElement('details');d.className='cdx-acc';const h=e.querySelector('h3');const n=(h&&h.textContent.match(/\d+/)||[''])[0];d.innerHTML=`<summary><b>${t}</b><span>${n?n+'개':''} ▾</span></summary>`;d.appendChild(e);Rc.appendChild(d)});
     grid.append(Lc,Rc);const hd=mb.querySelector('.mhead');if(hd)hd.after(grid);else mb.prepend(grid);
@@ -395,6 +395,35 @@ async function detail(id){
   $('#cDel').onclick=async()=>{if(await ask('이 경력을 삭제할까요?','삭제',true)){delCareers([id]);closeModal();V.careers.render()}};
 }
 V.careers.detail=detail;
+/* 되살리기: 동기화 기록의 예전 버전에서 지금 비어 있거나 빠진 칸만 채움 (지금 쓴 건 안 건드림) */
+const RS_N={'cs.background':'배경','cs.logo':'로고','cs.cover':'표지 사진','cs.theme':'공모 주제','cs.host':'주최','cs.team':'팀 구성','cs.myrole':'내 역할','cs.collab':'팀에서 일한 방식','cs.insight':'문제 정의','cs.idea':'핵심 제안','cs.process':'한 일','cs.result':'성과','cs.lesson':'배운 점','cs.link':'자료 링크','cs.picks':'대표 제작물','cs.contribs':'기여도','embeds':'참여 결과물','photos':'활동 사진','org':'기관','fields':'분야','honors':'수상'};
+const rsObj=x=>x&&typeof x==='object'&&!Array.isArray(x);const rsEmpty=x=>x==null||x===''||(Array.isArray(x)&&!x.length)||(rsObj(x)&&!Object.keys(x).length);
+function rsFill(cur,old,path,log){for(const k of Object.keys(old)){if(k.startsWith('_'))continue;const o=old[k],v=cur[k],p=path?path+'.'+k:k;
+  if(rsEmpty(v)&&!rsEmpty(o)){cur[k]=JSON.parse(JSON.stringify(o));log.push(p);continue}
+  if(rsObj(v)&&rsObj(o)){rsFill(v,o,p,log);continue}
+  if(Array.isArray(v)&&Array.isArray(o)&&o.length&&o.every(x=>rsObj(x)&&x.id!=null)){o.forEach(x=>{const m=v.find(y=>rsObj(y)&&y.id===x.id);if(!m){v.push(JSON.parse(JSON.stringify(x)));log.push(p+'+')}else rsFill(m,x,p,log)})}}}
+function rsPlan(cur,old){const cl=JSON.parse(JSON.stringify(cur));const log=[];rsFill(cl,old,'',log);const lab={};log.forEach(p=>{const top=p.replace(/\+$/,'').split('.').slice(0,2).join('.');const k=RS_N[top]?top:p.split('.')[0];const nm=RS_N[k]||RS_N[p.split('.')[0]]||k;if(p.endsWith('+')&&p.split('.').length===1)lab[nm]=(lab[nm]||0)+1;else if(!(nm in lab))lab[nm]=0});return {n:log.length,labels:Object.entries(lab).map(([k,v])=>v?`${k} +${v}개`:k)}}
+async function restoreDlg(cid){
+  openModal(head('날아간 내용 되살리기','동기화 기록에 남은 예전 버전에서, 지금 비어 있거나 빠진 칸만 채워요. 지금 써 둔 내용은 건드리지 않아요.')+`<div id="rsBody" class="stack"><p class="mut">동기화 기록을 찾는 중…</p></div><div class="mfoot"><span></span><div class="row"><button class="btn" id="rsBack">돌아가기</button></div></div>`,{wide:true});
+  $('#rsBack').onclick=()=>detail(cid);
+  let H;try{H=await Sync.history(60)}catch(e){$('#rsBody').innerHTML=`<p>${esc(e.message)}</p>`;return}
+  const cache={};const load=async sha=>cache[sha]||(cache[sha]=await Sync.loadAt(sha));
+  const when=d=>{const t=new Date(d);return isNaN(t)?d:`${t.getMonth()+1}월 ${t.getDate()}일 ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`};
+  const show=async(sha)=>{const box=$('#rsBody');box.innerHTML='<p class="mut">불러오는 중…</p>';let J;try{J=await load(sha)}catch(e){box.innerHTML=`<p>${esc(e.message)}</p>`;return}
+    const OC=((J&&J.data&&J.data.careers)||[]);const rows=OC.map(o=>{const cur=S.careers.find(x=>x.id===o.id);return {o,cur,plan:cur?rsPlan(cur,o):{n:1,labels:['지금은 없는 경력 (통째로 다시 넣기)']}}}).filter(r=>r.plan.n).sort((a,b)=>(b.o.id===cid)-(a.o.id===cid));
+    const h=H.find(x=>x.sha===sha);
+    box.innerHTML=`<p><b>${when(h&&h.date)}</b> 버전 · 지금 비어 있는 칸을 채울 수 있는 경력 ${rows.length}개</p>${rows.length?`<div class="stack" style="gap:6px">${rows.map((r,i)=>`<label class="card row" style="gap:10px;padding:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-rs="${i}" ${r.o.id===cid?'checked':''} style="margin-top:3px"><span><b>${esc(r.o.title||'(제목 없음)')}</b><br><span class="sm mut">${esc(r.plan.labels.join(' · '))}</span></span></label>`).join('')}</div><div class="row" style="gap:8px;margin-top:6px"><button class="btn pri" id="rsGo">고른 경력 되살리기</button><button class="btn" id="rsList">다른 날짜 보기</button></div>`:`<p class="mut">이 버전엔 채울 게 없어요.</p><button class="btn" id="rsList">다른 날짜 보기</button>`}`;
+    $('#rsList').onclick=list;
+    if($('#rsGo'))$('#rsGo').onclick=async()=>{const pick=$$('[data-rs]').filter(x=>x.checked).map(x=>rows[+x.dataset.rs]);if(!pick.length){toast('되살릴 경력을 골라 주세요');return}
+      const ids=new Set();const walk=v=>{if(typeof v==='string'){if(/^f_[a-z0-9]+$/i.test(v))ids.add(v)}else if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')Object.values(v).forEach(walk)};pick.forEach(r=>walk(r.o));
+      $('#rsGo').disabled=true;$('#rsGo').textContent='사진 · 파일 가져오는 중…';try{await Sync.fetchFiles(J,[...ids])}catch(e){}
+      pick.forEach(r=>{const cur=S.careers.find(x=>x.id===r.o.id);if(cur)rsFill(cur,r.o,'',[]);else S.careers.push(JSON.parse(JSON.stringify(r.o)))});
+      await St.saveNow('careers');toast(`${pick.length}개 경력을 되살렸어요 · 포트폴리오 발행을 눌러야 포폴에도 나와요`,4000);detail(cid)}};
+  const list=async()=>{const box=$('#rsBody');box.innerHTML=`<p class="sm mut">날짜를 누르면 그 버전에서 채울 수 있는 칸을 보여줘요. 날아가기 직전 날짜를 고르면 돼요.</p><button class="btn pri" id="rsAuto">이 경력에 가장 많이 채워지는 버전 자동으로 찾기</button><div class="stack" style="gap:4px;margin-top:6px">${H.map(h=>`<button type="button" class="btn ghost sm" style="justify-content:space-between;width:100%" data-rh="${h.sha}"><span>${when(h.date)}</span><span class="mut">보기 ›</span></button>`).join('')}</div>`;
+    $$('[data-rh]').forEach(b=>b.onclick=()=>show(b.dataset.rh));
+    $('#rsAuto').onclick=async()=>{const b=$('#rsAuto');let best=null,bn=0;const cur=S.careers.find(x=>x.id===cid);for(let i=0;i<H.length;i++){b.textContent=`찾는 중… ${i+1} / ${H.length}`;try{const J=await load(H[i].sha);const o=((J.data||{}).careers||[]).find(x=>x.id===cid);if(o&&cur){const n=rsPlan(cur,o).n;if(n>bn){bn=n;best=H[i].sha}}}catch(e){}}
+      if(best)show(best);else{b.textContent='채울 수 있는 예전 버전을 못 찾았어요';b.disabled=true}}};
+  list()}
 /* 참여한 결과물: 링크 + 내 역할 + 항목별 기여도 */
 const EM_M=[['views','조회수'],['likes','좋아요'],['comments','댓글'],['saves','저장'],['shares','공유'],['reposts','리포스트']];
 function embedEdit(c,e){const ex=!!e;e=e?{...e,contribs:(e.contribs||[]).map(z=>({...z}))}:{id:St.uid(),url:'',title:'',kind:'릴스',role:'',contribs:[]};const CB=e.contribs;
@@ -415,8 +444,8 @@ function embedEdit(c,e){const ex=!!e;e=e?{...e,contribs:(e.contribs||[]).map(z=>
   $('#emSave').onclick=()=>{read();const u=$('#emU').value.trim();if(!/^https:\/\//.test(u)){toast('https:// 로 시작하는 링크를 넣어 주세요');return}
     const m={};$$('[data-em-m]').forEach(x=>{if(x.value!=='')m[x.dataset.emM]=+x.value});
     Object.assign(e,{url:u,title:$('#emT').value.trim(),kind:$('#emK').value,role:$('#emR').value.trim(),insight:$('#emI').value.trim(),m,contribs:CB.filter(z=>z.k)});
-    const L=c.embeds=c.embeds||[];const i=L.findIndex(x=>x.id===e.id);if(i>=0)L[i]=e;else L.push(e);St.save('careers');toast('저장했어요');detail(c.id)};
-  if($('#emDel'))$('#emDel').onclick=async()=>{if(!(await ask('이 결과물을 뺄까요?','빼기',true)))return;c.embeds=(c.embeds||[]).filter(x=>x.id!==e.id);St.save('careers');detail(c.id)}}
+    const cc=S.careers.find(x=>x.id===c.id)||c;const L=cc.embeds=cc.embeds||[];const i=L.findIndex(x=>x.id===e.id);if(i>=0)L[i]=e;else L.push(e);St.saveNow?St.saveNow('careers'):St.save('careers');toast('저장했어요');detail(c.id)};
+  if($('#emDel'))$('#emDel').onclick=async()=>{if(!(await ask('이 결과물을 뺄까요?','빼기',true)))return;{const cc=S.careers.find(x=>x.id===c.id)||c;cc.embeds=(cc.embeds||[]).filter(x=>x.id!==e.id)}St.save('careers');detail(c.id)}}
 function ctx(c){const ws=S.works.filter(w=>w.careerId===c.id);return `활동명: ${c.title}\n기간: ${fmtPeriod(c)}\n유형: ${c.type}\n성과: ${(c.honors||[]).map(h=>h.label).join(', ')}\n역할: ${c.role}\n활동 기록:\n${(c.notes||[]).map(n=>'- '+n.date+' '+n.text).join('\n')}\n관련 제작물: ${ws.map(w=>w.title+' (조회 '+(latest(w).views||0)+', 형식 '+(w.formats||[]).join('/')+')').join('; ')}`}
 async function pfAI(c){const r=await St.ai(`아래 활동 정보를 포트폴리오에 넣을 문장으로 정리해 주세요. 과장 없이 사실만, 수치가 있으면 앞에, 명사형 종결.\n${ctx(c)}\nJSON: {"headline":"35자 이내 한 줄","bullets":["핵심 성과 2~3개, 각 40자 이내"]}`,{json:true});return {headline:r.headline||'',bullets:(r.bullets||[]).slice(0,4),auto:true}}
 async function anaAI(c){return await St.ai(`아래 활동을 분석해 주세요.\n${ctx(c)}\nJSON: {"summary":"3문장 요약","strengths":["드러나는 역량 3개"],"keywords":["자소서 키워드 4개"],"directions":[{"q":"어울리는 자소서 문항 유형","angle":"어떤 관점으로 쓸지","hook":"첫 문장 예시"}] (2~3개)}`,{json:true})}

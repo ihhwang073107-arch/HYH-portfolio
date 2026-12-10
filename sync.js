@@ -46,6 +46,26 @@ async function remote(call,c){
 async function initRepo(call){await call('contents/README.md',{method:'PUT',body:JSON.stringify({message:'init',content:btoa('private archive data')})})}
 
 /* ---- 내 데이터 묶기 / 풀기 ---- */
+/* 3방향 합치기: 지난번 맞춘 상태(base)와 비교해서, 이 기기에서 바꾼 칸만 내 것, 나머지는 클라우드 것
+   → 다른 기기에서 쓴 참여 결과물 · 배경 · 로고가 이 기기의 작은 수정 때문에 덮여 날아가지 않음 */
+const J=x=>JSON.stringify(x===undefined?null:x);const same=(a,b)=>J(a)===J(b);
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const idArr=x=>Array.isArray(x)&&x.length>0&&x.every(o=>isObj(o)&&o.id!=null);
+const empty=x=>x==null||x===''||(Array.isArray(x)&&!x.length)||(isObj(x)&&!Object.keys(x).length);
+function mergeVal(b,l,r){if(same(l,r))return l;if(same(l,b))return r;if(same(r,b))return l;
+  if(isObj(l)&&isObj(r))return mergeObj(isObj(b)?b:{},l,r);
+  if((idArr(l)||empty(l))&&(idArr(r)||empty(r))&&(idArr(l)||idArr(r)))return mergeArr(Array.isArray(b)?b:[],l||[],r||[]);
+  if(empty(l)&&!empty(r))return r;return l}
+function mergeObj(b,l,r){const o={};new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{const v=mergeVal(b[k],l[k],r[k]);if(v!==undefined)o[k]=v});return o}
+function mergeArr(b,l,r){const B=new Map(b.filter(isObj).map(o=>[o.id,o])),L=new Map(l.filter(isObj).map(o=>[o.id,o])),R=new Map(r.filter(isObj).map(o=>[o.id,o]));const out=[];const done=new Set();
+  const take=id=>{if(done.has(id))return;done.add(id);const bo=B.get(id),lo=L.get(id),ro=R.get(id);
+    if(lo&&ro){out.push(mergeVal(bo,lo,ro));return}
+    if(lo){if(bo&&same(lo,bo))return;out.push(lo);return}/* 클라우드에서 지운 것: 여기서 안 고쳤으면 지움 */
+    if(ro){if(bo&&same(ro,bo))return;out.push(ro)}};/* 여기서 지운 것: 클라우드에서 안 고쳤으면 지움 */
+  l.forEach(o=>isObj(o)&&take(o.id));r.forEach(o=>isObj(o)&&take(o.id));return out}
+async function saveBase(data){try{const o={};St.COLS.forEach(k=>o[k]=data&&data[k]!==undefined?data[k]:S[k]);await St.put('data','syncBase',JSON.parse(JSON.stringify(o)))}catch(e){}}
+async function getBase(){try{return (await St.get('data','syncBase'))||null}catch(e){return null}}
+
 const LOCAL_ONLY=s=>{const o=JSON.parse(JSON.stringify(s||{}));if(o.gh){o.gh.token='';o.gh.uploaded={}}return o};
 function pack(){const d={};St.COLS.forEach(k=>d[k]=S[k]);return {app:'hyh-archive',v:2,rev:Date.now(),device:navigator.userAgent.slice(0,80),profile:S.profile,settings:LOCAL_ONLY(S.settings),data:d}}
 async function apply(json,keepDirty){
@@ -60,7 +80,12 @@ async function apply(json,keepDirty){
       try{St.applyLists&&St.applyLists()}catch(e){}}
     /* 같은 id의 항목은 객체를 그대로 두고 내용만 바꿈 → 열려 있던 편집 화면이 저장해도 엉뚱한 곳에 써서 날아가는 일 없음 */
     const keep=(oa,na)=>{const m=new Map((oa||[]).filter(o=>o&&o.id!=null).map(o=>[o.id,o]));return na.map(n=>{const o=n&&n.id!=null&&m.get(n.id);if(o&&typeof o==='object'){Object.keys(o).forEach(q=>{if(!(q in n))delete o[q]});return Object.assign(o,n)}return n})};
-    for(const k of St.COLS){if(dirty.has(k)||!json.data||!json.data[k])continue;S[k]=Array.isArray(json.data[k])&&Array.isArray(S[k])?keep(S[k],json.data[k]):json.data[k];await St.put('data',k,S[k])}
+    const base=dirty.size?await getBase():null;
+    for(const k of St.COLS){if(!json.data||!json.data[k])continue;
+      if(dirty.has(k)){/* 이 기기에서도 바꿨으면 항목 · 칸 단위로 합침 */
+        if(Array.isArray(json.data[k])&&Array.isArray(S[k])){const m=mergeArr((base&&base[k])||[],JSON.parse(JSON.stringify(S[k])),json.data[k]);S[k]=keep(S[k],m);await St.put('data',k,S[k])}
+        continue}
+      S[k]=Array.isArray(json.data[k])&&Array.isArray(S[k])?keep(S[k],json.data[k]):json.data[k];await St.put('data',k,S[k])}
   }finally{applying=false}
 }
 /* 내용이 실제로 바뀐 묶음만 '바뀜'으로 봄 (화면만 열어도 저장되는 경우 무시) */
@@ -91,6 +116,7 @@ async function pull({force=false}={}){
       if(miss)continue;
       await St.put('files',f.id,{id:f.id,name:f.name,type:f.type,size:f.size,date:f.date,blob:n===1?parts[0]:new Blob(parts,{type:f.type})})}
     await apply(json,dirty);
+    await saveBase(json.data);
     const hh=hashes();if(dirty.length){const old=st().h||{};dirty.forEach(k=>hh[k]=old[k]||'x')}setSt({sha,rev:json.rev,last:Date.now(),h:hh});
     say('ok','');return true;
   }catch(e){say('err',e.message);return false}finally{busy=false}
@@ -122,7 +148,7 @@ async function push(){
     const nc=await call('git/commits',{method:'POST',body:JSON.stringify({message:'sync '+new Date().toISOString(),tree:nt.sha,parents:[R.head]})});
     await call('git/refs/heads/'+c.branch,{method:'PATCH',body:JSON.stringify({sha:nc.sha})});
     const js=entries.find(e=>e.path==='archive.json').sha;
-    setSt({sha:js,rev:body.rev,last:Date.now(),h:hashes()});
+    setSt({sha:js,rev:body.rev,last:Date.now(),h:hashes()});await saveBase(body.data);
     say('ok','');return true;
   }catch(e){say('err',e.message);return false}finally{busy=false}
 }
@@ -151,5 +177,12 @@ async function check(){if(!ready()||document.hidden||editing())return;if(dirtyNo
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ready()&&dirtyNow().length){clearTimeout(timer);push()}}else check()});
 setInterval(check,60000);
 
-window.Sync={formDirty,dirtyNow,ready,pull,push,check,enable,hasCloud,markAll,status,onStatus:f=>listeners.push(f),onPulled:f=>{onPulled=f},info:st};
+/* 되살리기: 동기화 기록(커밋)에서 예전 데이터 읽기 */
+async function history(n=60){const c=cfg(),call=api(c);const L=await call(`commits?path=archive.json&per_page=${n}&sha=${c.branch}`);return (L||[]).map(x=>({sha:x.sha,date:(x.commit.committer||x.commit.author||{}).date||''}))}
+async function loadAt(sha){const c=cfg(),call=api(c);const cm=await call('git/commits/'+sha);const t=await call('git/trees/'+cm.tree.sha);const e=(t.tree||[]).find(x=>x.path==='archive.json');if(!e)return null;const b=await call('git/blobs/'+e.sha);return JSON.parse(decText(b.content))}
+async function fetchFiles(json,ids){const c=cfg(),call=api(c);const R=await remote(call,c);const have=new Set(await St.keys('files'));let n=0;
+  for(const id of ids){if(have.has(id))continue;const f=(json.files||[]).find(x=>x.id===id);if(!f)continue;const k=f.parts||1;const parts=[];let miss=false;
+    for(let i=0;i<k;i++){const p=k===1?'files/'+id:`files/${id}.p${i}`;const fs=R.have[p];if(!fs){miss=true;break}const b=await call('git/blobs/'+fs);parts.push(St.unb64(b.content.replace(/\n/g,''),f.type))}
+    if(miss)continue;await St.put('files',id,{id,name:f.name,type:f.type,size:f.size,date:f.date,blob:k===1?parts[0]:new Blob(parts,{type:f.type})});n++}return n}
+window.Sync={history,loadAt,fetchFiles,mergeArr,formDirty,dirtyNow,ready,pull,push,check,enable,hasCloud,markAll,status,onStatus:f=>listeners.push(f),onPulled:f=>{onPulled=f},info:st};
 })();
