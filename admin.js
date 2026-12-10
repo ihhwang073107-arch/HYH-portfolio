@@ -325,10 +325,14 @@ function cutoutDialog(file,done){
 }
 
 /* GitHub로 발행 */
+/* 미리보기 탭에서 바꾼 카드 배치를 이 탭에도 가져옴 (열어 둔 관리 탭이 옛 배치로 발행하지 않게) */
+async function syncLayoutFromDisk(){try{const v=await St.getRaw('data','settings');if(!v)return false;const a=JSON.stringify(v.pfProjects||[]),b=JSON.stringify(S.settings.pfProjects||[]);
+  if(a!==b){S.settings.pfProjects=v.pfProjects||[];St.save('settings');if((location.hash||'').startsWith('#settings')&&V.settings)V.settings.render();return true}}catch(e){}return false}
+window.addEventListener('focus',()=>syncLayoutFromDisk());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLayoutFromDisk()});
 async function publish(btn){
   const gh=S.settings.gh;const log=$('#pubLog');const say=t=>{log.textContent+=t+'\n';log.scrollTop=log.scrollHeight};log.textContent='';
   if(!gh.owner||!gh.repo||!gh.token){toast('GitHub 사용자 이름, 저장소, 토큰을 넣어주세요');return}
-  btn.disabled=true;const t0=Date.now();
+  btn.disabled=true;const t0=Date.now();await syncLayoutFromDisk();
   const api=`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/`;
   const H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json','content-type':'application/json'};
   const call=async(path,opt={})=>{const r=await fetch(api+path,Object.assign({headers:H},opt));if(!r.ok){const j=await r.json().catch(()=>({}));
