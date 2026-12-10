@@ -307,3 +307,10 @@ body:has(#lockScr:not([hidden])) .pubfab,body:has(.modal:not([hidden])) .pubfab{
 .f:focus-within>.rt-bar{display:flex}
 /* 묶음 제목도 다른 글씨처럼 나눔스퀘어 네오로 */
 .csg h3,.wdx-h,.wdx-r>.card h3{font-family:var(--sans)!important;font-size:19px!important;font-weight:800!important;letter-spacing:-.01em}
+/* 글 속 사진 (미리보기) */
+.rtp figure.rti{margin:10px 0;max-width:520px}.rtp figure.rti img{display:block;max-width:100%;max-height:360px;border-radius:10px;border:1px solid var(--line,#e5e2dc)}.rtp figure.rti figcaption{font-size:12px;color:var(--mut,#777);margin-top:4px}
+/* 템플릿 시리즈 회차 */
+.tplc .tplc-t{margin-top:8px}.tplc-sum{margin:10px 0 6px;font-size:14px}
+.epr{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr)) auto;gap:6px;align-items:end;margin-top:6px}
+.epr .epn{font-weight:800;font-size:13px;padding-bottom:10px}.epr .f span{font-size:11px}
+@media(max-width:560px){.epr{grid-template-columns:36px repeat(2,minmax(0,1fr)) auto}.epr .epn{grid-row:span 2}}
