@@ -1,3 +1,4 @@
+const DEVLOG0="# H. Archive 개발 과정\n> AI 바이브 코딩으로 설계·구현한 개인 커리어 관리 플랫폼 · 2026년 12월 3일 ~ 10일 (작업일 6일)\n\n## 개요\n이 사이트는 10년간 이어 온 대외활동, 공모전, 콘텐츠 제작, 브랜드 협업 이력을 한곳에서 관리하고, 공개할 항목만 골라 포트폴리오로 바로 발행하는 개인 커리어 플랫폼입니다.\n코드는 AI가 작성하고, 저는 서비스 기획, 요구사항 정의, 화면 구조 결정, 검수, 배포를 맡는 **바이브 코딩** 방식으로 직접 만들었습니다.\n\n| 항목 | 결과 |\n| 개발 기간 | 작업일 기준 6일 |\n| 반영한 요구사항 | 약 60건 |\n| 코드 규모 | 약 51만 자 (JavaScript 14개, CSS 3개 파일) |\n| 배포 | 미리보기 44회, 정식 배포 8회 |\n\n## 내가 한 일과 AI가 한 일\n| 단계 | 내가 한 일 | AI가 한 일 |\n| 기획 | 서비스 목적, 대상(채용 담당자), 핵심 기능 정의 | 기능 구성 제안 |\n| 요구사항 정의 | 불편한 점과 원하는 결과를 구체적으로 전달 | 구현 방식 정리 |\n| 설계 검토 | 정보 구조를 먼저 합의한 뒤 구현 승인 | 구조 대안 제시 |\n| 검수 | PC·모바일 실사용 점검, 오류와 표현 지적 | 원인 분석과 수정 |\n| 배포 | GitHub 업로드, Vercel 배포 확인 | 수정 파일 묶음 제공 |\n\n## 개발 일지\n### 1일차 · 12월 3일 · 기본 구조와 디자인 시스템\n- **요구사항:** 흩어진 이력의 분류·필터, 제작물 아카이브, 성과 그래프, 마감 역산 일정을 한곳에서 관리\n- **디자인:** 다크 모드 시안 대신 큰 세리프 타이포 앞에 인물 사진을 둔 밝은 에디토리얼 스타일로 결정\n- **구조:** 특정 AI 서비스에 묶이지 않도록 관리 사이트와 포트폴리오를 분리하고 GitHub + Vercel로 독립 배포\n- **결과:** 경력 엑셀 이관, 사진 배경 자동 제거, PIN 잠금까지 갖춘 첫 버전 배포\n\n### 2일차 · 12월 4일 · 모바일 사용성\n- **요구사항:** 휴대폰 홈 화면에서 앱처럼 실행\n- **작업:** PWA 설치 지원, 모바일 포트폴리오 바로가기\n- **발견:** 재설치 시 데이터가 사라지는 문제를 확인하고 동기화 설계의 근거로 삼음\n\n### 3일차 · 12월 6일 · 성능 최적화\n- **원인 분석:** 한글 글꼴 전체를 매번 내려받고, 발행 때 바뀌지 않은 파일까지 다시 올리는 것이 병목\n- **해결:** 글꼴 분할 로딩, 바뀐 파일만 올리는 증분 발행 (발행 1회 = 커밋 1개)\n- **결과:** 기능 손실 없이 로딩과 발행 시간 단축\n\n### 4일차 · 12월 8일 · 기기 간 동기화\n- **요구사항:** PC와 휴대폰 어디서 고쳐도 자동 반영\n- **설계:** 비공개 저장소를 데이터 보관소로 쓰고, 60초마다 확인하며 바뀐 내용만 전송\n- **문제 해결:** 영상 용량 한도 문제를 링크 임베드 방식으로 전환해 근본 해결\n- **추가:** 조회수 중심 지표, PPT 자동 생성, 브랜드 심볼 \"H.\" 아이콘\n\n### 5일차 · 12월 8~9일 · 콘텐츠 표현 고도화\n- **썸네일:** 임베드 상단 높이를 보정해 카드뉴스 3:4, 릴스 9:16을 잘림 없이 표시\n- **편집 효율:** 여러 제작물을 한 번에 활동에 연결하는 선택 모드, CSV·북마클릿 일괄 등록\n- **성과 측정:** 반복 제작 템플릿은 게시물별이 아닌 운영 기록(횟수·합계·평균·최고)으로 측정\n\n### 6일차 · 12월 10일 · 채용 담당자 관점의 재설계\n- **문제 정의:** 대표 케이스·수상·경력 칸이 겹쳐 같은 활동이 반복 노출\n- **과정:** 구현 전에 정보 구조를 먼저 합의하고, 모든 이력을 직접 정한 순서의 '프로젝트' 흐름으로 통합\n- **결과:** 중요도별 카드, 활동–수상 연결, 항목별 기여도, 참여 결과물, 툴 숙련도 원그래프\n\n## 배운 점\n- 기능을 더하는 것보다 **보는 사람 입장에서 덜어 내는 판단**이 더 중요했습니다.\n- 문제가 생기면 증상이 아니라 원인을 찾아 구조를 바꿨습니다.\n- 다음에는 사용자 관점의 화면 흐름을 먼저 설계해 재작업을 줄이겠습니다.";
 /* 시작 · 라우터 · 첫 화면 설정 · 관리자(설정/발행/백업) */
 (function(){
 const St=Store,{S,esc,today,fmtD,diffDays}=St;
@@ -187,6 +188,7 @@ V.settings={async render(){
 
   <div class="card sec" id="projCard"><h2>포트폴리오 프로젝트</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 메인에 위에서부터 이 순서대로 나와요. 계정 · 대외활동 · 공모전 · 기획 프로젝트를 섞어서 넣고, 중요한 것일수록 큰 카드로 골라 주세요. 내용은 경력 상세의 "이력 정리"와 기획 프로젝트 상세에서 써요.</p><div id="pjL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="pjAdd">+ 프로젝트 추가</button></div></div>
 
+  <div class="card sec" id="devCard"><h2>개발 과정</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 맨 위 "개발 과정" 버튼을 누르면 보이는 내용이에요. 비우고 저장하면 버튼이 사라져요.<br>쓰는 법: <b>#</b> 제목, <b>##</b> 큰 소제목, <b>###</b> 작은 소제목, <b>-</b> 목록, <b>**굵게**</b>, <b>&gt;</b> 강조 문장, <b>| 칸 | 칸 |</b> 표 (첫 줄이 머리글)</p><textarea id="dvT" rows="18" style="font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.6">${esc(se.devlog||'')}</textarea><div class="row" style="margin-top:10px;gap:8px"><button class="btn pri sm" id="dvS">저장</button><button class="btn ghost sm" id="dvR">기본 내용으로 되돌리기</button></div></div>
   <div class="card sec" id="toolCard"><h2>툴 · 사용 능력</h2><p class="sm mut" style="margin:6px 0 12px">포트폴리오 첫 장, 사진 아래에 원그래프로 보여요. 숙련도를 0~100%로 적어 주세요. 메모 칸은 나만 봐요.</p><div id="tlL"></div><div class="row" style="margin-top:10px"><button class="btn sm" id="tlAdd">+ 툴 추가</button><button class="btn sm pri" id="tlSave">툴 저장</button></div></div>
 
   <div class="card sec" id="syncCard"><h2>기기 간 자동 동기화</h2><p class="sm mut" style="margin:6px 0 14px">켜 두면 컴퓨터·휴대폰 어디서 저장하든 몇 초 뒤 비공개 GitHub 저장소에 올라가고, 다른 기기는 열 때 자동으로 받아와요. 위 "포트폴리오 발행"의 GitHub 사용자 이름·토큰을 같이 써요.</p>
@@ -274,6 +276,9 @@ V.settings={async render(){
     openModal(head('프로젝트 추가','눌러서 맨 아래에 추가해요. 순서는 목록에서 ↑↓로 바꿔요')+`<input id="pcQ" placeholder="검색" style="margin-bottom:10px"><div id="pcR" style="max-height:55vh;overflow:auto;display:grid;gap:2px"></div><div class="mfoot"><span></span><button class="btn" data-close>닫기</button></div>`);
     const dr=()=>{const q=$('#pcQ').value.toLowerCase();$('#pcR').innerHTML=items.filter(x=>!q||(x[1]+x[2]).toLowerCase().includes(q)).map(([k,t,l])=>`<button class="btn ghost" style="justify-content:flex-start;text-align:left" data-pa="${esc(k)}"><span class="tag">${esc(t)}</span>&nbsp;${esc(l)}</button>`).join('');
       $$('[data-pa]').forEach(b=>b.onclick=()=>{const r=b.dataset.pa;se.pfProjects=[...(se.pfProjects||[]),{ref:r,size:2,logo:true}];if(r.startsWith('s:')){const x=(S.school||[]).find(y=>'s:'+y.id===r);if(x&&!x.public){x.public=true;St.save('school')}}St.save('settings');b.remove();toast('추가했어요');pjDraw()})};$('#pcQ').oninput=dr;dr()}}
+  /* 개발 과정 */
+  if($('#dvS')){$('#dvS').onclick=()=>{se.devlog=$('#dvT').value;St.save('settings');toast(se.devlog.trim()?'저장했어요. 발행하면 포트폴리오에 반영돼요':'비웠어요. 버튼이 사라져요')};
+    $('#dvR').onclick=async()=>{if(!(await ask('지금 쓴 내용을 지우고 기본 내용으로 되돌릴까요?','되돌리기',true)))return;$('#dvT').value=DEVLOG0}}
   /* 툴 */
   const LV=[['3','능숙'],['2','활용'],['1','기초']];
   const pctOf=t=>t.pct!=null&&t.pct!==''?+t.pct:({3:90,2:70,1:40})[t.level]||70;
@@ -409,6 +414,7 @@ function restoreGH(){try{const k=JSON.parse(localStorage.getItem(GHK)||'null');c
     const rec=['projects','works','data'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)&&!['resume','cases','honors','careers','fame','tools','school'].includes(k)));
     if(ly.order.includes('collabs')){ly.order=ly.order.filter(k=>k!=='collabs');ly.order.push('collabs')}
     St.save('careers');St.save('settings')}
+  if(S.settings.devlog===undefined){S.settings.devlog=DEVLOG0;St.save('settings')}
   if(!S.profile.onboarded)onboarding();else route();
   if(window.Sync&&Sync.ready())Sync.check();
 })();

@@ -38,6 +38,7 @@ async function render(){
   const order=['projects',...LY.order.filter(k=>k!=='projects'&&!DROP.includes(k))].concat(['works','data','certs','collabs','products','trends','apps','essays','docs','refs','ideas','events'].filter(k=>!LY.order.includes(k)));
   if(order.includes('collabs')){order.splice(order.indexOf('collabs'),1);order.push('collabs')}/* 함께한 브랜드는 맨 밑 */
   $('#pnav').innerHTML=navHTML();
+  {const ob=$('#devBtn');if(ob)ob.remove();if(D.devlog){$('#pnav').insertAdjacentHTML('afterend','<button type="button" class="btn sm devb" id="devBtn">개발 과정</button>');$('#devBtn').onclick=()=>openModal(`<div class="devlog">${mdLite(D.devlog)}</div>`,{wide:true})}}
   const blocks={
     projects:()=>projectsHTML(PJ,C,W),
     certs:()=>`<section class="band alt" id="certs"><div class="wrap"><h2>자격증</h2><p class="lead">취득한 자격과 어학 성적</p><div class="certs">${D.certs.map(c=>`<div class="cert"><span class="tag">${esc(c.kind)}</span><h3>${esc(c.name)}</h3>${c.grade?`<p class="gr">${esc(c.grade)}</p>`:''}<p class="sm mut">${[c.issuer,c.date?fmtD(c.date):'',c.expiry?fmtD(c.expiry)+'까지':''].filter(Boolean).map(esc).join(' · ')}</p>${c._f?`<a class="sm" href="${esc(c._f)}" target="_blank" rel="noopener">자격증 보기</a>`:''}</div>`).join('')}</div></div></section>`,
@@ -127,6 +128,19 @@ function embModal(key){const [cid,eid]=String(key).split('|');const c=(D.careers
   openModal(head(e.title||'참여한 결과물',`${esc(c.title)} · 참여`)+`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start"><div>${media(e.url,[],'')}<a class="btn sm" style="margin-top:10px" href="${esc(e.url)}" target="_blank" rel="noopener">원본 보기 ↗</a></div>
     <div class="stack"><span class="tag">직접 만든 게시물이 아니라 참여한 결과물이에요</span>${emKpi(e)}${e.insight?`<div><h4>인사이트</h4><p style="margin-top:6px;white-space:pre-wrap">${esc(e.insight)}</p></div>`:''}${e.role?`<div><h4>내가 한 일</h4><p style="margin-top:6px">${esc(e.role)}</p></div>`:''}${e.contribs.length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(e.contribs)}</div>`:''}</div></div>`,{wide:true})}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-emb]');if(b){ev.preventDefault();ev.stopPropagation();embModal(b.dataset.emb)}},true);
+/* 개발 과정: 간단한 마크다운 → HTML */
+function mdLite(src){const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const L=String(src).split(/\r?\n/);let h='',i=0;
+  while(i<L.length){const l=L[i];
+    if(!l.trim()){i++;continue}
+    let m;
+    if((m=l.match(/^(#{1,3})\s+(.*)/))){const n=m[1].length;h+=`<h${n+1} class="dl-h${n}">${inl(m[2])}</h${n+1}>`;i++;continue}
+    if(/^>\s?/.test(l)){h+=`<p class="dl-q">${inl(l.replace(/^>\s?/,''))}</p>`;i++;continue}
+    if(/^\|/.test(l)){const rows=[];while(i<L.length&&/^\|/.test(L[i])){const c=L[i].replace(/^\||\|\s*$/g,'').split('|').map(x=>x.trim());if(!c.every(x=>/^:?-{2,}:?$/.test(x)))rows.push(c);i++}
+      h+=`<div class="dl-tw"><table class="dl-t">${rows.map((r,ri)=>`<tr>${r.map(x=>ri?`<td>${inl(x)}</td>`:`<th>${inl(x)}</th>`).join('')}</tr>`).join('')}</table></div>`;continue}
+    if(/^\s*[-*]\s+/.test(l)){let s='';while(i<L.length&&/^\s*[-*]\s+/.test(L[i])){s+=`<li>${inl(L[i].replace(/^\s*[-*]\s+/,''))}</li>`;i++}h+=`<ul class="dl-l">${s}</ul>`;continue}
+    if(/^\s*\d+[.)]\s+/.test(l)){let s='';while(i<L.length&&/^\s*\d+[.)]\s+/.test(L[i])){s+=`<li>${inl(L[i].replace(/^\s*\d+[.)]\s+/,''))}</li>`;i++}h+=`<ol class="dl-l">${s}</ol>`;continue}
+    let p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,3}\s|>|\||\s*[-*]\s|\s*\d+[.)]\s)/.test(L[i])){p.push(inl(L[i]));i++}h+=`<p>${p.join('<br>')}</p>`}
+  return h}
 function kindKey(c){return c.acct?'acct':c.contest?'contest':/대외/.test(c.type||'')?'ext':/교내/.test(c.type||'')?'campus':'etc'}
 function kindOf(c){return c.acct?'내 계정':c.contest?'공모전':(c.type||'활동')}
 function oneLine(c){const x=c.cs||{};return c.acct?(x.theme||c.headline):c.contest?(x.idea||x.theme||c.headline):(x.background||c.headline)}
