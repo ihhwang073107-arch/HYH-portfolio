@@ -227,16 +227,20 @@ const CFIELDS=()=>[
   {k:'public',label:'포트폴리오에 공개',t:'toggle',def:true},
   {k:'featured',label:'대표 경력으로 강조',t:'toggle'}
 ];
+/* 경력 기본 정보 칸 값 (추가 창 · 상세 창 공통) */
+function cVals(c){const ctv={};fRows().filter(r=>!BUILTIN[r.k]).forEach(r=>ctv['ct_'+r.k]=((c.ctags||{})[r.k]||[]).slice());return Object.assign({public:true},c,ctv,{period:c.start?(fmtD(c.start)+(c.end?' ~ '+(c.end==='now'?'현재':fmtD(c.end)):'')):''})}
+/* '주요 역할 · 성과'는 이력 정리 칸과 겹쳐서 숨김 (내용은 그대로 보관) */
+const hideRole=()=>{const r=$('#ff_role');if(r){const l=r.closest('label,.f');if(l)l.hidden=true}};
 function edit(c,isNew){
   const ex=c.id?S.careers.find(x=>x.id===c.id):null;
-  const ctv={};fRows().filter(r=>!BUILTIN[r.k]).forEach(r=>ctv['ct_'+r.k]=((c.ctags||{})[r.k]||[]).slice());
-  const v=Object.assign({public:true},c,ctv,{period:c.start?(fmtD(c.start)+(c.end?' ~ '+(c.end==='now'?'현재':fmtD(c.end)):'')):''});
+  if(ex){detail(ex.id);return}/* 고치기는 상세 창 안에서 한 번에 */
+  const v=cVals(c);
   HON=(c.honors||[]).map(h=>({...h}));
   openModal(head(ex?'경력 수정':'경력 추가',isNew?'자동으로 채운 내용이에요. 확인하고 저장하세요.':'')+form(CFIELDS(),v)+`<div class="mfoot"><span>${!ex&&St.aiReady()?'<button class="btn ghost sm" id="cAi">AI로 다시 분류</button>':''}</span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="cSave">저장</button></div></div>`);
-  drawHon();wireForm();$('#honAdd').onclick=()=>{HON.push({kind:St.L('수상'),label:''});drawHon()};
+  drawHon();wireForm();hideRole();$('#honAdd').onclick=()=>{HON.push({kind:St.L('수상'),label:''});drawHon()};
   const aiB=$('#cAi');if(aiB)aiB.onclick=()=>withAI(aiB,async()=>{const t=$('#ff_title').value+' '+$('#ff_period').value+' '+$('#ff_role').value;const d=await aiParse(t);closeModal();edit(Object.assign({},collectC(),d),true)});
   $('#cSave').onclick=()=>{const d=collectC();if(!d.title){toast('활동명을 적어주세요');return}
-    if(ex){Object.assign(ex,d)}else S.careers.push(Object.assign({id:St.uid(),notes:[],pf:null},d));St.save('careers');closeModal();toast('저장했어요');if(location.hash==='#careers')V.careers.render()};
+    const nc=Object.assign({id:St.uid(),notes:[],pf:null},d);S.careers.push(nc);St.save('careers');toast('저장했어요 — 이어서 이력 정리를 채워요');if(location.hash==='#careers')V.careers.render();detail(nc.id)};
 }
 function collectC(){const d=collect(CFIELDS());d.ctags={};fRows().filter(r=>!BUILTIN[r.k]).forEach(r=>{const a=d['ct_'+r.k]||[];a.forEach(x=>{if(!rOpts(r).includes(x)){rOpts(r).push(x);saveRows()}});d.ctags[r.k]=a;delete d['ct_'+r.k]});const p=St.parsePeriod(d.period.replace(/현재|진행중|진행 중/,'현재'));d.start=p.start;d.end=/현재/.test(d.period)?'now':p.end;delete d.period;d.honors=HON.filter(h=>h.label.trim());return d}
 
@@ -307,14 +311,14 @@ async function detail(id){
   const PH=[];for(const f of c.photos||[]){const u=await St.fileURL(f);if(u)PH.push({f,u})}
   const files=[];for(const f of c.files||[]){const fi=await St.getFile(f);if(fi)files.push({fi,u:await St.fileURL(f)})}
   openModal(head(c.title,`${fmtPeriod(c)} · ${esc(c.type)} · ${esc(c.scope||'')}`)+`
-  <div class="row" style="gap:4px;margin-bottom:14px"><span class="tag">${esc(c.type)}</span><span class="tag">${esc(c.scope||'')}</span>${honorTags(c)}${(c.fields||[]).map(f=>`<span class="tag">${esc(f)}</span>`).join(' ')}<button class="btn ghost sm" id="cTagEd" style="min-height:28px">✎ 이름 · 분류 고치기</button></div>
+  <details class="card cbasic" id="cBasic" style="background:var(--s2);margin-bottom:14px" ${c._new?'open':''}><summary><span class="row" style="gap:4px;display:inline-flex;flex-wrap:wrap"><b style="margin-right:6px">기본 정보</b><span class="tag">${esc(c.type)}</span><span class="tag">${esc(c.scope||'')}</span><span class="tag">${fmtPeriod(c)}</span>${honorTags(c)}</span><span class="sm dim" id="cBasicMsg">눌러서 고치기 · 고치면 바로 저장돼요</span></summary><div style="margin-top:12px">${form(CFIELDS(),cVals(c))}</div></details>
   <p>${esc(c.role||'')}</p>
   <div class="sec" id="lwSec"><div class="row between"><div><h3>연결된 제작물 ${ws.length}</h3><p class="sm mut">⭐ 누른 순서가 포트폴리오 '대표 콘텐츠' 순서예요 (글 속 [1] [2] 번호와 같아요)</p></div><div class="row"><button class="btn sm" id="cWLink">기존 제작물 여러 개 연결</button><button class="btn sm" id="cSLink">과제·기획 프로젝트 연결</button><button class="btn sm" id="cWork">+ 제작물 추가</button></div></div><div id="lwWrap"></div></div>
   ${caseCard(c)}
   <div class="sec"><div class="row between"><h3>활동 기록</h3><span class="sm dim">생각나는 대로 적어두면 요약은 AI가 해요</span></div>
     <form class="quick" id="nForm" style="margin:10px 0"><input id="nIn" placeholder="예: 카드뉴스 템플릿 새로 만듦, 팔로워 반응 좋았음" aria-label="활동 기록"><input type="date" id="nDate" value="${today()}" style="width:160px"><button class="btn pri sm">기록</button></form>
     <div class="log">${(c.notes||[]).slice().reverse().map(n=>`<div class="it"><span class="dt sm dim">${fmtD(n.date)}</span><span>${esc(n.text)}</span><button class="btn ghost sm" data-nx="${n.id}" aria-label="삭제">×</button></div>`).join('')||'<p class="sm dim">아직 기록이 없어요.</p>'}</div></div>
-  <div class="sec card" style="background:var(--s2)"><div class="row between"><div><h3>포트폴리오용 요약</h3><p class="sm mut">포트폴리오에는 이 문장으로 깔끔하게 들어가요</p></div><button class="btn sm" id="pfGen">${c.pf?'AI로 다시 요약':'AI로 요약 만들기'}</button></div>
+  <div class="sec card" hidden style="background:var(--s2)"><div class="row between"><div><h3>포트폴리오용 요약</h3><p class="sm mut">포트폴리오에는 이 문장으로 깔끔하게 들어가요</p></div><button class="btn sm" id="pfGen">${c.pf?'AI로 다시 요약':'AI로 요약 만들기'}</button></div>
     <label class="f" style="margin-top:12px">한 줄 소개<input id="pfH" value="${esc(pf.headline)}"></label>
     <label class="f" style="margin-top:10px">핵심 성과 (줄마다 하나)<textarea id="pfB">${esc((pf.bullets||[]).join('\n'))}</textarea></label>
     <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn sm" id="pfSave">요약 저장</button></div></div>
@@ -335,8 +339,12 @@ async function detail(id){
   $('#pfGen').onclick=e=>withAI(e.target,async()=>{c.pf=await pfAI(c);St.save('careers');$('#pfH').value=c.pf.headline;$('#pfB').value=c.pf.bullets.join('\n');toast('요약을 만들었어요')});
   $('#cAna').onclick=e=>withAI(e.target,async()=>{c.ai=await anaAI(c);St.save('careers');$('#anaOut').innerHTML=anaHTML(c.ai)});
   $('#cPub').onchange=e=>{c.public=e.target.checked;St.save('careers')};
-  $('#cEdit').onclick=()=>edit(c);
-  $('#cTagEd').onclick=()=>tagEdit(id,()=>detail(id));
+  {const ce=$('#cEdit');if(ce)ce.onclick=()=>{const b=$('#cBasic');b.open=true;b.scrollIntoView({behavior:'smooth',block:'start'})}}
+  /* 기본 정보: 상세 창 안에서 바로 고치고 자동 저장 */
+  HON=(c.honors||[]).map(h=>({...h}));drawHon();wireForm();hideRole();if($('#honAdd'))$('#honAdd').onclick=()=>{HON.push({kind:St.L('수상'),label:''});drawHon()};
+  {let tm=0;const box=$('#cBasic');const go=()=>{clearTimeout(tm);tm=setTimeout(()=>{let d;try{d=collectC()}catch(e){return}if(!d.title){toast('활동명은 비울 수 없어요');return}Object.assign(c,d);St.save('careers');const m=$('#cBasicMsg');if(m)m.textContent='저장됨 '+new Date().toTimeString().slice(0,5)},500)};
+    if(box){['input','change'].forEach(ev=>box.addEventListener(ev,go));box.addEventListener('click',e=>{if(e.target.closest('.form button,.chips button,[data-opt]'))go()})}}
+  {const te=$('#cTagEd');if(te)te.onclick=()=>tagEdit(id,()=>detail(id))}
   const h2=$('#mbody .mhead h2');if(h2){h2.title='눌러서 이름 고치기';h2.style.cursor='text';h2.onclick=()=>tagEdit(id,()=>detail(id))}
   wireCase(c,id);
   $('#cWork').onclick=()=>V.works.edit({careerId:id});

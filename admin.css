@@ -228,3 +228,8 @@ body:has(#lockScr:not([hidden])) .pubfab,body:has(.modal:not([hidden])) .pubfab{
 .lw.clip .lwc:nth-child(n+9){display:none}
 .pkc.off{opacity:.55}.pkc.off>b{background:var(--mut,#999)}
 .sk-th{display:grid;place-items:center;aspect-ratio:4/3;border-radius:10px;background:var(--s2);font-size:12px;font-weight:800;color:var(--mut)}
+/* 경력 상세 안 기본 정보 (펼쳐서 바로 고치기) */
+.cbasic>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.cbasic>summary::-webkit-details-marker{display:none}
+.cbasic>summary::after{content:'고치기 ▾';font-size:12px;font-weight:700;opacity:.6}
+.cbasic[open]>summary::after{content:'접기 ▴'}

@@ -168,14 +168,19 @@ const WFIELDS=(w={})=>[
 function edit(w){
   const ex=w.id?S.works.find(x=>x.id===w.id):null;
   const v=Object.assign({kind:'릴스/숏폼',platform:'인스타그램',channel:'mine',account:(S.profile.sns[0]||{}).handle||'',uploadDate:today(),public:true},w);
-  openModal(head(ex?'제작물 수정':'제작물 추가','링크만 넣어도 돼요. 나머지는 나중에 채워도 괜찮아요.')+form(WFIELDS(v),v)+`<div class="card mx" style="background:var(--s2);margin-top:14px"><div class="row between"><div><h3>성과 숫자 <span class="sm dim">(선택)</span></h3><p class="sm mut">${ex?'새로 확인한 숫자를 기록해요. 지난 기록은 제작물 상세 화면에 있어요.':'지금 아는 숫자만 넣어도 돼요. 같은 영상을 틱톡에도 올렸으면 줄을 추가해요.'}</p></div><button type="button" class="btn sm" id="mxAdd">+ 다른 플랫폼 숫자</button></div><div id="mxRows" class="stack" style="gap:8px;margin-top:10px"></div></div><div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="wSave">저장</button></div></div>`,{wide:true});
+  openModal(head(ex?'제작물 수정':'제작물 추가','링크만 넣어도 돼요. 나머지는 나중에 채워도 괜찮아요.')+form(WFIELDS(v),v)+`<div class="card mx" style="background:var(--s2);margin-top:14px"><div class="row between"><div><h3>성과 숫자 <span class="sm dim">(선택)</span></h3><p class="sm mut">${ex?'새로 확인한 숫자를 기록해요. 지난 기록은 제작물 상세 화면에 있어요.':'지금 아는 숫자만 넣어도 돼요. 같은 영상을 틱톡에도 올렸으면 줄을 추가해요.'}</p></div><button type="button" class="btn sm" id="mxAdd">+ 다른 플랫폼 숫자</button></div><div id="mxRows" class="stack" style="gap:8px;margin-top:10px"></div><p class="sm dim" style="margin-top:6px">날짜는 오늘로 자동 기록돼요</p></div>
+  <div class="card" style="background:var(--s2);margin-top:14px"><h3>포트폴리오 케이스 <span class="sm dim">(선택 · 나중에 써도 돼요)</span></h3><div class="form" style="grid-template-columns:1fr;margin-top:8px">
+    <label class="f full">What · 무엇을, 왜 만들었나요<textarea id="wc_goal" rows="2">${esc(v.goal||'')}</textarea></label>
+    <label class="f full">How · 내가 구체적으로 한 일<textarea id="wc_how" rows="2">${esc(v.how||'')}</textarea></label>
+    <label class="f full">Result · 숫자가 말해 주는 것<textarea id="wc_meaning" rows="2">${esc(v.meaning||'')}</textarea></label>
+    <label class="f full">Next · 다음엔 이렇게<textarea id="wc_next" rows="2">${esc(v.next||'')}</textarea></label></div></div><div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="wSave">저장</button></div></div>`,{wide:true});
   wireForm();
   /* 성과 숫자를 저장과 한 번에: 플랫폼마다 한 줄 */
   let MX=[{p:v.platform,d:today(),m:{}}],mxTouched=false;
   const mxKeys=()=>St.metricsFor(($('#ff_kind')||{}).value||v.kind);
-  const mxRead=()=>{$$('#mxRows .mxr').forEach((r,i)=>{const o=MX[i];if(!o)return;o.p=r.querySelector('[data-mp]').value;o.d=r.querySelector('[data-md]').value||today();r.querySelectorAll('[data-mk]').forEach(inp=>{o.m[inp.dataset.mk]=inp.value})})};
+  const mxRead=()=>{$$('#mxRows .mxr').forEach((r,i)=>{const o=MX[i];if(!o)return;o.p=r.querySelector('[data-mp]').value;o.d=today();r.querySelectorAll('[data-mk]').forEach(inp=>{o.m[inp.dataset.mk]=inp.value})})};
   const mxDraw=()=>{const K=mxKeys();const P=[...new Set([...St.PLATFORMS])];
-    $('#mxRows').innerHTML=MX.map((o,i)=>`<div class="mxr"><label class="f"><span>플랫폼</span><select data-mp>${[o.p,...P].filter((x,j,a)=>x&&a.indexOf(x)===j).map(p=>`<option ${p===o.p?'selected':''}>${esc(p)}</option>`).join('')}</select></label><label class="f"><span>확인한 날</span><input type="date" data-md value="${o.d}"></label>${K.map(k=>`<label class="f"><span>${esc(St.METRICS[k]||k)}</span><input data-mk="${k}" type="number" inputmode="decimal" step="any" value="${esc(o.m[k]||'')}"></label>`).join('')}${i?`<button type="button" class="btn ghost sm" data-mxx="${i}" aria-label="이 줄 빼기">×</button>`:''}</div>`).join('');
+    $('#mxRows').innerHTML=MX.map((o,i)=>`<div class="mxr"><label class="f"><span>플랫폼</span><select data-mp>${[o.p,...P].filter((x,j,a)=>x&&a.indexOf(x)===j).map(p=>`<option ${p===o.p?'selected':''}>${esc(p)}</option>`).join('')}</select></label>${K.map(k=>`<label class="f"><span>${esc(St.METRICS[k]||k)}</span><input data-mk="${k}" type="number" inputmode="decimal" step="any" value="${esc(o.m[k]||'')}"></label>`).join('')}${i?`<button type="button" class="btn ghost sm" data-mxx="${i}" aria-label="이 줄 빼기">×</button>`:''}</div>`).join('');
     $$('#mxRows [data-mxx]').forEach(b=>b.onclick=()=>{mxRead();MX.splice(+b.dataset.mxx,1);mxDraw()});
     const s0=$('#mxRows .mxr [data-mp]');if(s0)s0.onchange=()=>{mxTouched=true}};
   mxDraw();
@@ -202,6 +207,7 @@ function edit(w){
     const prevC=ex?ex.collabId:'';
     if(ex)Object.assign(ex,d);else{const n=Object.assign({id:St.uid(),metrics:[],rating:0,tried:'',regret:'',next:'',insight:''},d);S.works.push(n);w.id=n.id}
     const wid=ex?ex.id:w.id;
+    {const tg=S.works.find(x=>x.id===wid);if(tg)['goal','how','meaning','next'].forEach(k=>{const el=$('#wc_'+k);if(el)tg[k]=el.value.trim()})}
     {mxRead();const tgt=S.works.find(x=>x.id===wid);if(tgt)MX.forEach(o=>{const r={date:o.d||today(),platform:o.p||tgt.platform};let n=0;for(const k in o.m){const val=String(o.m[k]).replace(/,/g,'').trim();if(val!==''&&!isNaN(+val)){r[k]=+val;n++}}if(n)(tgt.metrics=tgt.metrics||[]).push(r)})}
     if(prevC!==d.collabId){S.collabs.forEach(c=>{if(c.id===prevC)c.workIds=(c.workIds||[]).filter(x=>x!==wid)});const c=S.collabs.find(x=>x.id===d.collabId);if(c&&!(c.workIds||[]).includes(wid))c.workIds=[...(c.workIds||[]),wid];St.save('collabs')}
     St.save('works');closeModal();toast('저장했어요');if(location.hash==='#works')V.works.render();if(w._after)w._after(w.id)};
