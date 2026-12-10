@@ -122,6 +122,8 @@ V.settings={async render(){
       <label class="f full">첫 화면 강조 3개 (쉼표로 구분 · 비우면 자동: 대표 수상 · 브랜드 협업 수 · 최고 조회수)<input id="pHs" value="${esc((p.heroStats||[]).join(', '))}" placeholder="여성가족부장관상, 브랜드 협업 19건, 릴스 32만 뷰"></label>
       <label class="f">표지 큰 글자<input id="pCw" value="${esc(p.coverWord||'')}" placeholder="Portfolio."></label>
       <label class="f">표지 아래 세 단어<input id="pCws" value="${esc(p.coverWords||'')}" placeholder="Plan. Shoot. Prove."></label>
+      <label class="f">사진 누르면 나오는 글 · 제목<input id="pPhT" value="${esc(p.photoTitle||'')}" placeholder="예: 안녕하세요, 황이현입니다"></label>
+      <label class="f full">사진 누르면 나오는 글 · 내용 (비우면 자기소개가 들어가요)<textarea id="pPhN" rows="3" placeholder="사진을 누르면 유리 카드로 떠요">${esc(p.photoNote||'')}</textarea></label>
       <label class="f">마지막 장 · 작은 글씨<input id="pClK" value="${esc(p.closeKick!=null?p.closeKick:'끝까지 봐 주셔서')}" placeholder="끝까지 봐 주셔서"></label>
       <label class="f">마지막 장 · 큰 글씨<input id="pClH" value="${esc(p.closeTitle!=null?p.closeTitle:'감사합니다.')}" placeholder="감사합니다."></label>
       <label class="f full">마지막 장 · 한 줄 (비우면 한 줄 소개가 들어가요)<input id="pClT" value="${esc(p.closeText||'')}" placeholder="예: 브랜드의 다음 이야기를 함께 만들고 싶어요"></label>
@@ -250,7 +252,7 @@ V.settings={async render(){
     cutoutDialog(f,setCover)};
   $('#sPh').onclick=async()=>{const [f]=await pick('image/*');if(!f)return;photoId=await St.putFile(f);const u=await St.fileURL(photoId);$('#sPh').style.backgroundImage=`url('${u}')`;acc=await accentFrom(f);applyAccent(acc)};
   $('#edAdd').onclick=()=>{ED.push({school:'',major:'',period:''});drawEd()};$('#snsAdd').onclick=()=>{SNS.push({platform:'인스타그램',handle:'',url:''});drawSns()};
-  $('#pSave').onclick=async()=>{Object.assign(p,{heroStats:$('#pHs').value.split(/[,·]/).map(x=>x.trim()).filter(Boolean).slice(0,3),name:$('#pName').value.trim(),nameEn:$('#pEn').value.trim(),tagline:$('#pTl').value.trim(),coverWord:$('#pCw').value.trim(),coverWords:$('#pCws').value.trim(),closeKick:$('#pClK').value.trim(),closeTitle:$('#pClH').value.trim(),closeText:$('#pClT').value.trim(),bio:$('#pBio').value.trim(),intro:$('#pIntro').value.trim(),email:$('#pMail').value.trim(),phone:$('#pPhone').value.trim(),showEmail:$('#pShowMail').checked,showPhone:$('#pShowPhone').checked,education:ED.filter(e=>e.school.trim()),sns:SNS.filter(s=>s.handle.trim()||s.url.trim()),photo:photoId,cover:coverId,accent:acc});await St.saveNow('profile');side();toast('프로필 저장')};
+  $('#pSave').onclick=async()=>{Object.assign(p,{heroStats:$('#pHs').value.split(/[,·]/).map(x=>x.trim()).filter(Boolean).slice(0,3),name:$('#pName').value.trim(),nameEn:$('#pEn').value.trim(),tagline:$('#pTl').value.trim(),coverWord:$('#pCw').value.trim(),coverWords:$('#pCws').value.trim(),closeKick:$('#pClK').value.trim(),photoTitle:$('#pPhT').value.trim(),photoNote:$('#pPhN').value.trim(),closeTitle:$('#pClH').value.trim(),closeText:$('#pClT').value.trim(),bio:$('#pBio').value.trim(),intro:$('#pIntro').value.trim(),email:$('#pMail').value.trim(),phone:$('#pPhone').value.trim(),showEmail:$('#pShowMail').checked,showPhone:$('#pShowPhone').checked,education:ED.filter(e=>e.school.trim()),sns:SNS.filter(s=>s.handle.trim()||s.url.trim()),photo:photoId,cover:coverId,accent:acc});await St.saveNow('profile');side();toast('프로필 저장')};
   const saveAI=()=>{const m=$('#aiM').value.trim();Object.assign(ai,{provider:$('#aiP').value,model:m,auto:!m,cands:null,noThinkCfg:false,key:$('#aiK').value.trim(),speed:$('#aiSp').value});St.save('settings')};
   $('#aiS').onclick=()=>{saveAI();toast('AI 설정 저장')};
   $('#aiT').onclick=e=>{saveAI();withAI(e.target,async()=>{const r=await St.ai('연결 테스트입니다. "연결됐어요" 라고만 답하세요.');toast('응답: '+r.slice(0,40))})};
@@ -277,7 +279,7 @@ V.settings={async render(){
     const dr=()=>{const q=$('#pcQ').value.toLowerCase();$('#pcR').innerHTML=items.filter(x=>!q||(x[1]+x[2]).toLowerCase().includes(q)).map(([k,t,l])=>`<button class="btn ghost" style="justify-content:flex-start;text-align:left" data-pa="${esc(k)}"><span class="tag">${esc(t)}</span>&nbsp;${esc(l)}</button>`).join('');
       $$('[data-pa]').forEach(b=>b.onclick=()=>{const r=b.dataset.pa;se.pfProjects=[...(se.pfProjects||[]),{ref:r,size:2,logo:true}];if(r.startsWith('s:')){const x=(S.school||[]).find(y=>'s:'+y.id===r);if(x&&!x.public){x.public=true;St.save('school')}}St.save('settings');b.remove();toast('추가했어요');pjDraw()})};$('#pcQ').oninput=dr;dr()}}
   /* 개발 과정 */
-  if($('#dvS')){$('#dvS').onclick=()=>{se.devlog=$('#dvT').value;se.devLabel=$('#dvL').value.trim();St.save('settings');toast(se.devlog.trim()?'저장했어요. 발행하면 포트폴리오에 반영돼요':'비웠어요. 버튼이 사라져요')};
+  if($('#dvS')){$('#dvS').onclick=()=>{se.devlog=$('#dvT').value;se.devlogV=window.DEVLOG_V;se.devLabel=$('#dvL').value.trim();St.save('settings');toast(se.devlog.trim()?'저장했어요. 발행하면 포트폴리오에 반영돼요':'비웠어요. 버튼이 사라져요')};
     $('#dvR').onclick=async()=>{if(!(await ask('지금 쓴 내용을 지우고 기본 내용으로 되돌릴까요?','되돌리기',true)))return;$('#dvT').value=DEVLOG0}}
   /* 툴 */
   const LV=[['3','능숙'],['2','활용'],['1','기초']];
@@ -361,7 +363,7 @@ async function publish(btn){
     /* 3. 올릴 파일 고르기 (이미 같은 파일이 있으면 건너뜀) */
     const pre=St.buildPortfolio(null);const ids=new Set();
     const addId=x=>{if(x&&String(x).startsWith('f_'))ids.add(x)};
-    addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.careers||[]).forEach(c=>{if(c.cs)addId(c.cs.cover);addId(c.logo)});(pre.school||[]).forEach(x=>{addId(x.cover);(x.files||[]).forEach(addId)});(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
+    addId(pre.profile.photo);addId(pre.profile.cover);addId(pre.music&&pre.music.file);pre.docs.forEach(d=>addId(d.file));(pre.careers||[]).forEach(c=>{if(c.cs)addId(c.cs.cover);addId(c.logo);(c.photos||[]).forEach(addId)});(pre.school||[]).forEach(x=>{addId(x.cover);(x.files||[]).forEach(addId)});(pre.certs||[]).forEach(c=>addId(c.file));pre.collabs.forEach(c=>addId(c.logo));pre.refs.forEach(r=>r.images.forEach(addId));pre.works.forEach(w=>(w.plans||[]).forEach(addId));pre.works.forEach(w=>{w.images.forEach(addId);addId(w.thumb);addId(w.video)});pre.products.forEach(p=>addId(p.photo));
     const map={},todo=[];
     for(const id of ids){const f=await St.getFile(id);if(!f)continue;if(/^video\//.test(f.type||'')){say('영상 파일은 건너뜀: '+f.name+' → 제작물에 영상 링크를 넣어 주세요');continue}if(f.size>18*1024*1024){say('건너뜀(18MB 초과): '+f.name+' → 큰 영상은 유튜브·인스타 링크로 연결하세요');continue}
       const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');const path='media/'+id+'.'+ext;map[id]=path;
@@ -418,7 +420,7 @@ function restoreGH(){try{const k=JSON.parse(localStorage.getItem(GHK)||'null');c
     const rec=['projects','works','data'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)&&!['resume','cases','honors','careers','fame','tools','school'].includes(k)));
     if(ly.order.includes('collabs')){ly.order=ly.order.filter(k=>k!=='collabs');ly.order.push('collabs')}
     St.save('careers');St.save('settings')}
-  if(S.settings.devlog===undefined||String(S.settings.devlog).trim()===window.DEVLOG_OLD.trim()){S.settings.devlog=DEVLOG0;St.save('settings')}
+  if(S.settings.devlog===undefined||(S.settings.devlogV||0)<window.DEVLOG_V){S.settings.devlog=DEVLOG0;S.settings.devlogV=window.DEVLOG_V;St.save('settings')}/* 새 기본 글로 한 번 바꿈 */
   if(!S.profile.onboarded)onboarding();else route();
   if(window.Sync&&Sync.ready())Sync.check();
 })();

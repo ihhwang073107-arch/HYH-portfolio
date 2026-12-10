@@ -28,7 +28,7 @@ async function render(){
   const SCH=D.school||[];const PJ=(D.projects||[]).map(x=>({...x,o:x.t==='c'?C.find(c=>c.id===x.id):SCH.find(y=>y.id===x.id)})).filter(x=>x.o);
   const show={projects:sec.projects!==false&&PJ.length,fame:sec.fame&&W.some(w=>w.metrics.views),works:sec.works&&W.length,data:(sec.formats&&(D.formats||[]).length)||(sec.growth&&(D.followers||[]).length),collabs:sec.collabs&&(D.collabs||[]).length,products:sec.products&&(D.products||[]).length,trends:sec.trends&&(D.trends||[]).length};
   Object.assign(show,{certs:sec.certs!==false&&(D.certs||[]).length,apps:sec.apps!==false&&(D.apps||[]).length,essays:sec.essays!==false&&(D.essays||[]).length,docs:sec.docs!==false&&(D.docs||[]).length,refs:sec.refs!==false&&(D.refs||[]).length,ideas:sec.ideas!==false&&(D.ideas||[]).length,events:sec.events!==false&&(D.events||[]).length});
-  for(const c of D.careers||[]){if(c.cs&&c.cs.cover)c.cs._c=await src(c.cs.cover);c._logo=c.logo?await src(c.logo):''}
+  for(const c of D.careers||[]){if(c.cs&&c.cs.cover)c.cs._c=await src(c.cs.cover);c._logo=c.logo?await src(c.logo):'';c._ph=[];for(const f of c.photos||[])c._ph.push(await src(f))}
   for(const x of D.school||[]){x._c=x.cover?await src(x.cover):'';x._f=[];for(const f of x.files||[])x._f.push(await src(f))}for(const d of D.docs||[])d._f=await src(d.file);for(const c of D.certs||[])c._f=c.file?await src(c.file):'';for(const r of D.refs||[]){r._imgs=[];for(const x of r.images||[])r._imgs.push(await src(x))}for(const w of W){w._plans=[];for(const x of w.plans||[])w._plans.push(await src(x))}
   const NAVL={projects:'프로젝트',certs:'자격증',apps:'도전 기록',essays:'자기소개서',docs:'자료',refs:'레퍼런스',ideas:'아이디어',events:'진행 중',careers:'경력',honors:'수상',fame:'명예의 전당',works:'콘텐츠',data:'성과',collabs:'브랜드',products:'제품 분석',trends:'트렌드'};
   const navHTML=()=>order.filter(k=>show[k]).map(k=>`<a href="#${k}">${NAVL[k]}</a>`).join('')+(sec.mediakit?'<a href="#mediakit">미디어킷</a>':'');
@@ -68,10 +68,10 @@ async function render(){
     <p class="kick">${esc((p.nameEn||p.name||'').toLowerCase())} · beauty content portfolio</p>
     <p class="ko"><b>${esc(p.name)}</b>${p.tagline?' &nbsp;'+esc(p.tagline):''}</p>
     <div class="stage"><h1 class="word" aria-label="${esc(p.coverWord||'Portfolio.')}">${coverWord(p.coverWord||'Portfolio.')}</h1><span class="year">${new Date(D.generated).getFullYear()}</span>
-      <figure class="subject${LY.front===false?' back':''}" id="subj"><div class="pos" style="translate:${+LY.x||0}vw ${+LY.y||0}vh;scale:${+LY.scale||1};--focus:${+LY.focus||25}%;--fade:${LY.fade!=null?+LY.fade:22}%">${photo?`<img src="${esc(photo)}" alt="${esc(p.name)}" id="subjImg" style="opacity:0">`:`<div class="arch"><span class="init">${esc((p.nameEn||p.name||'').slice(0,1))}</span></div>`}</div></figure></div>
+      <figure class="subject${LY.front===false?' back':''}" id="subj"><div class="pos" style="translate:${+LY.x||0}vw ${+LY.y||0}vh;scale:${+LY.scale||1};--focus:${+LY.focus||25}%;--fade:${LY.fade!=null?+LY.fade:22}%">${photo?`<img src="${esc(photo)}" alt="${esc(p.name)}" id="subjImg" style="opacity:0">`:`<div class="arch"><span class="init">${esc((p.nameEn||p.name||'').slice(0,1))}</span></div>`}</div></figure>${(()=>{const nt=p.photoNote||p.intro||p.tagline||'';return nt?`<div class="pnote" id="pnote" hidden><button type="button" class="pn-x" aria-label="닫기">×</button><h3>${esc(p.photoTitle||('안녕하세요, '+(p.name||'')+'입니다'))}</h3><p>${esc(nt)}</p></div><span class="pn-hint" aria-hidden="true">사진을 눌러 보세요</span>`:''})()}</div>
     ${(()=>{const T=(D.tools||[]).filter(t=>t.name).map(t=>({n:t.name,p:t.pct!=null&&t.pct!==''?+t.pct:({3:90,2:70,1:40})[t.level]||70})).sort((a,b)=>b.p-a.p);return T.length?`<div class="tools-d" aria-label="사용하는 툴과 숙련도">${T.map(t=>`<figure class="td"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.915" class="td-bg"/><circle cx="18" cy="18" r="15.915" class="td-v" stroke-dasharray="${Math.max(0,Math.min(100,t.p))} 100"/></svg><b>${Math.round(t.p)}<small>%</small></b><figcaption>${esc(t.n)}</figcaption></figure>`).join('')}</div>`:''})()}
-    ${(()=>{const cw=(p.coverWords||'Plan. Shoot. Prove.').trim();const parts=(/\.\s/.test(cw)?cw.split(/(?<=\.)\s+/):cw.split(/\s*[·|/]\s*|\s+/)).filter(Boolean).slice(0,3);return `<div class="tri${/[가-힣]/.test(cw)?' ko':''}">${parts.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`})()}
     ${(()=>{const hs=heroStats(p,C,W);return hs.length?`<div class="hl">${hs.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''})()}
+    ${(()=>{const cw=(p.coverWords||'Plan. Shoot. Prove.').trim();const parts=(/\.\s/.test(cw)?cw.split(/(?<=\.)\s+/):cw.split(/\s*[·|/]\s*|\s+/)).filter(Boolean).slice(0,3);return `<div class="tri${/[가-힣]/.test(cw)?' ko':''}">${parts.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`})()}
 </section>
   <div class="nums">${[[D.stats.careers,'활동','all'],[D.stats.awards,'수상','award'],[D.stats.excellent,'우수활동자 선정','excellent']].filter(Boolean).map(([v,l,k])=>k?`<button type="button" class="num-b" data-full="${k}"><b>${v}</b><span>${l}</span><i class="num-go">전체 보기</i></button>`:`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
   ${order.filter(k=>show[k]&&blocks[k]).map(k=>blocks[k]()).join('')}
@@ -79,6 +79,16 @@ async function render(){
     <div class="cl-a">${p.email?`<a class="btn pri" href="mailto:${esc(p.email)}">메일 보내기</a>`:''}<button class="btn" data-panel="contact">연락처 보기</button>${(p.sns||[]).filter(x=>/^https:\/\//.test(x.url||'')).slice(0,2).map(x=>`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.platform)}</a>`).join('')}</div>
     <p class="sm dim" style="margin-top:28px">© ${new Date(D.generated).getFullYear()} ${esc(p.name)} · 이 사이트의 디자인, 코드, 콘텐츠는 무단 복제와 재사용을 금합니다</p></footer>`;
   wire(W,C);
+  /* 사진을 누르면 소개 글 */
+  {const sj=document.getElementById('subj'),pn=document.getElementById('pnote');if(sj&&pn){sj.classList.add('tapme');sj.setAttribute('role','button');sj.tabIndex=0;sj.setAttribute('aria-label','사진을 누르면 소개 글이 보여요');
+    const tg=v=>{pn.hidden=!v;document.querySelector('.stage').classList.toggle('noted',v)};
+    sj.onclick=e=>{tg(pn.hidden);if(e.detail)sj.blur()};sj.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg(pn.hidden)}};
+    pn.querySelector('.pn-x').onclick=e=>{e.stopPropagation();tg(false)};document.addEventListener('keydown',e=>{if(e.key==='Escape')tg(false)})}}
+  /* 섹션 설명 문장: 관리 사이트 값이 있으면 그걸로, 미리보기에선 눌러서 바로 수정 */
+  {const LD=(D.layout||{}).leads||{};$$('#pf .band').forEach(sec=>{const pl=sec.querySelector('.lead');if(!pl||!sec.id)return;if(LD[sec.id]!=null&&LD[sec.id]!=='')pl.textContent=LD[sec.id];
+    if(!PREVIEW)return;pl.contentEditable='true';pl.spellcheck=false;pl.classList.add('ed-lead');pl.title='눌러서 바로 고칠 수 있어요 (미리보기에서만)';
+    pl.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pl.blur()}};
+    pl.onblur=()=>{const ly=St.S.settings.layout=St.S.settings.layout||{};ly.leads=ly.leads||{};ly.leads[sec.id]=pl.textContent.trim();St.save('settings');pl.classList.add('saved');setTimeout(()=>pl.classList.remove('saved'),1200)}})}
   if(PREVIEW)arrange(C,W);
   jelly();
   placeSubject();
@@ -103,7 +113,11 @@ function motion(){
   UI.reveal('.band h2,.band .lead,.feat .card,.ci,.shelf .tr,.rk,.badge,.wk,.brands span,.prods .card,.band .grid>.card,.nums>div,.foot h2');
   const nums=document.querySelector('.nums');if(nums&&'IntersectionObserver' in window){const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){UI.countUp(nums);o.disconnect()}});o.observe(nums)}
   if(UI.RM)return;const w=document.querySelector('.word'),sj=document.getElementById('subj'),yr=document.querySelector('.year');let tick=false;
-  addEventListener('scroll',()=>{if(tick)return;tick=true;requestAnimationFrame(()=>{const y=Math.min(scrollY,900);if(w)w.style.transform=`translateY(${y*.18}px)`;if(yr)yr.style.translate=`0 ${y*.28}px`;if(sj)sj.style.translate=`0 ${-y*.06}px`;tick=false})},{passive:true});
+  const td=document.querySelector('.tools-d'),hl=document.querySelector('.cover .hl'),tri=$$('.tri span');
+  addEventListener('scroll',()=>{if(tick)return;tick=true;requestAnimationFrame(()=>{const y=Math.min(scrollY,900);if(w)w.style.transform=`translateY(${y*.18}px)`;if(yr)yr.style.translate=`0 ${y*.28}px`;if(sj)sj.style.translate=`0 ${-y*.06}px`;document.documentElement.classList.toggle('scrolled',y>60);
+    /* 아래 요소도 살짝씩 다른 속도로 */if(td)td.style.translate=`0 ${-y*.035}px`;if(hl)hl.style.translate=`0 ${y*.03}px`;if(tri.length===3){tri[0].style.translate=`${-y*.03}px ${y*.05}px`;tri[1].style.translate=`0 ${y*.07}px`;tri[2].style.translate=`${y*.03}px ${y*.05}px`}tick=false})},{passive:true});
+  /* 툴 원그래프: 보일 때 0에서 차오름 */
+  if(td&&'IntersectionObserver' in window){$$('.td-v',td).forEach(c=>{c.dataset.v=c.getAttribute('stroke-dasharray');c.setAttribute('stroke-dasharray','0 100')});const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){$$('.td-v',td).forEach((c,i)=>setTimeout(()=>c.setAttribute('stroke-dasharray',c.dataset.v),i*90));o.disconnect()}},{threshold:.4});o.observe(td)}
 }
 function kpis(w,n){const m=w.metrics;return (w.mkeys||['views','likes','saves']).filter(k=>m[k]).slice(0,n).map(k=>`<div class="kp"><b>${fmtN(m[k])}</b><span>${esc(St.METRICS[k]||k)}</span></div>`).join('')}
 function caseBody(w){const res=w.meaning||w.insight;return `<dl class="whr">
@@ -288,6 +302,7 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
   const rows=F.filter(([k])=>x[k]);const tv=ws.reduce((a,w)=>a+(w.metrics.views||0),0);
   const rest=ws.filter(w=>!pk.includes(w));
   openModal(head(c.title,`${esc(kindOf(c))} · ${per(c)}`)+`<div class="stack">${x._c?`<img src="${esc(x._c)}" alt="" style="width:100%;max-height:360px;object-fit:cover;border-radius:var(--r)">`:''}
+    ${(c._ph||[]).length?`<div class="cph">${c._ph.map((u,i)=>`<button type="button" class="cph-i" data-ph="${i}" aria-label="활동 사진 ${i+1} 크게 보기"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
     ${aw.length?`<div class="aw-l">${aw.map(a=>`<span class="pill aw-p">🏆 ${esc(a.l)}${a.c.id!==c.id?` <small>${esc(a.c.title)}</small>`:''}</span>`).join('')}</div>`:''}
     <div class="row" style="gap:6px">${c.cs&&!c.acct?`<span class="tag">${x.mode==='solo'?'개인 프로젝트':'팀 프로젝트'}</span>`:''}${ws.length?`<span class="tag">콘텐츠 ${ws.length}개${tv?' · 총 조회 '+fmtN(tv):''}</span>`:''}</div>
     ${(x.contribs||[]).length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}
@@ -296,7 +311,8 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
     ${x.link?`<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener">${c.acct?'계정 보러 가기 ↗':c.contest?'제안서 · 발표 자료 보기':'결과물 보기'}</a>`:''}
     ${pk.length?`<h4 style="margin-top:8px">대표 콘텐츠</h4><div class="works">${wcards(pk.slice(0,6))}</div>`:''}
     ${(c.embeds||[]).length?`<h4 style="margin-top:8px">참여한 결과물 <span class="dim">${c.embeds.length}</span></h4><p class="sm mut">직접 만들진 않았지만 기획 등에 참여한 게시물이에요</p><div class="emg">${embCards(c)}</div>`:''}</div>`,{wide:true});
-  $$('#mbody [data-w]').forEach(x2=>x2.onclick=()=>workModal(W.find(w=>w.id===x2.dataset.w)))}
+  $$('#mbody [data-w]').forEach(x2=>x2.onclick=()=>workModal(W.find(w=>w.id===x2.dataset.w)));
+  $$('#mbody [data-ph]').forEach(b=>b.onclick=()=>{const L=c._ph;let i=+b.dataset.ph;const show=()=>{openModal(`<div class="phv"><img src="${esc(L[i])}" alt=""><div class="row between" style="margin-top:10px"><button class="btn sm" id="phP" ${i?'':'disabled'}>← 이전</button><span class="sm mut">${i+1} / ${L.length}</span><div class="row" style="gap:6px"><button class="btn sm" id="phN" ${i<L.length-1?'':'disabled'}>다음 →</button><button class="btn sm" id="phB">돌아가기</button></div></div></div>`,{wide:true});$('#phP').onclick=()=>{i--;show()};$('#phN').onclick=()=>{i++;show()};$('#phB').onclick=()=>careerModal(c,W)};show()})}
 /* 최근 3년은 펼치고, 그 이전은 한 줄로 접어 둠 */
 function tlc(C){const ys=C.map(c=>+yr(c)).filter(Boolean);if(!ys.length)return tl(C);const cut=Math.max(...ys)-2;const R=C.filter(c=>!(+yr(c))||+yr(c)>=cut),O=C.filter(c=>+yr(c)&&+yr(c)<cut);
   return tl(R)+(O.length?`<details class="older"><summary>${Math.min(...O.map(c=>+yr(c)))}–${cut-1} 활동 ${O.length}건 더 보기 <span class="dim">(${[...new Set(O.map(c=>c.type))].slice(0,3).join(' · ')})</span></summary>${tl(O)}</details>`:'')}

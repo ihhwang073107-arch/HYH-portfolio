@@ -96,7 +96,9 @@ const _ltRO=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>fitOne(e.
 function fitOne(box){const f=box.querySelector('iframe');if(!f)return;const bw=box.clientWidth,bh=box.clientHeight;if(!bw||!bh)return;
   if(box.dataset.lk==='tiktok'){const W=340,k=Math.max(bw/W,bh/600);f.style.width=W+'px';f.style.height='760px';f.style.transform=`translate(${(bw-W*k)/2}px,0) scale(${k})`;return}
   /* 인스타: 위쪽 계정 줄은 잘라내고, 사진이 카드를 빈틈없이 덮게(cover) 키움 */
-  const W=400,HEAD=54,mh=W*(+box.dataset.r||1.25);const k=Math.max(bw/W,bh/mh);
+  const W=400,HEAD=54,r=+box.dataset.r||1.25;
+  /* 릴스: 임베드 안에선 4:5 칸 가운데에 9:16 영상이 서 있음 → 영상 부분만 잘라 꽉 채움 (아래 좋아요·댓글 줄은 안 보이게) */
+  const mh=r>1.5?W*1.25:W*r,vw=r>1.5?mh*9/16:W;const k=Math.max(bw/vw,bh/mh);
   const left=(bw-W*k)/2,top=(bh-mh*k)/2-HEAD*k;
   f.style.width=W+'px';f.style.height=Math.ceil(HEAD+W*1.8+300)+'px';f.style.transform=`translate(${left}px,${top}px) scale(${k})`}
 function fitLive(root){(root||document).querySelectorAll('.lt:not([data-fit])').forEach(b=>{b.dataset.fit='1';fitOne(b);_ltRO&&_ltRO.observe(b)})}
