@@ -161,7 +161,7 @@ function motion(){
 }
 function kpis(w,n){const m=w.metrics;return (w.mkeys||['views','likes','saves']).filter(k=>m[k]).slice(0,n).map(k=>`<div class="kp"><b>${fmtN(m[k])}</b><span>${esc(St.METRICS[k]||k)}</span></div>`).join('')}
 /* 긴 글 꾸미기: "1. 제목" 줄은 번호 박스로 묶고, **굵게** *기울임* ==형광펜== - 목록 */
-const AUTO_NUM=/(^|[^0-9A-Za-z가-힣.,#&])(\d[\d,.]*\s?(?:%|만|천|억|K|k|M|배|위|명|회|건|개|원|주|일|시간)(?![A-Za-z]))/g;
+const AUTO_NUM=/(^|[^0-9A-Za-z가-힣.,#&·~\-])(\d[\d,.]*\s?(?:%|만|천|억|K|M|배|위|명|건)(?![A-Za-z0-9]|차|째|간|기|대|번))/g;
 const AUTO_AW=/(최우수상|우수상|대상|장려상|금상|은상|동상|입상|우수\s?활동(?:자|팀)?\s?선정|최종 우수[^\s,.<]*\s?선정)/g;
 function rinl(t,refs){return esc(t).replace(AUTO_NUM,'$1<mark class="an">$2</mark>').replace(AUTO_AW,'<b>$1</b>').replace(/\[(\d{1,2})\]/g,(m0,n)=>{const w=(refs||[])[+n-1];return w?`<button type="button" class="wref" data-w="${w.id}"><span class="n">${n}</span>${esc(w.title.length>22?w.title.slice(0,21)+'…':w.title)}</button>`:''}).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[^*])\*(?=\S)(.+?)\*(?!\*)/g,'$1<i>$2</i>')}
 function rich(t,refs){t=String(t||'').replace(/\r/g,'');if(!t.trim())return '';const L=t.split('\n');let h='',st=null,ul=null,par=[],sub=false;
@@ -343,10 +343,12 @@ function projectsHTML(P,C,W){
 /* 12칸 기준. 직접 정한 너비(w)는 그대로, 아니면 크기별 기본값 + 줄 끝 빈칸은 앞 카드가 메꿈 */
 function spans(P){const B=pjStyle()==='jelly'?{3:12,2:6,1:6}:{3:12,2:6,1:4};/* 젤리: 반칸 단위로 빈틈없이 */let row=[],used=0;const fill=()=>{const last=row[row.length-1];if(last&&used<12&&!last.w)last._sp+=12-used;row=[];used=0};
   P.forEach(x=>{x._sp=x.w?Math.max(2,Math.min(12,+x.w)):(B[x.size]||6);if(used+x._sp>12)fill();row.push(x);used+=x._sp;if(used===12)fill()});fill();return P}
-function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(c,C);const {all,show:ws}=projWorks(c,W);const tv=all.reduce((a,w)=>a+(w.metrics.views||0),0);
+/* 참여한 결과물 조회수도 활동 총 조회에 더함 */
+const embV=c=>(c.embeds||[]).reduce((a,e)=>a+(+((e.m||{}).views)||0),0);
+function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(c,C);const {all,show:ws}=projWorks(c,W);const tv=all.reduce((a,w)=>a+(w.metrics.views||0),0)+embV(c);
   const bg=x.logo&&c.showLogo!==false?(c._logo||(cs._c)):'';const br=c.acct?brandsOf(c):[];
   const meta=[c.acct?'':cs.mode==='solo'?'개인':c.cs?'팀':'',per(c)].filter(Boolean).join(' · ');
-  const nums=[c.acct&&br.length?[br.length+'곳','함께한 브랜드']:null,all.length?[all.length,'콘텐츠']:null,tv?[fmtN(tv),all.some(w=>(w.plat||[]).length>1)?'총 조회수 · 플랫폼 합산':'총 조회수']:null].filter(Boolean);
+  const nums=[c.acct&&br.length?[br.length+'곳','함께한 브랜드']:null,all.length?[all.length,'콘텐츠']:null,tv?[fmtN(tv),all.some(w=>(w.plat||[]).length>1)||embV(c)?'총 조회수 · 합산':'총 조회수']:null].filter(Boolean);
   const nTh=0;/* 카드엔 제작물을 띄우지 않고, 열면 보여요 */const line=oneLine(c);const EM=c.embeds||[];const strip=[...ws.map(w=>({w})),...EM.map(e=>({e}))].slice(0,nTh);
   return `<article class="pc s${sz} k-${kindKey(c)}${x.dark?' dk':''}${bg?' has-bg':''}${strip.length?'':' no-w'}" data-ref="c:${c.id}" style="--sp:${x._sp||6}${x.h?`;min-height:${+x.h}px`:''}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')${x.bo!=null?`;opacity:${x.bo/100}`:''}" aria-hidden="true"></div>`:''}
     <button type="button" class="pc-main" data-cv="${c.id}" aria-label="${esc(c.title)} 자세히 보기">
@@ -385,7 +387,7 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
   const F=c.acct?[['theme','무엇'],['background','왜 시작했나'],['process','어떻게 만드나'],['result','무엇을 얻었나'],['lesson','다음 계획']]
     :c.contest?[['host','주최 · 주관'],['theme','공모 주제'],['team','팀 구성'],['myrole','내 역할'],['insight','문제 정의 · 인사이트'],['idea','핵심 제안'],['process','진행 과정'],['result','결과 · 심사평'],['lesson','얻은 것 · 배운 점']]
     :[['background','배경 · 맡은 미션'],['team','팀 구성'],['myrole',x.mode==='solo'?'혼자 맡은 범위':'내 역할'],['collab','팀에서 일한 방식'],['process','한 일'],['result','성과'],['lesson','얻은 것 · 배운 점']];
-  const rows=F.filter(([k])=>x[k]&&!(c.contest?['host','theme','team','myrole']:c.acct?[]:['team','myrole']).includes(k));const tv=ws.reduce((a,w)=>a+(w.metrics.views||0),0);
+  const rows=F.filter(([k])=>x[k]&&!(c.contest?['host','theme','team','myrole']:c.acct?[]:['team','myrole']).includes(k));const tv=ws.reduce((a,w)=>a+(w.metrics.views||0),0)+embV(c);
   /* 대표 제작물: 고른 것(없으면 조회수 순 3개) → 맨 위, 나머지는 더보기 */
   /* 이 활동에 연결된 과제·기획 프로젝트도 제작물처럼 */
   const SK=(D.school||[]).filter(o=>o.cid===c.id).map(o=>({id:'s:'+o.id,title:o.title,kind:'기획 프로젝트',_s:o,metrics:{views:0},plat:[]}));const ALL=[...ws,...SK];
@@ -399,15 +401,15 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
   const RX=t=>rich(t,rep);
   /* 정보 줄: 짧은 칸은 제목 아래 한 줄로 (글 칸에서는 뺌) */
   const PL=[...new Set(ws.flatMap(w=>(w.plat||[]).length?w.plat.map(q=>q.p):[w.platform]).filter(Boolean))].map(q=>({'인스타그램':'인스타그램','틱톡':'틱톡'})[q]||q);
-  const FACT=c.contest?[['주최',x.host||c.org],['공모 주제',x.theme],['팀',x.team],['내 역할',x.myrole]]
+  const FACT=c.contest?[['주최',x.host||c.org],['기간',per(c)],['공모 주제',x.theme],['팀',x.mode==='solo'?'개인':x.team],['내 역할',x.myrole]]
     :c.acct?[['채널',PL.join(' · ')],['기간',per(c)]]
-    :[[ /브랜드|화장품|코스메틱/.test(c.org||'')?'브랜드':'기관',c.org],['형태',[x.mode==='solo'?'개인':x.team?'팀':'',per(c)].filter(Boolean).join(' · ')],[x.mode==='solo'?'맡은 범위':'내 역할',x.myrole],...(x.team&&x.mode!=='solo'?[['팀',x.team]]:[]),['채널',PL.join(' · ')]];
-  const facts=FACT.filter(f=>f[1]&&String(f[1]).trim()).slice(0,4);const inFact=c.contest?['host','theme','team','myrole']:c.acct?[]:['team','myrole'];
+    :[[/브랜드|화장품|코스메틱/.test(c.org||'')?'브랜드':'기관',c.org],['기간',per(c)],['팀',x.mode==='solo'?'개인':(x.team||'팀')],[x.mode==='solo'?'맡은 범위':'내 역할',x.myrole],['채널',PL.join(' · ')]];
+  const facts=FACT.filter(f=>f[1]&&String(f[1]).trim());const inFact=c.contest?['host','theme','team','myrole']:c.acct?[]:['team','myrole'];
   openModal(head(c.title,`${esc(kindOf(c))} · ${per(c)}`)+`<div class="stack">
     ${PH.length&&!rows.length?`<div class="cph">${PH.map((u,i)=>`<button type="button" class="cph-i" data-ph="${i}" aria-label="활동 사진 ${i+1} 크게 보기"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
     ${aw.length?`<div class="aw-l">${aw.map(a=>`<span class="pill aw-p">🏆 ${esc(a.l)}${a.c.id!==c.id?` <small>${esc(a.c.title)}</small>`:''}</span>`).join('')}</div>`:''}
-    <div class="row" style="gap:6px">${c.cs&&!c.acct?`<span class="tag">${x.mode==='solo'?'개인 프로젝트':'팀 프로젝트'}</span>`:''}${ws.length?`<span class="tag">콘텐츠 ${ws.length}개${tv?' · 총 조회 '+fmtN(tv)+(ws.some(w=>(w.plat||[]).length>1)?' (플랫폼 합산)':''):''}</span>`:''}</div>
-    ${facts.length?`<dl class="facts">${facts.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''}
+    <div class="row" style="gap:6px">${c.cs&&!c.acct?`<span class="tag">${x.mode==='solo'?'개인 프로젝트':'팀 프로젝트'}</span>`:''}${ws.length||embV(c)?`<span class="tag">${ws.length?`콘텐츠 ${ws.length}개`:''}${(c.embeds||[]).length?`${ws.length?' · ':''}참여 결과물 ${c.embeds.length}개`:''}${tv?' · 총 조회 '+fmtN(tv)+(ws.some(w=>(w.plat||[]).length>1)||embV(c)?' (합산)':''):''}</span>`:''}</div>
+    ${facts.length?`<dl class="facts">${facts.map(([a,b])=>`<div${String(b).length>22?' class="w2"':''}><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''}
     ${rep.length?`<div class="cm2"><aside class="cm2-l">`:''}${rep.length?`<div class="repw"><h4>대표 콘텐츠${more.length?` <span class="dim">${rep.length} / ${ws.length}</span>`:''}</h4><div class="works rep" id="repW">${MIX(rep)}</div>${more.length?`<button type="button" class="btn sm" id="repMore" aria-expanded="false">나머지 ${more.length}개 더보기</button><div class="works" id="repRest" hidden>${MIX(more)}</div>`:''}</div>`:''}${rep.length?`</aside><div class="cm2-r">`:''}
     ${rows.length?`<dl class="cdl">${rows.map(([k,l])=>`<div><dt>${l}</dt><dd>${(ri=>phAt[ri]!=null?fig(phAt[ri]):'')(rows.findIndex(r=>r[0]===k))}${RX(x[k])}${k==='result'&&(x.contribs||[]).length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}</dd></div>`).join('')}</dl>${!rows.some(r=>r[0]==='result')&&(x.contribs||[]).length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}${phLeft.length?`<div class="cph">${phLeft.map(i=>`<button type="button" class="cph-i" data-ph="${i}" aria-label="활동 사진 ${i+1} 크게 보기"><img src="${esc(PH[i])}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`:`${c.headline?`<p style="font-size:17px;font-weight:700">${esc(c.headline)}</p>`:''}${c.bullets.length?`<ul style="padding-left:18px;line-height:1.8">${c.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}`}
     ${br.length?`<div><h4>${c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드'}</h4><p class="brn"><b>${br.length}</b>곳${br.filter(b=>b.paid).length?` · 유가 협업 ${br.filter(b=>b.paid).length}건`:''}</p></div>`:''}

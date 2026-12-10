@@ -305,3 +305,5 @@ body:has(#lockScr:not([hidden])) .pubfab,body:has(.modal:not([hidden])) .pubfab{
 .f:has(>.rt-bar){position:relative}
 .f>.rt-bar{position:absolute;right:0;top:-6px;margin:0;z-index:5;background:var(--s1);padding:2px;border-radius:10px}
 .f:focus-within>.rt-bar{display:flex}
+/* 묶음 제목도 다른 글씨처럼 나눔스퀘어 네오로 */
+.csg h3,.wdx-h,.wdx-r>.card h3{font-family:var(--sans)!important;font-size:19px!important;font-weight:800!important;letter-spacing:-.01em}

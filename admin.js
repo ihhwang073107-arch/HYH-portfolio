@@ -444,7 +444,9 @@ function rtWrap(ta){if(ta.dataset.rt)return;ta.dataset.rt=1;ta.classList.add('rt
   ta.parentNode.insertBefore(bar,ta);
   const fire=()=>ta.dispatchEvent(new Event('input',{bubbles:true}));
   const grow=()=>{ta.style.height='auto';ta.style.height=Math.max(110,ta.scrollHeight+4)+'px'};
-  const wrap=(a,b)=>{const s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e);
+  /* 한글 입력 중 마지막 글자가 빠지는 걸 막으려고, 고른 부분을 단어 끝까지 넓혀서 감쌈 */
+  const W=/[가-힣A-Za-z0-9%.,]/;
+  const wrap=(a,b)=>{let s=ta.selectionStart,e=ta.selectionEnd;const V=ta.value;if(e>s){while(s>0&&W.test(V[s-1])&&W.test(V[s]))s--;while(e<V.length&&W.test(V[e])&&W.test(V[e-1]))e++;while(e>s&&/[.,]/.test(V[e-1]))e--}const sel=V.slice(s,e);
     if(sel&&sel.startsWith(a)&&sel.endsWith(b)&&sel.length>=a.length+b.length){ta.setRangeText(sel.slice(a.length,sel.length-b.length),s,e,'select')}
     else{const t=sel||'강조할 글';ta.setRangeText(a+t+b,s,e,'end');ta.setSelectionRange(s+a.length,s+a.length+t.length)}fire()};
   const lines=fn=>{const v=ta.value,s=ta.selectionStart,e=ta.selectionEnd,ls=v.lastIndexOf('\n',s-1)+1;let le=v.indexOf('\n',e);if(le<0)le=v.length;ta.setRangeText(v.slice(ls,le).split('\n').map(fn).join('\n'),ls,le,'end');fire()};
@@ -490,7 +492,7 @@ function wrefPick(ta,bar){const S=Store.S;const box=ta.closest('#csBox');const c
   const off=e=>{if(!pop.contains(e.target)&&!e.target.closest('[data-r="w"]')){pop.remove();document.removeEventListener('pointerdown',off,true)}};document.addEventListener('pointerdown',off,true)}
 
 /* 글 미리보기 (포폴과 같은 규칙): 번호 박스 · 굵게 · 기울임 · 형광펜 · 목록 · [1] 칩 · 숫자 자동 강조 */
-const AUTO_NUM=/(^|[^0-9A-Za-z가-힣.,])(\d[\d,.]*\s?(?:%|만|천|억|K|k|M|배|위|명|회|건|개|원|주|일|시간)(?![A-Za-z]))/g;
+const AUTO_NUM=/(^|[^0-9A-Za-z가-힣.,#&·~\-])(\d[\d,.]*\s?(?:%|만|천|억|K|M|배|위|명|건)(?![A-Za-z0-9]|차|째|간|기|대|번))/g;
 const AUTO_AW=/(최우수상|우수상|대상|장려상|금상|은상|동상|입상|우수\s?활동(?:자|팀)?\s?선정|최종 우수[^\s,.]*\s?선정)/g;
 function rtInl(t,refs){return Store.esc(t).replace(AUTO_NUM,'$1<mark>$2</mark>').replace(AUTO_AW,'<b>$1</b>').replace(/\[(\d{1,2})\]/g,(m,n)=>`<span class="rf"><i>${n}</i>${Store.esc(((refs||[])[+n-1]||'').slice(0,18))}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[^*])\*(?=\S)(.+?)\*(?!\*)/g,'$1<i>$2</i>')}
 function rtRender(t,refs){const L=String(t).split('\n');let h='',st=false,ul=null,par=[];const fp=()=>{if(par.length){h+=`<p>${par.join('<br>')}</p>`;par=[]}};const fu=()=>{if(ul){h+=`<ul>${ul.join('')}</ul>`;ul=null}};const fl=()=>{fp();fu();if(st){h+='</div>';st=false}};
