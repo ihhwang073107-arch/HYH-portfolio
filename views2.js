@@ -145,7 +145,7 @@ const WFIELDS=(w={})=>[
   {k:'account',label:'계정 이름',ph:'@olhyiioh'},
   {k:'url',label:'게시물 · 영상 링크 (붙여 넣으면 그대로 보여요)',full:true,ph:'인스타 게시물·릴스 · 틱톡 · 유튜브 · 구글 드라이브 링크'},
   {k:'uploadDate',label:'업로드 날짜',t:'date'},
-  {k:'careerId',label:'관련 경력',t:'select',opts:[['','없음'],...S.careers.slice().sort((a,b)=>(b.start||'')<(a.start||'')?-1:1).map(c=>[c.id,c.title.slice(0,40)])]},
+  {k:'careerId',label:'이 제작물이 들어갈 활동',t:'select',opts:[['','없음'],...S.careers.slice().sort((a,b)=>(b.start||'')<(a.start||'')?-1:1).map(c=>[c.id,c.title.slice(0,40)])]},
   {k:'formats',label:'형식',t:'multi',opts:[...new Set([...St.FORMATS,...S.works.flatMap(w=>w.formats||[])])],add:true,full:true},
   {k:'productId',label:'사용 제품',t:'select',opts:[['','없음'],...S.products.map(p=>[p.id,p.brand?p.brand+' '+p.name:p.name])]},
   {k:'collabId',label:'협업 브랜드',t:'select',opts:[['','없음'],['__new','+ 새 브랜드 추가'],...S.collabs.map(c=>[c.id,c.brand])]},
@@ -175,9 +175,23 @@ function edit(w){
     <label class="f full">Result · 숫자가 말해 주는 것<textarea id="wc_meaning" rows="2">${esc(v.meaning||'')}</textarea></label>
     <label class="f full">Next · 다음엔 이렇게<textarea id="wc_next" rows="2">${esc(v.next||'')}</textarea></label></div></div><div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="wSave">저장</button></div></div>`,{wide:true});
   wireForm();
+  /* 시안대로: 왼쪽(링크 · 미리보기 · 들어갈 활동 · 공개) / 오른쪽(기본 · 성과 숫자 · 케이스), 덜 쓰는 칸은 '더 보기'로 */
+  {const WH=['xlinks','account','productId','collabId','template','tplCount','tplPeriod','tplTotal','tplTime','tplBest','templateId','thumbRatio','video','plans','caption','hashtags','thumb'];
+    const box=k=>{const e=$('#ff_'+k)||document.querySelector(`#mbody [data-drop="${k}"]`);return e&&(e.closest('.f')||e.closest('label'))};
+    const extra=WH.map(box).filter(Boolean);extra.forEach(e=>{e.hidden=true;e.classList.add('wx-more')});
+    const mb=$('#mbody');const fm=mb.querySelector('.form');const mx=mb.querySelector('.card.mx');const cs=mx&&mx.nextElementSibling;
+    const grid=document.createElement('div');grid.className='wdx';const Lc=document.createElement('aside');Lc.className='wdx-l';const Rc=document.createElement('div');Rc.className='wdx-r';
+    const prev=document.createElement('div');prev.className='wprev';
+    const drawPrev=()=>{const u=($('#ff_url')||{}).value||'';const th=St.linkThumb&&St.linkThumb(u);prev.innerHTML=th?`<img src="${esc(th)}" alt="">`:`<span>${u?'링크 미리보기는 저장 후에 보여요':'링크를 넣으면 여기 썸네일이 보여요'}</span>`};
+    ['url','careerId'].forEach(k=>{const e=box(k);if(e)Lc.appendChild(e)});Lc.insertBefore(prev,Lc.children[1]||null);
+    ['images','public'].forEach(k=>{const e=box(k);if(e)Lc.appendChild(e)});
+    const more=document.createElement('button');more.type='button';more.className='linkbtn';more.textContent='덜 쓰는 칸 더 보기 (캡션 · 템플릿 · 협업 브랜드 등)';more.onclick=()=>{const on=extra[0]&&extra[0].hidden;extra.forEach(e=>e.hidden=!on);more.textContent=on?'덜 쓰는 칸 접기':'덜 쓰는 칸 더 보기 (캡션 · 템플릿 · 협업 브랜드 등)'};
+    const h=t=>{const x=document.createElement('h3');x.className='wdx-h';x.innerHTML=t;return x};
+    if(fm){fm.before(grid);Rc.append(h('기본 <small>제목과 형식만 있으면 충분해요</small>'),fm,more)}if(mx)Rc.appendChild(mx);if(cs&&cs.classList.contains('card'))Rc.appendChild(cs);
+    grid.append(Lc,Rc);drawPrev();const ui=$('#ff_url');if(ui)ui.addEventListener('change',drawPrev)}
   /* 성과 숫자를 저장과 한 번에: 플랫폼마다 한 줄 */
   let MX=[{p:v.platform,d:today(),m:{}}],mxTouched=false;
-  const mxKeys=()=>St.metricsFor(($('#ff_kind')||{}).value||v.kind);
+  const mxKeys=()=>{const K=St.metricsFor(($('#ff_kind')||{}).value||v.kind);const pick=['views','likes','saves','shares','completion','comments'].filter(k=>K.includes(k)).slice(0,5);return pick.length?pick:K.slice(0,5)};
   const mxRead=()=>{$$('#mxRows .mxr').forEach((r,i)=>{const o=MX[i];if(!o)return;o.p=r.querySelector('[data-mp]').value;o.d=today();r.querySelectorAll('[data-mk]').forEach(inp=>{o.m[inp.dataset.mk]=inp.value})})};
   const mxDraw=()=>{const K=mxKeys();const P=[...new Set([...St.PLATFORMS])];
     $('#mxRows').innerHTML=MX.map((o,i)=>`<div class="mxr"><label class="f"><span>플랫폼</span><select data-mp>${[o.p,...P].filter((x,j,a)=>x&&a.indexOf(x)===j).map(p=>`<option ${p===o.p?'selected':''}>${esc(p)}</option>`).join('')}</select></label>${K.map(k=>`<label class="f"><span>${esc(St.METRICS[k]||k)}</span><input data-mk="${k}" type="number" inputmode="decimal" step="any" value="${esc(o.m[k]||'')}"></label>`).join('')}${i?`<button type="button" class="btn ghost sm" data-mxx="${i}" aria-label="이 줄 빼기">×</button>`:''}</div>`).join('');
@@ -250,6 +264,8 @@ async function detail(id){
   <div class="mfoot"><button class="btn ghost danger" id="wDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="wPub" ${w.public?'checked':''}> 포폴 공개</label><label class="switch"><input type="checkbox" id="wRv" ${w.showReview?'checked':''}> 셀프 평가 공개</label><label class="switch"><input type="checkbox" id="wPl" ${w.showPlans?'checked':''}> 기획안 공개</label><button class="btn" id="wEdit">정보 수정</button></div></div>`,{wide:true});
   const rd=k=>{const v=$('#m_'+k).value;return v===''?undefined:(k==='date'?v:+v)};
   $$('[data-kid]').forEach(b=>b.onclick=()=>detail(b.dataset.kid));
+  /* 포폴에 안 쓰는 칸 숨김 */
+  $$('#mbody h3, #mbody h4').forEach(h=>{if(/셀프 평가|템플릿 운영 기록|^캡션|기획안/.test(h.textContent.trim())){const c=h.closest('.card');if(c)c.hidden=true}});
   $('#mAdd').onclick=()=>{const r={};['date',...MK].forEach(k=>{const v=rd(k);if(v!==undefined)r[k]=v});if(Object.keys(r).length<2){toast('숫자를 하나 이상 넣어주세요');return}if($('#m_platform')&&$('#m_platform').value!==w.platform)r.platform=$('#m_platform').value;(w.metrics=w.metrics||[]).push(r);St.save('works');detail(id)};
   $$('[data-mx]').forEach(b=>b.onclick=()=>{w.metrics=ms.filter((_,i)=>i!==+b.dataset.mx);St.save('works');detail(id)});
   /* 예전에 플랫폼 없이 넣은 숫자도 여기서 틱톡 등으로 바로 바꿀 수 있게 */
@@ -304,6 +320,9 @@ V.stats={render(){
     <div class="card"><h3>해시태그 성과</h3><p class="sm mut">2번 이상 쓴 태그의 평균 조회수</p><div id="hTbl" style="margin-top:10px"></div></div>
     <div class="card"><h3>형식 실험 비교</h3><p class="sm mut">두 콘텐츠를 나란히 놓고 비교해요</p><div class="row" style="margin-top:10px;flex-wrap:nowrap"><select id="cmpA">${opts(SF.a)}</select><select id="cmpB">${opts(SF.b)}</select></div><div id="cmpOut" style="margin-top:12px"></div></div>
   </div>`;
+  /* 성과 화면은 포폴에 필요한 것만: 플랫폼별 숫자 · 기간별 조회수 · TOP 5 */
+  $$('#main h3').forEach(h=>{if(/계정 성장|유형별 성과|형식별 평균|형식 실험|형식별 챔피언|해시태그|월간 베스트/.test(h.textContent)){const box=h.closest('.card');if(box)box.hidden=true}});
+  $$('#main .grid').forEach(g=>{if(g.children.length&&[...g.children].every(x=>x.hidden))g.hidden=true});
   $('#sChan').onclick=e=>{const b=e.target.closest('.chip');if(b){SF.chan=b.dataset.v;V.stats.render()}};
   $('#sKind').onclick=e=>{const b=e.target.closest('.chip');if(b){SF.kind=b.dataset.v;V.stats.render()}};
   $('#sGran').onclick=e=>{const b=e.target.closest('.chip');if(b){SF.gran=b.dataset.v;V.stats.render()}};

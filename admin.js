@@ -6,8 +6,10 @@ const main=()=>document.getElementById('main');
 
 const PF_URL='index.html';
 let NAVDEF=null;
-function navItems(){NAVDEF=NAVDEF||[...document.querySelectorAll('#nav a')].map(a=>({k:a.dataset.v,label:a.textContent}));const saved=S.settings.nav||[];const out=saved.filter(x=>NAVDEF.some(n=>n.k===x.k)).map(x=>({...NAVDEF.find(n=>n.k===x.k),label:x.label||NAVDEF.find(n=>n.k===x.k).label,show:x.show!==false}));NAVDEF.forEach(n=>{if(!out.some(o=>o.k===n.k))out.push({...n,show:true})});return out}
-function drawNav(){const it=navItems();$('#nav').innerHTML=it.filter(n=>n.show||n.k==='settings').map(n=>`<a href="#${n.k}" data-v="${n.k}">${esc(n.label)}</a>`).join('');const v=location.hash.slice(1)||'today';$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+/* 포폴에 안 쓰는 메뉴는 숨김 (설정에서 다시 보기 가능) */
+const NAVHIDE=['today','fame','calendar','lab','apply','essay','docs'];const navHidden=k=>NAVHIDE.includes(k)&&!S.settings.showAllNav;
+function navItems(){NAVDEF=NAVDEF||[...document.querySelectorAll('#nav a')].map(a=>({k:a.dataset.v,label:a.textContent}));const saved=S.settings.nav||[];const out=saved.filter(x=>NAVDEF.some(n=>n.k===x.k)).map(x=>({...NAVDEF.find(n=>n.k===x.k),label:x.label||NAVDEF.find(n=>n.k===x.k).label,show:x.show!==false&&!navHidden(x.k)}));NAVDEF.forEach(n=>{if(!out.some(o=>o.k===n.k))out.push({...n,show:!navHidden(n.k)})});return out}
+function drawNav(){const it=navItems();$('#nav').innerHTML=it.filter(n=>n.show||n.k==='settings').map(n=>`<a href="#${n.k}" data-v="${n.k}">${esc(n.label)}</a>`).join('');const v=location.hash.slice(1)||'careers';$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 async function side(){
   const p=S.profile;drawNav();$('#sideName').textContent=p.name||'내 아카이브';
   const m=$('#sideMono');m.style.backgroundImage=`url('${await St.photoURL()}')`;m.textContent=''
@@ -19,7 +21,7 @@ async function side(){
   applyAccent(p.accent);
 }
 function route(){
-  const v=(location.hash.slice(1)||'today');const name=V[v]&&typeof V[v].render==='function'?v:'today';
+  let v=(location.hash.slice(1)||'careers');if(navHidden(v.split('/')[0]))v='careers';const name=V[v]&&typeof V[v].render==='function'?v:'careers';
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===name));
   Object.values(UI.charts).forEach(c=>{try{c.destroy()}catch(e){}});for(const k in UI.charts)delete UI.charts[k];
   const mn=main();mn.classList.remove('enter');void mn.offsetWidth;mn.classList.add('enter');clearTimeout(route.t);route.t=setTimeout(()=>mn.classList.remove('enter'),1200);
@@ -163,7 +165,7 @@ V.settings={async render(){
   <div class="card sec"><h2>화면 · 분류 편집</h2><p class="sm mut" style="margin:6px 0 12px">각 화면의 버튼 이름·순서·보이기와 분류 항목(활동 유형, 형식, 태그, 진행 단계 등)을 고쳐요. 각 화면 오른쪽 위 "✎ 화면 편집"으로도 열 수 있어요.</p><div class="chips" id="peGo">${Object.entries(PAGE_NAME).map(([k,l])=>`<button class="chip" data-v="${k}">${l}</button>`).join('')}</div>
     <details style="margin-top:14px"><summary style="cursor:pointer" class="sm">모든 분류 항목 한 번에 보기</summary><div id="allLists" class="grid g2" style="margin-top:12px"></div></details></div>
 
-  <div class="card sec"><h2>관리 사이트 메뉴 이름 · 순서</h2><p class="sm mut" style="margin:6px 0 12px">메뉴 이름을 바꾸면 그 화면 제목도 같이 바뀌어요. 예: 경력 → 활동 기록</p><div id="navOrd" class="stack" style="gap:6px"></div></div>
+  <div class="card sec"><label class="switch" style="margin-bottom:12px"><input type="checkbox" id="navAll" ${S.settings.showAllNav?'checked':''}> 숨긴 메뉴 다시 보기 (오늘 · 캘린더 · 뷰티 랩 · 지원 현황 · 자기소개서 · 문서함 · 명예의 전당)</label><h2>관리 사이트 메뉴 이름 · 순서</h2><p class="sm mut" style="margin:6px 0 12px">메뉴 이름을 바꾸면 그 화면 제목도 같이 바뀌어요. 예: 경력 → 활동 기록</p><div id="navOrd" class="stack" style="gap:6px"></div></div>
 
   <div class="card sec"><h2>비밀번호</h2><p class="sm mut" style="margin:6px 0 14px">관리 사이트에 들어올 때와 포트폴리오에서 관리자로 넘어갈 때 묻는 4자리 숫자예요. 처음 비밀번호는 0503이에요.</p>
     <div class="form" style="max-width:520px"><label class="f">지금 비밀번호<input id="pinOld" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><span></span><label class="f">새 비밀번호 (숫자 4자리)<input id="pinNew" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><label class="f">새 비밀번호 한 번 더<input id="pinNew2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>
@@ -235,6 +237,7 @@ V.settings={async render(){
   
   ordList($('#btnOrd'),L.buttons,{label:true,onChange:refresh});
   [['lx','x',1],['ly','y',1],['ls','scale',.01],['lf','focus',1],['lfd','fade',1]].forEach(([id,k,m])=>$('#'+id).oninput=e=>{L[k]=+e.target.value*m;$('#'+id+'v').textContent=e.target.value;refresh()});
+  {const na=$('#navAll');if(na)na.onchange=e=>{S.settings.showAllNav=e.target.checked;St.save('settings');drawNav()}}
   $('#lfront').onchange=e=>{L.front=e.target.checked;refresh()};$('#lalign').onchange=e=>{L.btnAlign=e.target.value;refresh()};
   $('#lreset').onclick=()=>{Object.assign(L,{x:0,y:0,scale:1,focus:25,fade:22,front:true});St.save('settings');V.settings.render()};
   const VIS=[['careers','경력',x=>x.public!==false],['school','기획 프로젝트',x=>!!x.public],['certs','자격증',x=>x.public!==false],['works','제작물',x=>!!x.public],['collabs','협업 브랜드',x=>x.public!==false],['products','제품 분석',x=>!!x.public],['trends','트렌드 노트',x=>!!x.public],['apps','지원 현황',x=>!!x.public],['essays','자기소개서',x=>!!x.public],['docs','문서함',x=>!!x.public],['refs','레퍼런스',x=>!!x.public],['ideas','아이디어',x=>!!x.public],['events','일정',x=>!!x.public]];
@@ -449,7 +452,17 @@ function rtWrap(ta){if(ta.dataset.rt)return;ta.dataset.rt=1;ta.classList.add('rt
     if(r==='h'){const ls=ta.value.lastIndexOf('\n',ta.selectionStart-1)+1;const n=(ta.value.slice(0,ls).match(/^\d{1,2}[.)]\s/gm)||[]).length+1;let first=true;lines(x=>{if(!first)return x;first=false;return /^\d{1,2}[.)]\s+/.test(x)?x.replace(/^\d{1,2}[.)]\s+/,''):n+'. '+x})}};
   bar.addEventListener('mousedown',e=>e.preventDefault());bar.onclick=e=>{const b=e.target.closest('button');if(b)act(b.dataset.r)};
   ta.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){const k=e.key.toLowerCase();if(k==='b'||k==='i'){e.preventDefault();act(k)}}});
-  ta.addEventListener('input',grow);requestAnimationFrame(grow)}
+  ta.addEventListener('input',grow);requestAnimationFrame(grow);
+  /* 칸 이름을 눌러도 꾸미기 버튼이 눌리지 않게 (label 안 첫 버튼으로 클릭이 넘어가는 것 막기) */
+  {const lab=ta.closest('label');if(lab)lab.addEventListener('click',e=>{if(e.target===ta||e.target.closest('.rt-bar'))return;e.preventDefault();const pv0=lab.querySelector('.rtp');if(pv0&&!pv0.hidden)pv0.click();else ta.focus()})}
+  /* 이력 정리 · 케이스 칸: 안 쓸 땐 포폴처럼 미리보기, 누르면 쓰기 */
+  if(/^(cs_|wc_|c_)/.test(ta.id)){const pv=document.createElement('div');pv.className='rtp';pv.tabIndex=0;pv.setAttribute('role','button');pv.setAttribute('aria-label','눌러서 고치기');ta.after(pv);
+    const show=()=>{if(document.activeElement===ta)return;const v=ta.value.trim();pv.innerHTML=v?rtRender(v,rtRefs(ta)):Store.esc(ta.placeholder||'눌러서 쓰기');pv.classList.toggle('empty',!v);pv.hidden=false;ta.hidden=true};
+    const edit=()=>{pv.hidden=true;ta.hidden=false;ta.focus();grow()};
+    pv.onclick=e=>{e.preventDefault();if(e.target.closest('a'))return;edit()};pv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}};
+    ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===ta||bar.contains(document.activeElement)||bar.querySelector('.wref-pop'))return;show()},160));
+    ta.addEventListener('rtp-refresh',()=>{if(document.activeElement!==ta&&ta.hidden)show()});
+    show()}}
 const rtLong=t=>!['dvT','bTxt','bkL'].includes(t.id)&&!t.hasAttribute('data-tp')&&!t.closest('.rt-skip')&&!t.closest('[hidden]');
 new MutationObserver(()=>document.querySelectorAll('#main textarea:not([data-rt]),#modal textarea:not([data-rt])').forEach(t=>{if(rtLong(t))rtWrap(t)})).observe(document.body,{childList:true,subtree:true});
 
@@ -475,3 +488,13 @@ function wrefPick(ta,bar){const S=Store.S;const box=ta.closest('#csBox');const c
   pop.onclick=async e=>{const b=e.target.closest('button[data-i]');if(!b)return;if(auto){x.picks=rep.map(w=>w.id);Store.save('careers')}
     const s0=ta.selectionStart,e0=ta.selectionEnd,ins=(s0&&!/\s$/.test(ta.value.slice(0,s0))?' ':'')+`[${b.dataset.i}]`;ta.focus();ta.setRangeText(ins,s0,e0,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));pop.remove()};
   const off=e=>{if(!pop.contains(e.target)&&!e.target.closest('[data-r="w"]')){pop.remove();document.removeEventListener('pointerdown',off,true)}};document.addEventListener('pointerdown',off,true)}
+
+/* 글 미리보기 (포폴과 같은 규칙): 번호 박스 · 굵게 · 기울임 · 형광펜 · 목록 · [1] 칩 · 숫자 자동 강조 */
+const AUTO_NUM=/(^|[^0-9A-Za-z가-힣.,])(\d[\d,.]*\s?(?:%|만|천|억|K|k|M|배|위|명|회|건|개|원|주|일|시간)(?![A-Za-z]))/g;
+const AUTO_AW=/(최우수상|우수상|대상|장려상|금상|은상|동상|입상|우수\s?활동(?:자|팀)?\s?선정|최종 우수[^\s,.]*\s?선정)/g;
+function rtInl(t,refs){return Store.esc(t).replace(AUTO_NUM,'$1<mark>$2</mark>').replace(AUTO_AW,'<b>$1</b>').replace(/\[(\d{1,2})\]/g,(m,n)=>`<span class="rf"><i>${n}</i>${Store.esc(((refs||[])[+n-1]||'').slice(0,18))}</span>`).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[^*])\*(?=\S)(.+?)\*(?!\*)/g,'$1<i>$2</i>')}
+function rtRender(t,refs){const L=String(t).split('\n');let h='',st=false,ul=null,par=[];const fp=()=>{if(par.length){h+=`<p>${par.join('<br>')}</p>`;par=[]}};const fu=()=>{if(ul){h+=`<ul>${ul.join('')}</ul>`;ul=null}};const fl=()=>{fp();fu();if(st){h+='</div>';st=false}};
+  L.forEach(raw=>{const l=raw.trim();const m=l.match(/^(\d{1,2})[.)]\s+(.+)$/);if(m){fl();const [ti,su]=m[2].split(/\s*\|\s*/);h+=`<div class="st"><h6><i>${m[1]}</i><b>${rtInl(ti,refs)}</b>${su?`<em>${rtInl(su,refs)}</em>`:''}</h6>`;st=true;return}
+    if(!l){fp();fu();return}if(/^[-•·]\s+/.test(l)){fp();(ul=ul||[]).push(`<li>${rtInl(l.replace(/^[-•·]\s+/,''),refs)}</li>`);return}fu();par.push(rtInl(l,refs))});fl();return h}
+function rtRefs(ta){const S=Store.S;const box=ta.closest('#csBox');const c=box&&S.careers.find(x=>x.id===box.dataset.cid);if(!c)return [];
+  return ((c.cs||{}).picks||[]).map(id=>id.startsWith('s:')?(S.school||[]).find(o=>'s:'+o.id===id&&o.public):S.works.find(w=>w.id===id&&w.public)).filter(Boolean).map(w=>w.title||'')}

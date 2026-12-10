@@ -819,3 +819,12 @@ details.awd[open] summary i{transform:rotate(45deg)}
 /* 과제·기획 프로젝트 카드 */
 .wk.sk .th{display:grid;place-items:center;background:var(--s2,#e8e6e1)}
 .sk-ph{font-size:13px;font-weight:800;color:var(--mut)}
+/* 활동 상세: 정보 줄 · 왼쪽 칸 높이 · 자동 강조 */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin:4px 0 6px}
+.facts>div{padding:12px 14px 12px 0}
+.facts dt{font-size:11.5px;color:var(--mut);font-weight:700;margin-bottom:3px}
+.facts dd{margin:0;font-size:14.5px;font-weight:800;line-height:1.4;word-break:keep-all}
+.cm2-l{position:static!important;max-height:none;overflow:auto}
+.rx mark.an,mark.an{background:linear-gradient(transparent 55%,#f6dc7f 55%);color:inherit;font-weight:800;padding:0 1px}
+.cdl .ctbm{margin-top:12px}
+@media(max-width:600px){.facts{grid-template-columns:1fr 1fr}}

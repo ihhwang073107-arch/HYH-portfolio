@@ -90,7 +90,6 @@ const SCF=()=>[
   {k:'semester',label:'학기',ph:'예: 2026-2학기'},
   {k:'date',label:'제출일',t:'date'},
   {k:'team',label:'개인 · 팀',t:'select',opts:[['','선택'],['개인','개인'],['팀','팀']]},
-  {k:'members',label:'팀원 (나만 봄)',ph:'예: 지민, 희수'},
   {k:'role',label:'내 역할',t:'textarea',full:true,ph:'예: 자료조사 · 보고서 본론 작성 · 발표'},
   {k:'summary',label:'무엇을 했나요 (포트폴리오 소개)',t:'textarea',full:true,ph:'핵심 내용, 결론, 새롭게 시도한 점'},
   {k:'grade',label:'점수 · 성적',ph:'예: A+, 95점'},

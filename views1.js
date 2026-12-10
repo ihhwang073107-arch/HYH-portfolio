@@ -100,6 +100,7 @@ function wireTb(tb=$('#cTb'),redraw=()=>V.careers.render()){const R=fRows();
   });
 }
 V.careers={render(){
+  {const mo=$('#modal');const open=mo&&!mo.hidden;const n0=S.careers.length;S.careers=S.careers.filter(c=>!(c._draft&&!(c.title||'').trim()&&!open));if(S.careers.length!==n0)St.save('careers')}/* 이름 없이 남은 새 활동 정리 */
   const years=[...new Set(S.careers.map(St.yearOf).filter(Boolean))].sort().reverse();
   main().innerHTML=`
   <div class="ph"><div><h1>경력</h1><p>총 ${S.careers.length}개 · 한 줄로 적으면 기간과 분류를 알아서 채워요</p></div>
@@ -108,7 +109,7 @@ V.careers={render(){
   <div class="toolbar" id="cTb">${toolbar(years)}</div>
   <div id="cList"></div>`;
   wireTb();
-  $('#cAdd').onclick=()=>edit({});
+  $('#cAdd').onclick=()=>{const nc={id:St.uid(),title:'',org:'',type:St.TYPES.find(t=>/공모전/.test(t))||St.TYPES[0],scope:St.SCOPES[0],fields:[],honors:[],files:[],notes:[],pf:null,public:true,_draft:true};S.careers.push(nc);detail(nc.id)};
   $('#cPpt').onclick=()=>PPT.open();$('#cArr').onclick=()=>{CF.arr=!CF.arr;CF.pick=new Set();V.careers.render()};$('#cBulk').onclick=bulk;$('#cCert').onclick=cert;
   $('#cQuick').onsubmit=e=>{e.preventDefault();quick($('#cQuickIn').value,e.submitter||$('#cQuick button'))};
   list();
@@ -230,7 +231,7 @@ const CFIELDS=()=>[
 /* 경력 기본 정보 칸 값 (추가 창 · 상세 창 공통) */
 function cVals(c){const ctv={};fRows().filter(r=>!BUILTIN[r.k]).forEach(r=>ctv['ct_'+r.k]=((c.ctags||{})[r.k]||[]).slice());return Object.assign({public:true},c,ctv,{period:c.start?(fmtD(c.start)+(c.end?' ~ '+(c.end==='now'?'현재':fmtD(c.end)):'')):''})}
 /* '주요 역할 · 성과'는 이력 정리 칸과 겹쳐서 숨김 (내용은 그대로 보관) */
-const hideRole=()=>{const r=$('#ff_role');if(r){const l=r.closest('label,.f');if(l)l.hidden=true}};
+const hideRole=()=>{const r=$('#ff_role');if(r){const l=r.closest('label,.f');if(l)l.hidden=true}const fd=document.querySelector('#mbody [data-drop="files"]');if(fd){const l=fd.closest('.f');if(l)l.hidden=true}};/* 역할 · 증빙 칸은 숨김 (내용 보관) */
 function edit(c,isNew){
   const ex=c.id?S.careers.find(x=>x.id===c.id):null;
   if(ex){detail(ex.id);return}/* 고치기는 상세 창 안에서 한 번에 */
@@ -270,16 +271,18 @@ function caseFields(c,mode){mode=mode||modeOf(c);const team=mode==='team';
     ['lesson','얻은 것 · 배운 점','이 활동으로 얻은 역량과 다음에 할 것'],['link','결과물 링크','https://']]}
 function caseCard(c,mode){const x=c.cs||{};mode=mode||modeOf(c);const F=caseFields(c,mode);const pinned=(S.settings.pfCases||[]).includes('c:'+c.id);
   const ws=S.works.filter(w=>w.careerId===c.id);const tv=ws.reduce((a,w)=>a+(+latest(w).views||0),0);
-  return `<div class="card" id="csBox" data-cid="${c.id}" style="background:var(--s2);margin:12px 0"><div class="row between"><div><h3>이력 정리 <span class="tag">${mode==='account'?'내 계정 · 채널':(isContest(c)?'공모전':'활동')+' · '+(mode==='team'?'팀':'개인')} 양식</span></h3><p class="sm mut">이 활동 + 연결된 제작물 ${ws.length}개${tv?` (총 조회 ${fmtN(tv)})`:''}를 한 프로젝트로 보여 줘요. 채운 칸만 공개돼요</p></div><button class="btn sm" id="csAi">AI로 초안 쓰기</button></div>
-    <div class="row" style="margin-top:10px;gap:14px"><span class="chips" id="csMode"><button type="button" class="chip ${mode==='team'?'on':''}" data-m="team">팀으로 했어요</button><button type="button" class="chip ${mode==='solo'?'on':''}" data-m="solo">혼자 했어요</button><button type="button" class="chip ${mode==='account'?'on':''}" data-m="account">내 계정 · 채널</button></span><label class="f" style="min-width:230px">포트폴리오 프로젝트<select id="csTier">${(()=>{const pp=St.pfProj('c:'+c.id);const v=pp?String(pp.size):'0';return [['3','큰 카드 (가장 중요)'],['2','중간 카드'],['1','작은 카드'],['0','넣지 않음 (전체 보기에만)']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')})()}</select></label></div>
-    <div class="row" style="margin-top:10px;gap:8px"><button type="button" class="btn sm" id="csPick">대표로 보일 제작물 고르기 ${(x.picks||[]).length?`(${x.picks.length}개 골랐어요)`:'(안 고르면 조회수 순)'}</button><span class="sm dim">순서는 관리 → 설정 → 포트폴리오 프로젝트에서 바꿔요</span></div>
-    <div class="form" style="margin-top:10px">${F.map(([k,l,ph])=>`<label class="f ${['insight','idea','process','result','lesson','background','collab'].includes(k)?'full':''}">${l}${['insight','idea','process','result','lesson','background','collab'].includes(k)?`<textarea id="cs_${k}" rows="2" placeholder="${esc(ph)}">${esc(x[k]||'')}</textarea>`:`<input id="cs_${k}" value="${esc(x[k]||'')}" placeholder="${esc(ph)}">`}</label>`).join('')}
+  return `<div class="card" id="csBox" data-cid="${c.id}" style="background:var(--s2);margin:12px 0"><button class="btn sm" id="csAi" hidden>AI로 초안 쓰기</button>
+    <div class="row" style="margin-top:10px;gap:14px"><span class="sm mut">양식</span><span class="chips" id="csMode"><button type="button" class="chip ${mode==='team'?'on':''}" data-m="team">팀으로 했어요</button><button type="button" class="chip ${mode==='solo'?'on':''}" data-m="solo">혼자 했어요</button><button type="button" class="chip ${mode==='account'?'on':''}" data-m="account">내 계정 · 채널</button></span><label class="f" style="min-width:230px" hidden>포트폴리오 프로젝트<select id="csTier">${(()=>{const pp=St.pfProj('c:'+c.id);const v=pp?String(pp.size):'0';return [['3','큰 카드 (가장 중요)'],['2','중간 카드'],['1','작은 카드'],['0','넣지 않음 (전체 보기에만)']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')})()}</select></label></div>
+    <div class="row" style="margin-top:10px;gap:8px" hidden><button type="button" class="btn sm" id="csPick">대표로 보일 제작물 고르기 ${(x.picks||[]).length?`(${x.picks.length}개 골랐어요)`:'(안 고르면 조회수 순)'}</button><span class="sm dim">순서는 관리 → 설정 → 포트폴리오 프로젝트에서 바꿔요</span></div>
+    ${(()=>{const LONG=['insight','idea','process','result','lesson','background','collab'];const fld=([k,l,ph])=>`<label class="f ${LONG.includes(k)?'full':''}" ${k==='host'&&!x.host?'hidden':''}><span>${l}</span>${LONG.includes(k)?`<textarea id="cs_${k}" rows="2" placeholder="${esc(ph)}">${esc(x[k]||'')}</textarea>`:`<input id="cs_${k}" value="${esc(x[k]||'')}" placeholder="${esc(ph)}">`}</label>`;
+      const G=[['개요','포폴 상세 창 맨 위 한 줄에 나가요',F.filter(([k])=>!LONG.includes(k)&&k!=='link')],['내용','"1. 제목 | 부제"로 쓰면 포폴에서 박스로 묶여요 · 숫자는 자동으로 강조돼요',F.filter(([k])=>['background','insight','idea','process','collab'].includes(k))],['결과','숫자는 비교 기준과 함께',F.filter(([k])=>['result','lesson'].includes(k))]];
+      return G.filter(g=>g[2].length).map(([t,sub,L])=>`<section class="csg"><h3>${t} <small>${sub}</small></h3><div class="form">${L.map(fld).join('')}</div></section>`).join('')+`<section class="csg"><div class="form">${F.filter(([k])=>k==='link').map(fld).join('')}`})()}
       <div class="f full"><span>기여도 (항목별)</span><div id="ctbL" class="stack" style="gap:6px;margin:6px 0"></div>
         <div class="row" style="gap:6px"><input id="ctbN" list="ctbList" placeholder="항목 이름 (예: 기획, 편집, 제작)" style="flex:1 1 180px"><datalist id="ctbList">${[...new Set(S.careers.flatMap(y=>((y.cs&&y.cs.contribs)||[]).map(z=>z.k)).concat(['기획','편집','촬영','디자인','제작','발표','리서치']))].map(k=>`<option value="${esc(k)}">`).join('')}</datalist><button type="button" class="btn sm" id="ctbAdd">+ 항목 추가</button></div>
         <span class="sm dim">팀에서 이 부분을 몇 % 맡았는지 적어요. 항목은 그때그때 직접 추가하면 돼요.</span></div>
-      <label class="f">대표 사진 (선택)<input type="file" id="cs_cover" accept="image/*"></label>
+      <label class="f">카드 배경 사진 (선택)<input type="file" id="cs_cover" accept="image/*"></label>
       <label class="f">로고 (선택)<input type="file" id="cs_logo" accept="image/*"></label>
-      <label class="switch full"><input type="checkbox" id="cs_showLogo" ${x.showLogo===false?'':'checked'}> 카드 배경에 로고·사진 은은하게 비치기 ${x.cover||x.logo?'<span class="dim">(올린 이미지 있음)</span>':''}</label></div>
+      <label class="switch full"><input type="checkbox" id="cs_showLogo" ${x.showLogo===false?'':'checked'}> 카드 배경에 로고·사진 은은하게 비치기 ${x.cover||x.logo?'<span class="dim">(올린 이미지 있음)</span>':''}</label></div></section>
     <div class="row" style="justify-content:flex-end;align-items:center;gap:10px;margin-top:8px"><span class="sm dim" id="csAuto">쓰는 동안 자동으로 저장돼요</span><button class="btn sm pri" id="csSave">케이스 저장</button></div></div>`}
 function wireCase(c,id){
   /* 기여도: 항목 이름 + % 를 줄마다 */
@@ -310,9 +313,8 @@ async function detail(id){
   const LWU={};for(const w of ws){const t=w.thumb||(w.images||[])[0];LWU[w.id]=t?[await St.fileURL(t)]:(St.linkThumb(w.url)?[St.linkThumb(w.url)]:[])}
   const PH=[];for(const f of c.photos||[]){const u=await St.fileURL(f);if(u)PH.push({f,u})}
   const files=[];for(const f of c.files||[]){const fi=await St.getFile(f);if(fi)files.push({fi,u:await St.fileURL(f)})}
-  openModal(head(c.title,`${fmtPeriod(c)} · ${esc(c.type)} · ${esc(c.scope||'')}`)+`
+  openModal(head(c._draft&&!c.title?'새 경력':c.title,c._draft&&!c.title?'기본 정보부터 이력 정리까지 이 창 하나에서 써요. 쓰는 대로 저장돼요.':`${honorTags(c)} ${esc(c.type)} · ${esc(c.scope||'')} · ${fmtPeriod(c)}${c.org?' · '+esc(c.org):''}`)+`
   <details class="card cbasic" id="cBasic" style="background:var(--s2);margin-bottom:14px" ${c._new?'open':''}><summary><span class="row" style="gap:4px;display:inline-flex;flex-wrap:wrap"><b style="margin-right:6px">기본 정보</b><span class="tag">${esc(c.type)}</span><span class="tag">${esc(c.scope||'')}</span><span class="tag">${fmtPeriod(c)}</span>${honorTags(c)}</span><span class="sm dim" id="cBasicMsg">눌러서 고치기 · 고치면 바로 저장돼요</span></summary><div style="margin-top:12px">${form(CFIELDS(),cVals(c))}</div></details>
-  <p>${esc(c.role||'')}</p>
   <div class="sec" id="lwSec"><div class="row between"><div><h3>연결된 제작물 ${ws.length}</h3><p class="sm mut">⭐ 누른 순서가 포트폴리오 '대표 콘텐츠' 순서예요 (글 속 [1] [2] 번호와 같아요)</p></div><div class="row"><button class="btn sm" id="cWLink">기존 제작물 여러 개 연결</button><button class="btn sm" id="cSLink">과제·기획 프로젝트 연결</button><button class="btn sm" id="cWork">+ 제작물 추가</button></div></div><div id="lwWrap"></div></div>
   ${caseCard(c)}
   <div class="sec"><div class="row between"><h3>활동 기록</h3><span class="sm dim">생각나는 대로 적어두면 요약은 AI가 해요</span></div>
@@ -332,7 +334,8 @@ async function detail(id){
   ${(()=>{const E=c.embeds||[];return `<div class="sec"><div class="row between"><div><h3>참여한 결과물 ${E.length||''}</h3><p class="sm mut">내가 직접 만들진 않았지만 기획 등에 참여한 게시물이에요. 제작물 목록과 조회수 합계엔 안 들어가고, 포트폴리오에 "참여" 표시와 기여도로 나와요.</p></div><button class="btn sm" id="emAdd">+ 링크로 추가</button></div>${E.length?`<div class="lw" style="margin-top:10px">${E.map(e=>`<button type="button" class="lwi" data-em="${e.id}"><div class="th" data-ar style="--ar:${/릴스|숏폼|쇼츠|영상/.test(e.kind||'')?'9/16':'3/4'}">${UI.thumbBox([],e.url,e.kind||'',/릴스|숏폼|쇼츠|영상/.test(e.kind||'')?'9:16':'3:4',e.kind||'')}</div><b>${esc(e.title||'(제목 없음)')}</b><span class="sm mut">${esc([e.m&&e.m.views!=null?'조회 '+fmtN(e.m.views):'',e.role,(e.contribs||[]).map(z=>z.k+' '+z.v+'%').join(' · ')].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>`:''}</div>`})()}
   ${(()=>{const co=S.collabs.filter(x=>x.careerId===id);return `<div class="sec"><div class="row between"><h3>협찬 · 후원 ${co.length}</h3><div class="row"><button class="btn sm" id="cCoLink">기존 협찬 건 연결</button><button class="btn sm" id="cCoAdd">+ 협찬 기록</button></div></div>${co.length?`<div class="grid g3" style="margin-top:10px">${co.map(x=>`<div class="card click" data-co="${x.id}"><b>${esc(x.brand)}</b><p class="sm mut">${esc([x.item,x.status].filter(Boolean).join(' · '))}</p></div>`).join('')}</div>`:'<p class="sm dim" style="margin-top:6px">이 활동(학교 프로젝트 등)에서 받은 협찬·후원을 적어 두면 포트폴리오 협찬 목록에도 함께 나와요.</p>'}</div>`})()}
 
-  <div class="mfoot"><button class="btn ghost danger" id="cDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="cPub" ${c.public!==false?'checked':''}> 포폴 공개</label><button class="btn" id="cEdit">정보 수정</button></div></div>`,{wide:true});
+  <div class="mfoot"><button class="btn ghost danger" id="cDel">삭제</button><div class="row"><label class="switch"><input type="checkbox" id="cPub" ${c.public!==false?'checked':''}> 포폴 공개</label><button class="btn" id="cEdit">기본 정보 고치기</button></div></div>`,{wide:true,close:()=>{/* 이름 없이 닫은 새 활동은 지움 */if(c._draft&&!(c.title||'').trim()){S.careers=S.careers.filter(x=>x.id!==c.id);St.save('careers')}else if(c._draft){delete c._draft;St.save('careers')}if(location.hash==='#careers')V.careers.render()}});
+  if(c._draft){const b=$('#cBasic');if(b){b.open=true;setTimeout(()=>{const t=$('#ff_title');if(t)t.focus()},60)}}
   $('#nForm').onsubmit=e=>{e.preventDefault();const t=$('#nIn').value.trim();if(!t)return;(c.notes=c.notes||[]).push({id:St.uid(),date:$('#nDate').value||today(),text:t});St.save('careers');detail(id)};
   $$('[data-nx]').forEach(b=>b.onclick=()=>{c.notes=c.notes.filter(n=>n.id!==b.dataset.nx);St.save('careers');detail(id)});
   $('#pfSave').onclick=()=>{c.pf={headline:$('#pfH').value.trim(),bullets:$('#pfB').value.split('\n').map(s=>s.trim()).filter(Boolean),manual:true};St.save('careers');toast('요약 저장')};
@@ -342,7 +345,7 @@ async function detail(id){
   {const ce=$('#cEdit');if(ce)ce.onclick=()=>{const b=$('#cBasic');b.open=true;b.scrollIntoView({behavior:'smooth',block:'start'})}}
   /* 기본 정보: 상세 창 안에서 바로 고치고 자동 저장 */
   HON=(c.honors||[]).map(h=>({...h}));drawHon();wireForm();hideRole();if($('#honAdd'))$('#honAdd').onclick=()=>{HON.push({kind:St.L('수상'),label:''});drawHon()};
-  {let tm=0;const box=$('#cBasic');const go=()=>{clearTimeout(tm);tm=setTimeout(()=>{let d;try{d=collectC()}catch(e){return}if(!d.title){toast('활동명은 비울 수 없어요');return}Object.assign(c,d);St.save('careers');const m=$('#cBasicMsg');if(m)m.textContent='저장됨 '+new Date().toTimeString().slice(0,5)},500)};
+  {let tm=0;const box=$('#cBasic');const go=()=>{clearTimeout(tm);tm=setTimeout(()=>{let d;try{d=collectC()}catch(e){return}if(!d.title){if(!c._draft)toast('활동명은 비울 수 없어요');return}Object.assign(c,d);{const h=$('#mbody h2');if(h&&c._draft)h.textContent=d.title}St.save('careers');const m=$('#cBasicMsg');if(m)m.textContent='저장됨 '+new Date().toTimeString().slice(0,5)},500)};
     if(box){['input','change'].forEach(ev=>box.addEventListener(ev,go));box.addEventListener('click',e=>{if(e.target.closest('.form button,.chips button,[data-opt]'))go()})}}
   {const te=$('#cTagEd');if(te)te.onclick=()=>tagEdit(id,()=>detail(id))}
   const h2=$('#mbody .mhead h2');if(h2){h2.title='눌러서 이름 고치기';h2.style.cursor='text';h2.onclick=()=>tagEdit(id,()=>detail(id))}
@@ -373,8 +376,21 @@ async function detail(id){
     $$('#lwWrap [data-w]').forEach(b=>b.onclick=()=>{const id2=b.dataset.w;if(id2.startsWith('s:'))V.school.detail(id2.slice(2));else V.works.detail(id2)});
     $$('#lwWrap [data-pk]').forEach(b=>b.onclick=()=>{const L2=x.picks=(x.picks||[]).filter(pid=>find(pid));const i2=L2.indexOf(b.dataset.pk);if(i2>=0)L2.splice(i2,1);else{if(L2.length>=8){toast('대표는 8개까지예요');return}L2.push(b.dataset.pk)}St.save('careers');drawLW()});
     $$('#lwWrap [data-pm]').forEach(b=>b.onclick=()=>{const L2=x.picks;const i2=L2.indexOf(b.dataset.pm),j2=i2+(+b.dataset.d);if(j2<0||j2>=L2.length)return;[L2[i2],L2[j2]]=[L2[j2],L2[i2]];St.save('careers');drawLW()});
-    if($('#lwMore'))$('#lwMore').onclick=()=>{$('#lwWrap').dataset.open='1';drawLW()}};
+    if($('#lwMore'))$('#lwMore').onclick=()=>{$('#lwWrap').dataset.open='1';drawLW()};
+    $$('#csBox textarea.rt-ta').forEach(t=>t.dispatchEvent(new Event('rtp-refresh')))};
   drawLW();
+  /* 시안대로 배치: 왼쪽(대표 제작물 · 사진 · 기본 정보 요약) / 오른쪽(기본 정보 · 이력 정리 · 접힌 칸) */
+  {const mb=$('#mbody');const kids=[...mb.children];const byH=re=>kids.find(e=>{const h=e.querySelector&&e.querySelector(':scope h3, :scope > .row h3, :scope .row h3');return h&&re.test(h.textContent)});
+    [/활동 기록/,/AI 분석/,/증빙/].forEach(re=>{const e=byH(re);if(e)e.hidden=true});
+    const grid=document.createElement('div');grid.className='cdx';const Lc=document.createElement('aside');Lc.className='cdx-l';const Rc=document.createElement('div');Rc.className='cdx-r';
+    const info=document.createElement('section');info.className='cdx-info';
+    info.innerHTML=`<div class="row between"><h4>기본 정보</h4><button type="button" class="linkbtn" id="cInfoEd">고치기</button></div><dl>${[['기관',c.org],['기간',fmtPeriod(c)],['유형',[c.type,c.scope].filter(Boolean).join(' · ')],['분야',(c.fields||[]).join(' · ')]].filter(r=>r[1]).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
+    const lw=$('#lwSec'),ph=byH(/활동 사진/),aw=$('#awSec'),em=byH(/참여한 결과물/),co=byH(/협찬/);
+    [lw,ph].forEach(e=>{if(e)Lc.appendChild(e)});if(!c._draft)Lc.appendChild(info);
+    const cb=$('#cBasic'),cs=$('#csBox');if(cb)Rc.appendChild(cb);if(cs)Rc.appendChild(cs);
+    [[aw,'수상 연결'],[em,'참여한 결과물'],[co,'협찬 · 후원 브랜드']].forEach(([e,t])=>{if(!e)return;const d=document.createElement('details');d.className='cdx-acc';const h=e.querySelector('h3');const n=(h&&h.textContent.match(/\d+/)||[''])[0];d.innerHTML=`<summary><b>${t}</b><span>${n?n+'개':''} ▾</span></summary>`;d.appendChild(e);Rc.appendChild(d)});
+    grid.append(Lc,Rc);const hd=mb.querySelector('.mhead');if(hd)hd.after(grid);else mb.prepend(grid);
+    const ie=$('#cInfoEd');if(ie)ie.onclick=()=>{const b=$('#cBasic');if(b){b.open=true;b.scrollIntoView({behavior:'smooth',block:'start'})}}}
   $$('[data-w]').forEach(x=>x.onclick=()=>V.works.detail(x.dataset.w));
   $('#cDel').onclick=async()=>{if(await ask('이 경력을 삭제할까요?','삭제',true)){delCareers([id]);closeModal();V.careers.render()}};
 }
