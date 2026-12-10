@@ -843,3 +843,5 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .facts dd{font-size:14px;font-weight:700;line-height:1.5}
 @media(max-width:600px){.facts{grid-template-columns:1fr 1fr}.facts>div.w2{grid-column:1/-1}}
 .facts dd{font-weight:800}
+
+#pf .bigbtn.on i{transform:rotate(45deg)}#pf .bigbtn[hidden]{display:none}

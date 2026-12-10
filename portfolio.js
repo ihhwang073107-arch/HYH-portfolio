@@ -202,7 +202,7 @@ function embCards(c){return (c.embeds||[]).map(e=>`<button type="button" class="
 function embModal(key){const [cid,eid]=String(key).split('|');const c=(D.careers||[]).find(x=>x.id===cid);const e=c&&(c.embeds||[]).find(x=>x.id===eid);if(!e)return;
   openModal(head(e.title||'참여한 결과물',`${esc(c.title)} · 참여`)+`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start"><div>${media(e.url,[],'')}<a class="btn sm" style="margin-top:10px" href="${esc(e.url)}" target="_blank" rel="noopener">원본 보기 ↗</a></div>
     <div class="stack"><span class="tag">직접 만든 게시물이 아니라 참여한 결과물이에요</span>${emKpi(e)}${e.insight?`<div><h4>인사이트</h4><p style="margin-top:6px;white-space:pre-wrap">${esc(e.insight)}</p></div>`:''}${e.role?`<div><h4>내가 한 일</h4><p style="margin-top:6px">${esc(e.role)}</p></div>`:''}${e.contribs.length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(e.contribs)}</div>`:''}</div></div>`,{wide:true})}
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-emb]');if(b){ev.preventDefault();ev.stopPropagation();embModal(b.dataset.emb)}},true);
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-emb]');if(b){ev.preventDefault();ev.stopPropagation();const k=b.dataset.emb;nav(()=>embModal(k))}},true);
 /* 개발 과정: 간단한 마크다운 → HTML */
 function mdLite(src){const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const L=String(src).split(/\r?\n/);let h='',i=0;
   while(i<L.length){const l=L[i];
@@ -274,7 +274,7 @@ function arrange(C,W){const sec=$('#projects');if(!sec)return;let on=false;
       el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});
       el.addEventListener('dragleave',()=>el.classList.remove('over'));
       el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');const from=e.dataTransfer.getData('text/plain');if(!from||from===x.ref)return;const A=L();const a=A.findIndex(y=>y.ref===from),b=A.findIndex(y=>y.ref===x.ref);if(a<0||b<0)return;const [m]=A.splice(a,1);A.splice(b,0,m);save();draw()});});
-    if(!on){$$('#projects [data-cv]').forEach(b=>b.onclick=()=>careerModal(C.find(c=>c.id===b.dataset.cv),W));$$('#projects [data-sv]').forEach(b=>b.onclick=()=>schoolModal((D.school||[]).find(y=>y.id===b.dataset.sv)));$$('#projects [data-w]').forEach(b=>b.onclick=()=>workModal(W.find(w=>w.id===b.dataset.w)))}jelly()};
+    if(!on){$$('#projects [data-cv]').forEach(b=>b.onclick=()=>nav(()=>careerModal(C.find(c=>c.id===b.dataset.cv),W)));$$('#projects [data-sv]').forEach(b=>b.onclick=()=>schoolModal((D.school||[]).find(y=>y.id===b.dataset.sv)));$$('#projects [data-w]').forEach(b=>b.onclick=()=>workModal(W.find(w=>w.id===b.dataset.w)))}jelly()};
   $('#arrT').onclick=()=>{on=!on;$('#arrT').textContent=on?'편집 끝내기':'카드 배치 편집';$('#arrT').classList.toggle('pri',on);
     $('#arrH').innerHTML=on?'끌어서 옮기면 옆 카드에 자석처럼 맞춰져요 (Alt 누른 채로 끌면 해제) · 앞으로·뒤로로 겹친 카드의 위아래를 정해요 · 바로 저장돼요 · <button type="button" class="btn ghost sm" id="arrSort">중요도 순 정렬</button>'+(pjStyle()==='jelly'?' <button type="button" class="btn ghost sm" id="arrFree">자유 배치 초기화</button>':''):'미리보기에서만 보여요';
     if(on&&$('#arrFree'))$('#arrFree').onclick=()=>{L().forEach(it=>['fx','fy','fw','fh'].forEach(k=>delete it[k]));save();draw()};
@@ -374,13 +374,17 @@ function schoolModal(o){if(!o)return;
 /* 형식별 고정 비율: 릴스 9:16, 카드뉴스 3:4 (따로 정한 비율보다 우선) */
 function frOf(w){return /릴스|숏폼|쇼츠/.test(w.kind||'')?'9:16':/카드뉴스/.test(w.kind||'')?'3:4':(w.thumbRatio||'')}
 function arOf(w){const r=frOf(w);return r==='9:16'?'9/16':r==='3:4'?'3/4':r==='1:1'?'1/1':r==='4:5'?'4/5':'4/5'}
+/* 창 안에서 다른 창을 열면 뒤로 돌아갈 수 있게: 닫기 = 이전 창으로 (목록 → 활동 → 영상) */
+const MST=[];let MCUR=null;
+function nav(fn){const m=document.getElementById('modal');if(m&&!m.hidden&&MCUR)MST.push(MCUR);else MST.length=0;MCUR=fn;fn()}
+{const mo=document.getElementById('modal');if(mo)new MutationObserver(()=>{if(!mo.hidden)return;const prev=MST.pop();if(prev){MCUR=prev;prev()}else MCUR=null}).observe(mo,{attributes:true,attributeFilter:['hidden']})}
 /* 숫자 버튼 → 전체 목록 */
 function openFull(k,C,W){const H=window.__HON||[],NM=window.__NM||{};
   if(k==='all'){const by={};C.forEach(c=>(by[yr(c)||'-']=by[yr(c)||'-']||[]).push(c));
     openModal(head(`활동 ${C.length}개 전체`,'눌러서 자세히 볼 수 있어요')+`<div class="full">${Object.keys(by).sort().reverse().map(y=>`<div class="full-y"><h3>${y}</h3><div>${by[y].map(c=>`<button type="button" class="full-i" data-cv="${c.id}"><span class="t">${esc(c.title)}</span><span class="dim">${esc(c.type)}${(c.honors||[]).length?' · '+esc(c.honors.map(h=>h.label).join(', ')):''}</span></button>`).join('')}</div></div>`).join('')}</div>`,{wide:true})}
   else{const L=H.filter(x=>k==='award'?x.h.kind===NM.award:x.h.kind===NM.excellent);
     openModal(head(k==='award'?`수상 ${L.length}회`:`우수활동자 선정 ${L.length}회`,'')+`<div class="full">${L.map(x=>`<button type="button" class="full-i" data-cv="${x.c.id}"><span class="t">${esc(x.h.label)}</span><span class="dim">${esc(x.c.title)}${x.c.awardOf&&C.find(y=>y.id===x.c.awardOf)?' · '+esc(C.find(y=>y.id===x.c.awardOf).title)+'에서':''} · ${yr(x.c)||''}</span></button>`).join('')}</div>`,{wide:true})}
-  $$('#mbody [data-cv]').forEach(b=>b.onclick=()=>careerModal(C.find(x=>x.id===b.dataset.cv),W))}
+  $$('#mbody [data-cv]').forEach(b=>b.onclick=()=>nav(()=>careerModal(C.find(x=>x.id===b.dataset.cv),W)))}
 /* 수상: 큰 상은 크게 보여 주고, 나머지는 종류별로 한 줄에 묶음 */
 function honorRank(l){return /장관|대통령|총리/.test(l)?5:/대상|1위|최우수|금상/.test(l)?4:/우수\s*활동|상금|팀장|회장|10만/.test(l)?3:/우수상|은상|동상|장려/.test(l)?2:1}
 function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:pk}=projWorks(c,W);const x=c.cs||{};const aw=awardsOf(c,C,true);const br=brandsOf(c);
@@ -415,13 +419,13 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
     ${br.length?`<div><h4>${c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드'}</h4><p class="brn"><b>${br.length}</b>곳${br.filter(b=>b.paid).length?` · 유가 협업 ${br.filter(b=>b.paid).length}건`:''}</p></div>`:''}
     ${x.link?`<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener">${c.acct?'계정 보러 가기 ↗':c.contest?'제안서 · 발표 자료 보기':'결과물 보기'}</a>`:''}${rep.length?'</div></div>':''}
     ${(c.embeds||[]).length?`<h4 style="margin-top:8px">참여한 결과물 <span class="dim">${c.embeds.length}</span></h4><p class="sm mut">직접 만들진 않았지만 기획 등에 참여한 게시물이에요</p><div class="emg">${embCards(c)}</div>`:''}</div>`,{wide:true});
-  $$('#mbody [data-w]').forEach(x2=>x2.onclick=()=>{const id=x2.dataset.w;if(id.startsWith('s:'))schoolModal((D.school||[]).find(o=>o.id===id.slice(2)));else workModal(W.find(w=>w.id===id))});
+  $$('#mbody [data-w]').forEach(x2=>x2.onclick=()=>{const id=x2.dataset.w;nav(()=>{if(id.startsWith('s:'))schoolModal((D.school||[]).find(o=>o.id===id.slice(2)));else workModal(W.find(w=>w.id===id))})});
   $$('#repW > .wk').forEach((el,i)=>{const th=el.querySelector('.th');if(th)th.insertAdjacentHTML('beforeend',`<span class="wnum" aria-hidden="true">${i+1}</span>`)});
   {const mb=$('#repMore');if(mb)mb.onclick=()=>{const r=$('#repRest');r.hidden=!r.hidden;mb.setAttribute('aria-expanded',String(!r.hidden));mb.textContent=r.hidden?`나머지 ${more.length}개 더보기`:'접기';if(!r.hidden&&window.UI&&UI.fitLive)UI.fitLive()}}
   /* 왼쪽 대표 칸 높이 = 오른쪽 글 높이 (넘치면 그 안에서 스크롤) */
   {const l=$('#mbody .cm2-l'),r=$('#mbody .cm2-r');if(l&&r){const fit=()=>{if(innerWidth<=760){l.style.maxHeight='';return}l.style.maxHeight=Math.max(r.offsetHeight,380)+'px'};fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(r)}}
   $$('#mbody .wref').forEach(b=>{const tg=()=>$(`#repW > .wk[data-w="${b.dataset.w}"]`);['mouseenter','focus'].forEach(ev=>b.addEventListener(ev,()=>{const t=tg();if(t)t.classList.add('lit')}));['mouseleave','blur'].forEach(ev=>b.addEventListener(ev,()=>{const t=tg();if(t)t.classList.remove('lit')}))});
-  $$('#mbody [data-ph]').forEach(b=>b.onclick=()=>{const L=c._ph;let i=+b.dataset.ph;const show=()=>{openModal(`<div class="phv"><img src="${esc(L[i])}" alt=""><div class="row between" style="margin-top:10px"><button class="btn sm" id="phP" ${i?'':'disabled'}>← 이전</button><span class="sm mut">${i+1} / ${L.length}</span><div class="row" style="gap:6px"><button class="btn sm" id="phN" ${i<L.length-1?'':'disabled'}>다음 →</button><button class="btn sm" id="phB">돌아가기</button></div></div></div>`,{wide:true});$('#phP').onclick=()=>{i--;show()};$('#phN').onclick=()=>{i++;show()};$('#phB').onclick=()=>careerModal(c,W)};show()})}
+  $$('#mbody [data-ph]').forEach(b=>b.onclick=()=>{const L=c._ph;let i=+b.dataset.ph;const show=()=>{openModal(`<div class="phv"><img src="${esc(L[i])}" alt=""><div class="row between" style="margin-top:10px"><button class="btn sm" id="phP" ${i?'':'disabled'}>← 이전</button><span class="sm mut">${i+1} / ${L.length}</span><div class="row" style="gap:6px"><button class="btn sm" id="phN" ${i<L.length-1?'':'disabled'}>다음 →</button><button class="btn sm" id="phB">돌아가기</button></div></div></div>`,{wide:true});$('#phP').onclick=()=>{i--;show()};$('#phN').onclick=()=>{i++;show()};$('#phB').onclick=()=>{const x=document.querySelector('#mbody [data-close]');if(x)x.click()}};nav(show)})}
 /* 최근 3년은 펼치고, 그 이전은 한 줄로 접어 둠 */
 function tlc(C){const ys=C.map(c=>+yr(c)).filter(Boolean);if(!ys.length)return tl(C);const cut=Math.max(...ys)-2;const R=C.filter(c=>!(+yr(c))||+yr(c)>=cut),O=C.filter(c=>+yr(c)&&+yr(c)<cut);
   return tl(R)+(O.length?`<details class="older"><summary>${Math.min(...O.map(c=>+yr(c)))}–${cut-1} 활동 ${O.length}건 더 보기 <span class="dim">(${[...new Set(O.map(c=>c.type))].slice(0,3).join(' · ')})</span></summary>${tl(O)}</details>`:'')}
@@ -462,14 +466,14 @@ function wire(W,C){
   const top=$('#top');addEventListener('scroll',()=>top.classList.toggle('solid',scrollY>40),{passive:true});
   $$('[data-panel]').forEach(b=>b.onclick=()=>panel(b.dataset.panel));
   $$('[data-w]').forEach(x=>x.onclick=()=>workModal(W.find(w=>w.id===x.dataset.w)));
-  $$('[data-cv]').forEach(b=>b.onclick=()=>careerModal(C.find(x=>x.id===b.dataset.cv),W));
-  $$('[data-full]').forEach(b=>b.onclick=()=>openFull(b.dataset.full,C,W));
-  const wg=$('#wG'),wm=$('#wMore');/* 처음엔 일부만 */if(wg&&wm){wg.classList.add('clip');wm.onclick=()=>{wg.classList.remove('clip');wm.remove()}}
+  $$('[data-cv]').forEach(b=>b.onclick=()=>nav(()=>careerModal(C.find(x=>x.id===b.dataset.cv),W)));
+  $$('[data-full]').forEach(b=>b.onclick=()=>nav(()=>openFull(b.dataset.full,C,W)));
+  const wg=$('#wG'),wm=$('#wMore');/* 처음엔 일부만 */if(wg&&wm){wg.classList.add('clip');const n=wm.querySelector('b').textContent,sp=wm.querySelector('span'),sm=wm.querySelector('small');wm.setAttribute('aria-expanded','false');wm.onclick=()=>{const open=wg.classList.toggle('clip')===false;wm.setAttribute('aria-expanded',String(open));wm.classList.toggle('on',open);sp.innerHTML=open?'줄이기':`<b>${n}</b>개 더보기`;sm.textContent=open?'대표 5개만 다시 보기':'대표 5개만 먼저 보여요';if(!open){const sec=wg.closest('section');if(sec&&sec.getBoundingClientRect().top<0)sec.scrollIntoView({block:'start'})}}}
   $$('.rail').forEach(r=>{const sc=r.querySelector('.rail-s');r.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>sc.scrollBy({left:+b.dataset.rl*sc.clientWidth*.8,behavior:'smooth'}))});
   const bindCW=()=>$$('[data-cw]').forEach(b=>b.onclick=()=>{const c=C.find(x=>x.id===b.dataset.cw);const ws=W.filter(w=>c.works.includes(w.id));openModal(head(c.title,per(c))+`<div class="works">${wcards(ws)}</div>`,{wide:true});$$('#mbody [data-w]').forEach(x=>x.onclick=()=>workModal(W.find(w=>w.id===x.dataset.w)))});bindCW();
   const ct=$('#cT');if(ct)ct.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$$('.chip',ct).forEach(x=>x.classList.toggle('on',x===b));$('#cTl').innerHTML=b.dataset.v==='전체'?tlc(C):tl(C.filter(c=>c.type===b.dataset.v));bindCW()};
   const f={k:'전체',p:''};const ap=()=>$$('#wG .wk').forEach(x=>x.style.display=(f.k==='전체'||x.dataset.k===f.k)&&(!f.p||x.dataset.p===f.p)?'':'none');
-  const unclip=()=>{const g=$('#wG');if(g)g.classList.remove('clip');const mm=$('#wMore');if(mm)mm.remove()};
+  const unclip=()=>{const g=$('#wG');if(g)g.classList.remove('clip');const mm=$('#wMore');if(mm)mm.hidden=true};
   const wk=$('#wK');if(wk)wk.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$$('.chip',wk).forEach(x=>x.classList.toggle('on',x===b));f.k=b.dataset.v;unclip();ap()};
   const wp=$('#wP');if(wp)wp.onchange=()=>{f.p=wp.value;unclip();ap()};
   $$('[data-sv]').forEach(b=>b.onclick=()=>schoolModal((D.school||[]).find(x=>x.id===b.dataset.sv)));
