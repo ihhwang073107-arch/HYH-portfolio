@@ -618,16 +618,16 @@ details.awd[open] summary i{transform:rotate(45deg)}
   --gl-blur:blur(16px) saturate(170%);
 }
 /* 밝은 유리: 일반 버튼, 필터 칩, 큰 버튼, 브랜드 칩 */
-#pf .btn,.top .btn,.top .devb,#pf .chip,#pf .bigbtn,.brandband .bchip,#mbody .btn{
+#pf .btn,.top .btn,.top .devb,#pf .chip,.brandband .bchip,#mbody .btn{
   background:var(--gl-l);border:1px solid var(--gl-l-bd);box-shadow:var(--gl-l-sh);
   -webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);
   transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,background .3s}
-#pf .btn:hover,.top .btn:hover,.top .devb:hover,#pf .chip:hover,#pf .bigbtn:hover,.brandband .bchip:hover,#mbody .btn:hover{
+#pf .btn:hover,.top .btn:hover,.top .devb:hover,#pf .chip:hover,.brandband .bchip:hover,#mbody .btn:hover{
   transform:translateY(-1px);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.05),0 16px 32px -14px rgba(30,24,16,.42);
   background:linear-gradient(135deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.3) 55%,rgba(255,255,255,.46) 100%);color:var(--ink)}
 #pf .btn:active,.top .btn:active,#pf .chip:active,.brandband .bchip:active{transform:scale(.97)}
 /* 어두운 유리: 원래 검정이던 것들 (칩, 전체 보기, 선택된 필터, 유가 협업, 주요 버튼) */
-.cover .hl span,.num-go,#pf .chip.on,.brandband .bchip.paid,#pf .btn.pri,#mbody .btn.pri{
+.cover .hl span,.num-go,#pf .chip.on,.brandband .bchip.paid,#pf .btn.pri,#mbody .btn.pri,#pf .bigbtn{
   background:var(--gl-d);color:var(--bg);border:1px solid var(--gl-d-bd);box-shadow:var(--gl-d-sh);
   -webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
 .brandband .bchip.paid:hover,#pf .btn.pri:hover{background:var(--gl-d);color:var(--bg)}
@@ -680,3 +680,12 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .cph-i:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .phv img{display:block;max-width:100%;max-height:72vh;margin:0 auto;border-radius:14px}
 @media(max-width:600px){.cph{grid-auto-columns:70%}}
+
+/* 큰 버튼은 원래처럼 어두운 유리 + 흰 글씨 */
+#pf .bigbtn{color:var(--bg);transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+#pf .bigbtn:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 18px 34px -16px rgba(0,0,0,.6)}
+#pf .bigbtn small{color:#b9b7b1}
+/* 세 단어가 숫자 줄에 가리지 않게 */
+.tri{margin-bottom:clamp(18px,3vh,30px);position:relative;z-index:2}
+/* 숫자와 글씨가 붙지 않게 */
+.nums .num-b b{line-height:1.08;margin-bottom:10px}

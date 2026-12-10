@@ -38,7 +38,8 @@ async function render(){
   const order=['projects',...LY.order.filter(k=>k!=='projects'&&!DROP.includes(k))].concat(['works','data','certs','collabs','products','trends','apps','essays','docs','refs','ideas','events'].filter(k=>!LY.order.includes(k)));
   if(order.includes('collabs')){order.splice(order.indexOf('collabs'),1);order.push('collabs')}/* 함께한 브랜드는 맨 밑 */
   $('#pnav').innerHTML=navHTML();
-  {const ob=$('#devBtn');if(ob)ob.remove();if(D.devlog){const lg=$('#logo');let wr=lg.parentNode;if(!wr.classList.contains('lgw')){wr=document.createElement('div');wr.className='lgw';lg.parentNode.insertBefore(wr,lg);wr.appendChild(lg)}
+  {const ob=$('#devBtn');if(ob)ob.remove();if((D.devlogV||0)<(window.DEVLOG_V||0)&&window.DEVLOG0)D.devlog=window.DEVLOG0;/* 예전에 발행한 자료여도 새 글로 */
+  if(D.devlog){const lg=$('#logo');let wr=lg.parentNode;if(!wr.classList.contains('lgw')){wr=document.createElement('div');wr.className='lgw';lg.parentNode.insertBefore(wr,lg);wr.appendChild(lg)}
     wr.insertAdjacentHTML('beforeend',`<button type="button" class="btn sm devb" id="devBtn">${esc(D.devLabel||'이 사이트, 왜 만들었을까?')}</button>`);$('#devBtn').onclick=()=>openModal(`<div class="devlog">${mdLite(D.devlog)}</div>`,{wide:true})}}/* 왼쪽 위 이름 옆 */
   const blocks={
     projects:()=>projectsHTML(PJ,C,W),
@@ -115,7 +116,7 @@ function motion(){
   if(UI.RM)return;const w=document.querySelector('.word'),sj=document.getElementById('subj'),yr=document.querySelector('.year');let tick=false;
   const td=document.querySelector('.tools-d'),hl=document.querySelector('.cover .hl'),tri=$$('.tri span');
   addEventListener('scroll',()=>{if(tick)return;tick=true;requestAnimationFrame(()=>{const y=Math.min(scrollY,900);if(w)w.style.transform=`translateY(${y*.18}px)`;if(yr)yr.style.translate=`0 ${y*.28}px`;if(sj)sj.style.translate=`0 ${-y*.06}px`;document.documentElement.classList.toggle('scrolled',y>60);
-    /* 아래 요소도 살짝씩 다른 속도로 */if(td)td.style.translate=`0 ${-y*.035}px`;if(hl)hl.style.translate=`0 ${y*.03}px`;if(tri.length===3){tri[0].style.translate=`${-y*.03}px ${y*.05}px`;tri[1].style.translate=`0 ${y*.07}px`;tri[2].style.translate=`${y*.03}px ${y*.05}px`}tick=false})},{passive:true});
+    /* 아래 요소도 살짝씩 다른 속도로 */if(td)td.style.translate=`0 ${-y*.035}px`;if(hl)hl.style.translate=`0 ${y*.03}px`;if(tri.length===3){tri[0].style.translate=`${-y*.03}px 0`;tri[2].style.translate=`${y*.03}px 0`}/* 세로로는 안 움직여서 아래 줄에 안 걸림 */tick=false})},{passive:true});
   /* 툴 원그래프: 보일 때 0에서 차오름 */
   if(td&&'IntersectionObserver' in window){$$('.td-v',td).forEach(c=>{c.dataset.v=c.getAttribute('stroke-dasharray');c.setAttribute('stroke-dasharray','0 100')});const o=new IntersectionObserver(es=>{if(es[0].isIntersecting){$$('.td-v',td).forEach((c,i)=>setTimeout(()=>c.setAttribute('stroke-dasharray',c.dataset.v),i*90));o.disconnect()}},{threshold:.4});o.observe(td)}
 }
