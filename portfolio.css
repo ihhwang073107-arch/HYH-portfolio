@@ -796,3 +796,12 @@ details.awd[open] summary i{transform:rotate(45deg)}
 /* 제작물 번호는 분홍 — 글의 단계 번호(검정)와 구분 */
 .wnum,.wref .n{background:#e5487f;color:#fff}
 .wref:hover .n,.wref:focus-visible .n{background:#fff;color:#e5487f}
+/* 활동 상세: 왼쪽 대표 제작물(세로) · 오른쪽 글 */
+.cm2{display:grid;grid-template-columns:minmax(170px,215px) minmax(0,1fr);gap:26px;align-items:start}
+.cm2-l{position:sticky;top:12px;max-height:calc(100vh - 120px);overflow:auto;padding-right:4px;scrollbar-width:thin}
+.cm2-l .works,.cm2-l .works.rep{display:grid!important;columns:auto!important;grid-template-columns:1fr!important;gap:14px}
+.cm2-l .works .wk{margin:0}
+.cm2-l #repMore{width:100%;justify-content:center}
+.cm2-r{display:grid;gap:14px;min-width:0}
+.cm2-r .cdl>div{grid-template-columns:96px 1fr}
+@media(max-width:760px){.cm2{grid-template-columns:1fr}.cm2-l{position:static;max-height:none;overflow:visible}.cm2-l .works,.cm2-l .works.rep{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cm2-r .cdl>div{grid-template-columns:1fr}}
