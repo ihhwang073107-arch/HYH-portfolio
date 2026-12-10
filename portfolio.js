@@ -117,36 +117,37 @@ function placeSubject(){const im=document.getElementById('subjImg');if(!im){cons
     if(cut)im.className='cut';else{const a=document.createElement('div');a.className='arch';im.replaceWith(a);a.appendChild(im)}im.style.opacity=1;document.getElementById('subj').classList.add('in')};
   if(im.complete&&im.naturalWidth)go();else im.onload=go}
 /* 표지 글씨 위치·크기: layout.cov = {키:{x,y,s}} — PC(701px~)에서만 적용, 폰은 기본 배치 */
-const COV=[['kick','.cover .kick','카피 한 줄'],['ko','.cover .ko','이름'],['word','.cover .word','큰 제목'],['year','.cover .year','연도'],['tools','.cover .tools-d','툴 그래프'],['hl','.cover .hl','칩'],['tri','.cover .tri','세 단어']];
+const COV=[['photo','#subj','사진'],['kick','.cover .kick','카피 한 줄'],['ko','.cover .ko','이름'],['word','.cover .word','큰 제목'],['year','.cover .year','연도'],['tools','.cover .tools-d','툴 그래프'],['hl','.cover .hl','칩'],['tri','.cover .tri','세 단어']];
 function covData(){return ((D.layout||{}).cov)||{}}
-function covApply(){const V=covData(),wide=innerWidth>700;COV.forEach(([k,sel])=>{const el=document.querySelector(sel);if(!el)return;const v=V[k]||{},x=wide?+v.x||0:0,y=wide?+v.y||0:0,sc=wide?+v.s||1:1;
+function covApply(){const V=covData(),wide=innerWidth>700;{const ps=document.querySelector('#subj .pos'),L=D.layout||{};if(ps){ps.style.translate=`${+L.x||0}vw ${+L.y||0}vh`;ps.style.scale=+L.scale||1}}COV.forEach(([k,sel])=>{if(k==='photo')return;const el=document.querySelector(sel);if(!el)return;const v=V[k]||{},x=wide?+v.x||0:0,y=wide?+v.y||0:0,sc=wide?+v.s||1:1;
   if(!el.dataset.cpos)el.dataset.cpos=getComputedStyle(el).position==='absolute'?'abs':'rel';
   if(el.dataset.cpos==='abs'){el.style.marginLeft=x?x+'px':'';el.style.marginTop=y?y+'px':''}else{el.style.position=x||y?'relative':'';el.style.left=x?x+'px':'';el.style.top=y?y+'px':''}
   el.style.zoom=sc!==1?sc:''})}
 function covEdit(){const cv=document.querySelector('.cover');if(!cv)return;let on=false,cur=null;
-  const save=()=>{const ly=St.S.settings.layout=St.S.settings.layout||{};ly.cov=JSON.parse(JSON.stringify(covData()));D.layout=Object.assign(D.layout||{},{cov:ly.cov});St.save('settings')};
-  const V=()=>{D.layout=D.layout||{};return D.layout.cov=D.layout.cov||{}};const ent=k=>V()[k]=V()[k]||{x:0,y:0,s:1};
+  const save=()=>{const ly=St.S.settings.layout=St.S.settings.layout||{};['x','y','scale'].forEach(q=>{if(D.layout&&D.layout[q]!=null)ly[q]=D.layout[q]});ly.cov=JSON.parse(JSON.stringify(covData()));D.layout=Object.assign(D.layout||{},{cov:ly.cov});St.save('settings')};
+  const V=()=>{D.layout=D.layout||{};return D.layout.cov=D.layout.cov||{}};const PH={};['x','y'].forEach(q=>Object.defineProperty(PH,q,{get:()=>+(D.layout||{})[q]||0,set:v=>{D.layout=D.layout||{};D.layout[q]=+(+v).toFixed(1)}}));Object.defineProperty(PH,'s',{get:()=>+(D.layout||{}).scale||1,set:v=>{D.layout=D.layout||{};D.layout.scale=v}});
+  const ent=k=>k==='photo'?PH:(V()[k]=V()[k]||{x:0,y:0,s:1});const resetP=()=>{PH.x=0;PH.y=0;PH.s=1};
   const tg=document.createElement('button');tg.type='button';tg.className='btn sm cov-tg';tg.textContent='글씨 위치·크기 편집';document.body.appendChild(tg);
   const pn=document.createElement('div');pn.className='cov-pn';pn.hidden=true;document.body.appendChild(pn);
   const draw=()=>{const k=cur&&COV.find(c=>c[0]===cur);const e=cur?ent(cur):null;
     pn.innerHTML=`<span class="cov-n">${k?esc(k[2]):'글씨를 눌러서 고르세요'}</span>${k?`<button type="button" data-c="m" aria-label="작게">A−</button><b>${Math.round((+e.s||1)*100)}%</b><button type="button" data-c="p" aria-label="크게">A+</button><button type="button" data-c="r">원래대로</button>`:''}<button type="button" data-c="all" class="ghost">전체 초기화</button><button type="button" data-c="x" class="pri">끝내기</button><small>끌어서 옮기기 · 방향키 1px, Shift 10px · 가운데 근처에 오면 붙어요</small>`;
     COV.forEach(([kk,sel])=>{const el=document.querySelector(sel);if(el)el.classList.toggle('cov-sel',kk===cur)})};
   pn.onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;
-    if(c==='x'){setOn(false);return}if(c==='all'){if(!confirmAll())return;D.layout.cov={};covApply();save();draw();return}
-    const it=ent(cur);if(c==='m')it.s=Math.max(.4,+((+it.s||1)-.05).toFixed(2));if(c==='p')it.s=Math.min(2.5,+((+it.s||1)+.05).toFixed(2));if(c==='r')delete V()[cur];covApply();save();draw()};
+    if(c==='x'){setOn(false);return}if(c==='all'){if(!confirmAll())return;D.layout.cov={};resetP();covApply();save();draw();return}
+    const it=ent(cur);if(c==='m')it.s=Math.max(.4,+((+it.s||1)-.05).toFixed(2));if(c==='p')it.s=Math.min(2.5,+((+it.s||1)+.05).toFixed(2));if(c==='r'){if(cur==='photo')resetP();else delete V()[cur]}covApply();save();draw()};
   let armed=0;const confirmAll=()=>{if(Date.now()-armed<2500)return true;armed=Date.now();const b=pn.querySelector('[data-c=all]');if(b)b.textContent='한 번 더 누르면 초기화';return false};
   const setOn=v=>{on=v;document.documentElement.classList.toggle('coved',on);pn.hidden=!on;tg.textContent=on?'편집 중…':'글씨 위치·크기 편집';tg.classList.toggle('pri',on);if(!on){cur=null;COV.forEach(([,sel])=>{const el=document.querySelector(sel);if(el)el.classList.remove('cov-sel')})}else draw()};
   tg.onclick=()=>setOn(!on);
   COV.forEach(([k,sel])=>{const el=document.querySelector(sel);if(!el)return;el.classList.add('cov-t');el.dataset.covl=COV.find(c=>c[0]===k)[2];
-    el.addEventListener('click',e=>{if(on){e.preventDefault();e.stopPropagation()}},true);
-    el.addEventListener('pointerdown',e=>{if(!on)return;e.preventDefault();e.stopPropagation();cur=k;draw();if(innerWidth<=700)return;el.setPointerCapture(e.pointerId);
-      const it=ent(k),f=ZM()*(+it.s||1),x0=e.clientX,y0=e.clientY,ix=+it.x||0,iy=+it.y||0;
-      const mv=ev=>{let nx=Math.round(ix+(ev.clientX-x0)/f),ny=Math.round(iy+(ev.clientY-y0)/f);
-        if(!ev.altKey){const r=el.getBoundingClientRect(),mid=(r.left+r.right)/2+(nx-(+it.x||0))*f,cx=innerWidth/2;if(Math.abs(mid-cx)<8){nx+=Math.round((cx-mid)/f)}cv.classList.toggle('cov-mid',Math.abs((r.left+r.right)/2+(nx-(+it.x||0))*f-cx)<1)}
+    el.addEventListener('click',e=>{if(on){e.preventDefault();e.stopImmediatePropagation()}},true);
+    el.addEventListener('pointerdown',e=>{if(!on)return;e.preventDefault();e.stopImmediatePropagation();cur=k;draw();if(innerWidth<=700)return;el.setPointerCapture(e.pointerId);
+      const it=ent(k),isP=k==='photo',f=ZM()*(isP?1:(+it.s||1)),fx=isP?f*innerWidth/100:f,fy=isP?f*innerHeight/100:f,x0=e.clientX,y0=e.clientY,ix=+it.x||0,iy=+it.y||0;
+      const mv=ev=>{let nx=ix+(ev.clientX-x0)/fx,ny=iy+(ev.clientY-y0)/fy;if(!isP){nx=Math.round(nx);ny=Math.round(ny)}
+        if(!ev.altKey&&!isP){const r=el.getBoundingClientRect(),mid=(r.left+r.right)/2+(nx-(+it.x||0))*f,cx=innerWidth/2;if(Math.abs(mid-cx)<8){nx+=Math.round((cx-mid)/f)}cv.classList.toggle('cov-mid',Math.abs((r.left+r.right)/2+(nx-(+it.x||0))*f-cx)<1)}
         it.x=nx;it.y=ny;covApply()};
       const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);cv.classList.remove('cov-mid');save()};
       el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up)},true)});
-  addEventListener('keydown',e=>{if(!on||!cur||!/^Arrow/.test(e.key)||e.target.isContentEditable)return;e.preventDefault();const it=ent(cur),d=e.shiftKey?10:1;
+  addEventListener('keydown',e=>{if(!on||!cur||!/^Arrow/.test(e.key)||e.target.isContentEditable)return;e.preventDefault();const it=ent(cur),d=(e.shiftKey?10:1)/(cur==='photo'?innerWidth/100:1);
     if(e.key==='ArrowLeft')it.x=(+it.x||0)-d;if(e.key==='ArrowRight')it.x=(+it.x||0)+d;if(e.key==='ArrowUp')it.y=(+it.y||0)-d;if(e.key==='ArrowDown')it.y=(+it.y||0)+d;covApply();save()});
   addEventListener('resize',covApply)}
 function motion(){
