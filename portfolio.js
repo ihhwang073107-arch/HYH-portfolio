@@ -151,7 +151,7 @@ function arrange(C,W){const sec=$('#projects');if(!sec)return;let on=false;
   bar.innerHTML='<button type="button" class="btn sm" id="arrT">카드 배치 편집</button><span class="sp"></span><span class="sm mut" id="arrH">미리보기에서만 보여요</span>';
   $('#projects .lead').after(bar);
   const save=()=>{St.save('settings')};
-  const resolve=()=>{const SCH=D.school||[];return L().map(x=>{const [t,id]=String(x.ref).split(':');const o=t==='c'?C.find(c=>c.id===id):SCH.find(y=>y.id===id);return o?{t,id,ref:x.ref,size:+x.size||2,logo:x.logo!==false,dark:x.dark!=null?!!x.dark:(+x.size||2)===3,o}:null}).filter(Boolean)};
+  const resolve=()=>{const SCH=D.school||[];return L().map(x=>{const [t,id]=String(x.ref).split(':');const o=t==='c'?C.find(c=>c.id===id):SCH.find(y=>y.id===id);return o?{t,id,ref:x.ref,size:+x.size||2,w:+x.w||0,h:+x.h||0,logo:x.logo!==false,dark:x.dark!=null?!!x.dark:(+x.size||2)===3,o}:null}).filter(Boolean)};
   const ent=ref=>L().find(x=>x.ref===ref);
   const draw=()=>{const P=resolve();const g=$('#projects .pj');g.outerHTML=`<div class="pj${on?' arr':''}">${spans(P).map(x=>x.t==='s'?schoolCard(x):projCard(x,C,W)).join('')}</div>`;
     const cards=$$('#projects .pj > .pc');
@@ -160,10 +160,17 @@ function arrange(C,W){const sec=$('#projects');if(!sec)return;let on=false;
       const t=document.createElement('div');t.className='arr-t';
       t.innerHTML=`<button type="button" data-a="up" aria-label="앞으로">←</button><button type="button" data-a="down" aria-label="뒤로">→</button>${[3,2,1].map(n=>`<button type="button" data-a="sz" data-v="${n}" class="${x.size===n?'on':''}">${SZ[n]}</button>`).join('')}<button type="button" data-a="dk" class="${x.dark?'on':''}">${x.dark?'검정':'밝게'}</button><button type="button" data-a="lg" class="${x.logo?'on':''}">로고 ${x.logo?'켬':'끔'}</button><button type="button" data-a="rm" class="x" aria-label="빼기">빼기</button>`;
       el.appendChild(t);
+      const rz=document.createElement('div');rz.className='arr-rz';rz.title='끌어서 크기 조절';rz.setAttribute('aria-hidden','true');el.appendChild(rz);
+      rz.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();el.draggable=false;rz.setPointerCapture(e.pointerId);
+        const g=el.parentNode,gs=getComputedStyle(g),gap=parseFloat(gs.columnGap)||16,col=(g.clientWidth-gap*11)/12,r0=el.getBoundingClientRect(),x0=e.clientX,y0=e.clientY;let nw=x._sp,nh=0;
+        el.style.minHeight='';const nat=el.getBoundingClientRect().height;
+        const mv=ev=>{nw=Math.max(2,Math.min(12,Math.round((r0.width+ev.clientX-x0+gap)/(col+gap))));nh=Math.max(nat,Math.round(r0.height+ev.clientY-y0));el.style.gridColumn=`span ${nw}`;el.style.minHeight=nh+'px';rz.dataset.lab=`${nw}/12칸`};
+        const up=()=>{rz.removeEventListener('pointermove',mv);rz.removeEventListener('pointerup',up);const it=ent(x.ref);if(it){it.w=nw;if(nh>nat+4)it.h=nh;else delete it.h;save()}draw()};
+        rz.addEventListener('pointermove',mv);rz.addEventListener('pointerup',up)});
       t.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const A=L();const k=A.findIndex(y=>y.ref===x.ref);const it=A[k];
         if(b.dataset.a==='up'&&k>0)[A[k-1],A[k]]=[A[k],A[k-1]];
         else if(b.dataset.a==='down'&&k<A.length-1)[A[k+1],A[k]]=[A[k],A[k+1]];
-        else if(b.dataset.a==='sz')it.size=+b.dataset.v;
+        else if(b.dataset.a==='sz'){it.size=+b.dataset.v;delete it.w;delete it.h}
         else if(b.dataset.a==='dk')it.dark=!x.dark;
         else if(b.dataset.a==='lg')it.logo=!x.logo;
         else if(b.dataset.a==='rm')A.splice(k,1);
@@ -186,14 +193,15 @@ function projectsHTML(P,C,W){
   return `<section class="band" id="projects"><div class="wrap"><h2>프로젝트</h2><p class="lead">직접 운영한 계정부터 대외활동, 공모전, 기획까지. 무엇을 맡았고 무엇을 남겼는지 순서대로 보여 드려요</p>
   <div class="pj">${spans(P).map(x=>x.t==='s'?schoolCard(x):projCard(x,C,W)).join('')}</div></div></section>`}
 /* 순서는 그대로 두고, 줄 끝에 빈칸이 생기면 앞 카드를 늘려서 메꿈 (6칸 기준) */
-function spans(P){const B={3:6,2:3,1:2};let row=[],used=0;const fill=()=>{if(row.length&&used<6)row[row.length-1]._sp+=6-used;row=[];used=0};
-  P.forEach(x=>{x._sp=B[x.size]||3;if(used+x._sp>6)fill();row.push(x);used+=x._sp;if(used===6)fill()});fill();return P}
+/* 12칸 기준. 직접 정한 너비(w)는 그대로, 아니면 크기별 기본값 + 줄 끝 빈칸은 앞 카드가 메꿈 */
+function spans(P){const B={3:12,2:6,1:4};let row=[],used=0;const fill=()=>{const last=row[row.length-1];if(last&&used<12&&!last.w)last._sp+=12-used;row=[];used=0};
+  P.forEach(x=>{x._sp=x.w?Math.max(2,Math.min(12,+x.w)):(B[x.size]||6);if(used+x._sp>12)fill();row.push(x);used+=x._sp;if(used===12)fill()});fill();return P}
 function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(c,C);const {all,show:ws}=projWorks(c,W);const tv=all.reduce((a,w)=>a+(w.metrics.views||0),0);
   const bg=x.logo&&c.showLogo!==false?(c._logo||(cs._c)):'';const br=c.acct?brandsOf(c):[];
   const meta=[c.acct?'':cs.mode==='solo'?'개인':c.cs?'팀':'',per(c)].filter(Boolean).join(' · ');
   const nums=[c.acct&&br.length?[br.length+'곳','함께한 브랜드']:null,all.length?[all.length,'콘텐츠']:null,tv?[fmtN(tv),'총 조회수']:null].filter(Boolean);
   const nTh=sz===3?4:sz===2?3:0;const line=oneLine(c);const EM=c.embeds||[];const strip=[...ws.map(w=>({w})),...EM.map(e=>({e}))].slice(0,nTh);
-  return `<article class="pc s${sz} k-${kindKey(c)}${x.dark?' dk':''}${bg?' has-bg':''}${strip.length?'':' no-w'}" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
+  return `<article class="pc s${sz} k-${kindKey(c)}${x.dark?' dk':''}${bg?' has-bg':''}${strip.length?'':' no-w'}" style="--sp:${x._sp||6}${x.h?`;min-height:${+x.h}px`:''}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
     <button type="button" class="pc-main" data-cv="${c.id}" aria-label="${esc(c.title)} 자세히 보기">
       <span class="pc-k"><span class="pc-kl">${esc(kindOf(c))}</span><span class="pc-m">${esc(meta)}</span></span>
       <span class="pc-t">${esc(c.title)}</span>
@@ -208,7 +216,7 @@ function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(
     ${strip.length?`<div class="pc-w">${strip.map(({w,e})=>w?`<button type="button" class="pw" data-w="${w.id}"><div class="th" style="aspect-ratio:${arOf(w)}">${UI.thumbBox(w._imgs.length>1?w._imgs.slice(0,1):[w._t],w.url,w.kind,w.thumbRatio,w.kind||'')}</div><span>${w.metrics.views?fmtN(w.metrics.views):esc(w.kind||'')}</span></button>`:`<button type="button" class="pw" data-emb="${esc(c.id+'|'+e.id)}"><div class="th" style="aspect-ratio:${emAr(e)}">${UI.thumbBox([],e.url,e.kind,emAr(e).replace('/',':'),e.kind||'')}<em class="emk">참여</em></div><span>${esc(e.m&&e.m.views?fmtN(e.m.views):e.contribs[0]?e.contribs[0].k+' '+e.contribs[0].v+'%':'참여')}</span></button>`).join('')}</div>`:''}
   </article>`}
 function schoolCard(x){const o=x.o,sz=x.size||2;const bg=x.logo?o._c:'';
-  return `<article class="pc s${sz} k-plan${x.dark?' dk':''}${bg?' has-bg':''} no-w" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
+  return `<article class="pc s${sz} k-plan${x.dark?' dk':''}${bg?' has-bg':''} no-w" style="--sp:${x._sp||6}${x.h?`;min-height:${+x.h}px`:''}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
     <button type="button" class="pc-main" data-sv="${o.id}" aria-label="${esc(o.title)} 자세히 보기"><span class="pc-k"><span class="pc-kl">기획 프로젝트</span><span class="pc-m">${esc([o.kind,o.team,o.semester||(o.date||'').slice(0,4)].filter(Boolean).join(' · '))}</span></span><span class="pc-t">${esc(o.title)}</span>
     ${o.grade?`<span class="pc-aw"><b>${esc(o.grade)}</b></span>`:''}${o.summary&&sz>1?`<span class="pc-d">${esc(o.summary)}</span>`:''}${o.course&&sz>1?`<span class="pc-r">${esc(o.course)}</span>`:''}<span class="pc-go">자세히 보기</span></button></article>`}
 function schoolModal(o){if(!o)return;

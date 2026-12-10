@@ -341,7 +341,7 @@ function buildPortfolio(fileMap){
   out.essays=S.essays.filter(e=>e.public).map(e=>({org:e.org||'',q:e.q,a:e.a,result:e.result||''}));
   out.school=(S.school||[]).filter(x=>x.public).sort((a,b)=>(b.date||'')<(a.date||'')?-1:1).map(x=>({id:x.id,course:x.course||'',title:x.title||'',kind:x.kind||'',semester:x.semester||'',date:x.date||'',team:x.team||'',role:x.role||'',summary:x.summary||'',grade:x.showGrade?x.grade||'':'',feedback:x.showGrade?x.feedback||'':'',url:x.url||'',cover:fm(x.cover),files:x.showFiles?(x.files||[]).map(fm):[],career:(S.careers.find(c=>c.id===x.careerId)||{}).title||''}));
   /* 포트폴리오 프로젝트: 관리 사이트에서 정한 순서 · 카드 크기 · 로고 비침 */
-  out.projects=(S.settings.pfProjects||[]).map(x=>{const [t,id]=String(x.ref||'').split(':');const ok=t==='c'?out.careers.some(c=>c.id===id):t==='s'?out.school.some(c=>c.id===id):false;return ok?{t,id,size:+x.size||2,logo:x.logo!==false,dark:x.dark!=null?!!x.dark:(+x.size||2)===3}:null}).filter(Boolean);
+  out.projects=(S.settings.pfProjects||[]).map(x=>{const [t,id]=String(x.ref||'').split(':');const ok=t==='c'?out.careers.some(c=>c.id===id):t==='s'?out.school.some(c=>c.id===id):false;return ok?{t,id,size:+x.size||2,w:+x.w||0,h:+x.h||0,logo:x.logo!==false,dark:x.dark!=null?!!x.dark:(+x.size||2)===3}:null}).filter(Boolean);
   out.devlog=String(S.settings.devlog===undefined?window.DEVLOG0:(S.settings.devlog||'')).trim();/* 관리 사이트를 안 열어도 기본 내용으로 보임 */
   out.docs=S.docs.filter(d=>d.public&&d.file).map(d=>({name:d.name,kind:d.kind,version:d.version||'',date:d.date||'',file:fm(d.file)}));
   out.refs=S.refs.filter(r=>r.public).map(r=>({title:r.title||'',url:r.url||'',formats:r.formats||[],hook:r.hook||'',style:r.style||'',takeaway:r.takeaway||'',images:(r.images||[]).map(fm)}));

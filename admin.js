@@ -268,7 +268,7 @@ V.settings={async render(){
     const L2=se.pfProjects;const mv=(i,d)=>{[L2[i],L2[i+d]]=[L2[i+d],L2[i]];St.save('settings');pjDraw()};
     $$('[data-pu]').forEach(b=>b.onclick=()=>mv(+b.dataset.pu,-1));$$('[data-pd]').forEach(b=>b.onclick=()=>mv(+b.dataset.pd,1));
     $$('[data-px]').forEach(b=>b.onclick=()=>{L2.splice(+b.dataset.px,1);St.save('settings');pjDraw()});
-    $$('[data-ps]').forEach(b=>b.onchange=()=>{L2[+b.dataset.ps].size=+b.value;St.save('settings')});
+    $$('[data-ps]').forEach(b=>b.onchange=()=>{const it=L2[+b.dataset.ps];it.size=+b.value;delete it.w;delete it.h;St.save('settings')});
     $$('[data-pl]').forEach(b=>b.onchange=()=>{L2[+b.dataset.pl].logo=b.checked;St.save('settings')});
     $$('[data-pk]').forEach(b=>b.onchange=()=>{L2[+b.dataset.pk].dark=b.checked;St.save('settings')});
     $$('[data-po]').forEach(b=>b.onclick=()=>{const [t,id]=b.dataset.po.split(':');t==='s'?V.school.detail(id):V.careers.detail(id)})};
