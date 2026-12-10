@@ -547,3 +547,49 @@ function imgEdit(ta,n){const lines=()=>ta.value.split('\n');const find=()=>{let 
     catch(e){UI.toast('자르기에 실패했어요')}b.disabled=false;b.textContent='자르기 적용'};
   const close=()=>{ov.remove();document.removeEventListener('keydown',esc,true);ta.dispatchEvent(new Event('rtp-refresh'))};const esc=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();close()}};document.addEventListener('keydown',esc,true);
   q('[data-x]').onclick=close;ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});setTimeout(()=>q('[data-w]').focus(),30)}
+
+/* 한 번만 적용되는 내용 패치: 건우건희 AI 도입 사례 (2026-12-11) */
+(function(){const KEY='gunwoo-ai-1';let tries=0;
+  const run=async()=>{const S=Store.S;if(!S||!S.settings||!Array.isArray(S.careers)){if(tries++<60)setTimeout(run,500);return}
+    const done=(S.settings.patches||[]).includes(KEY)||localStorage.getItem('hyh-patch-'+KEY);if(done)return;
+    const c=S.careers.find(x=>x.id==='mx7hfyfboo63e');const w=S.works.find(x=>x.id==='mxekbv6dpr3ra');
+    if(!c||!w){if(tries++<60)setTimeout(run,500);return}
+    c.cs=c.cs||{};
+    try{localStorage.setItem('hyh-patch-undo',JSON.stringify({cs:{myrole:c.cs.myrole,process:c.cs.process,result:c.cs.result,lesson:c.cs.lesson,picks:c.cs.picks},w:{goal:w.goal,how:w.how,meaning:w.meaning}}))}catch(e){}
+c.cs.myrole='콘텐츠 팀장 · 채널 리브랜딩 · AI 제작 도입 · 의전·MC';
+
+c.cs.process=`1. 채널을 하나의 브랜드로 | 리브랜딩과 템플릿 개편
+파스텔 그린·학교 상징물 활용 디자인으로 피드를 통일하고 템플릿을 간소화함
+
+2. 매달 다시 찾는 채널로 | 정기 콘텐츠 4종 운영
+4종을 타깃별로 나누고, 카페 추천 등 실용 주제를 매번 직접 선정함
+
+3. 팀 최초 AI 제작 도입 | 시의성 × 밈 × 마스코트
+수강신청 시기에 맞춰 주제를 직접 분석하고, AI 마스코트와 밈으로 풀어냄 [1]
+
+4. 오프라인을 팔로워로 | 연계 유입 전략 설계
+축제 부스·재학생 이벤트 참여 조건을 팔로우·스토리 태그로 연결함`;
+
+c.cs.result=`시기에 맞춘 AI 카드뉴스로 보고 끝나는 콘텐츠를 공유되는 콘텐츠로 바꿈
+- 수강신청 카드뉴스 공유 998회, ==다른 카드뉴스 중간값(31회) 대비 약 32배== | 저장 178회로 다시 찾아보는 정보가 됨
+- 제작 시간 2시간 → 30분, ==75% 단축== | 템플릿 간소화로 신입 기수도 바로 제작 가능해짐
+- 학기당 팔로워 약 400명 증가 | 100명 참여 이벤트 등 오프라인 방문이 구독으로 이어짐`;
+
+c.cs.lesson=`1. 브랜드 자산을 키우는 운영 | 템플릿으로 일관성을 잡고, 반응 좋은 마스코트를 AI로 확장함
+
+2. 오프라인 접점을 온라인 자산으로 | 참여 조건 하나로 일회성 방문을 지속 구독으로 바꾸는 구조를 설계, 이후 정기 콘텐츠로 이탈률 최소화
+
+3. 공유는 타이밍과 공감에서 나옴 | 시기 이슈를 먼저 읽고 밈으로 공감을 더하자, 조회보다 공유가 크게 움직임`;
+
+// 수강신청 카드뉴스를 대표 콘텐츠 1번으로 ([1] 칩이 이 카드뉴스를 가리킴)
+c.cs.picks=['mxekbv6dpr3ra',...(c.cs.picks||[]).filter(id=>id!=='mxekbv6dpr3ra')];
+
+w.goal='수강신청 시즌에 재학생이 바로 공유할 카드뉴스 기획';
+w.how='시기와 타깃 반응을 직접 분석해 주제를 정하고, 인기 마스코트를 AI로 만들어 "감옥에서 누가 돌아왔게~" 밈으로 도입부를 구성함';
+w.meaning='조회 3.9만(다른 카드뉴스 중간값의 약 3배), 공유 998회, 저장 178회, 팔로우 18명';
+
+    S.settings.patches=[...(S.settings.patches||[]),KEY];try{localStorage.setItem('hyh-patch-'+KEY,'1')}catch(e){}
+    await Store.saveNow('careers');await Store.saveNow('works');await Store.saveNow('settings');
+    UI.toast('건우건희 경력에 AI 도입 사례를 넣었어요 · 포트폴리오 발행을 눌러 주세요',5000);
+    if(window.V&&V.careers&&/careers/.test(location.hash)&&document.getElementById('modal').hidden)V.careers.render()};
+  setTimeout(run,1200)})();
