@@ -528,3 +528,4 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .dl-t th{font-weight:800;background:var(--s2)}
 .dl-t td:first-child{font-weight:700;white-space:nowrap}
 @media(max-width:600px){.devb{padding:6px 10px;font-size:12.5px}}
+.lgw{display:flex;align-items:center;gap:10px;flex:none;min-width:0}

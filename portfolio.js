@@ -38,7 +38,8 @@ async function render(){
   const order=['projects',...LY.order.filter(k=>k!=='projects'&&!DROP.includes(k))].concat(['works','data','certs','collabs','products','trends','apps','essays','docs','refs','ideas','events'].filter(k=>!LY.order.includes(k)));
   if(order.includes('collabs')){order.splice(order.indexOf('collabs'),1);order.push('collabs')}/* 함께한 브랜드는 맨 밑 */
   $('#pnav').innerHTML=navHTML();
-  {const ob=$('#devBtn');if(ob)ob.remove();if(D.devlog){$('#pnav').insertAdjacentHTML('afterend','<button type="button" class="btn sm devb" id="devBtn">개발 과정</button>');$('#devBtn').onclick=()=>openModal(`<div class="devlog">${mdLite(D.devlog)}</div>`,{wide:true})}}
+  {const ob=$('#devBtn');if(ob)ob.remove();if(D.devlog){const lg=$('#logo');let wr=lg.parentNode;if(!wr.classList.contains('lgw')){wr=document.createElement('div');wr.className='lgw';lg.parentNode.insertBefore(wr,lg);wr.appendChild(lg)}
+    wr.insertAdjacentHTML('beforeend','<button type="button" class="btn sm devb" id="devBtn">개발 과정</button>');$('#devBtn').onclick=()=>openModal(`<div class="devlog">${mdLite(D.devlog)}</div>`,{wide:true})}}/* 왼쪽 위 이름 옆 */
   const blocks={
     projects:()=>projectsHTML(PJ,C,W),
     certs:()=>`<section class="band alt" id="certs"><div class="wrap"><h2>자격증</h2><p class="lead">취득한 자격과 어학 성적</p><div class="certs">${D.certs.map(c=>`<div class="cert"><span class="tag">${esc(c.kind)}</span><h3>${esc(c.name)}</h3>${c.grade?`<p class="gr">${esc(c.grade)}</p>`:''}<p class="sm mut">${[c.issuer,c.date?fmtD(c.date):'',c.expiry?fmtD(c.expiry)+'까지':''].filter(Boolean).map(esc).join(' · ')}</p>${c._f?`<a class="sm" href="${esc(c._f)}" target="_blank" rel="noopener">자격증 보기</a>`:''}</div>`).join('')}</div></div></section>`,
