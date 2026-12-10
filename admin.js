@@ -333,8 +333,9 @@ function cutoutDialog(file,done){
 
 /* GitHub로 발행 */
 /* 미리보기 탭에서 바꾼 카드 배치를 이 탭에도 가져옴 (열어 둔 관리 탭이 옛 배치로 발행하지 않게) */
-async function syncLayoutFromDisk(){try{const v=await St.getRaw('data','settings');if(!v)return false;const a=JSON.stringify(v.pfProjects||[]),b=JSON.stringify(S.settings.pfProjects||[]);
-  if(a!==b){S.settings.pfProjects=v.pfProjects||[];St.save('settings');if((location.hash||'').startsWith('#settings')&&V.settings)V.settings.render();return true}}catch(e){}return false}
+async function syncLayoutFromDisk(){try{const v=await St.getRaw('data','settings');if(!v)return false;/* 미리보기 탭에서 바꾼 카드 배치·표지 글씨/사진 위치·문구(layout)를 이 탭으로 가져옴 */
+  const a=JSON.stringify([v.pfProjects||[],v.layout||{}]),b=JSON.stringify([S.settings.pfProjects||[],S.settings.layout||{}]);
+  if(a!==b){S.settings.pfProjects=v.pfProjects||[];if(v.layout)S.settings.layout=v.layout;St.save('settings');if((location.hash||'').startsWith('#settings')&&V.settings)V.settings.render();return true}}catch(e){}return false}
 window.addEventListener('focus',()=>syncLayoutFromDisk());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLayoutFromDisk()});
 async function publish(btn){
   const gh=S.settings.gh;const log=$('#pubLog');const say=t=>{log.textContent+=t+'\n';log.scrollTop=log.scrollHeight};log.textContent='';
