@@ -227,3 +227,4 @@ body:has(#lockScr:not([hidden])) .pubfab,body:has(.modal:not([hidden])) .pubfab{
 .pkc button{all:unset;cursor:pointer;padding:0 4px;font-weight:800;opacity:.75}.pkc button:hover{opacity:1}.pkc button:disabled{opacity:.25;cursor:default}
 .lw.clip .lwc:nth-child(n+9){display:none}
 .pkc.off{opacity:.55}.pkc.off>b{background:var(--mut,#999)}
+.sk-th{display:grid;place-items:center;aspect-ratio:4/3;border-radius:10px;background:var(--s2);font-size:12px;font-weight:800;color:var(--mut)}

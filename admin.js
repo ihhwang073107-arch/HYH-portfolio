@@ -463,8 +463,9 @@ function pubFabLog(){let w=document.getElementById('pubFabW');if(!w){w=document.
 function wrefPick(ta,bar){const S=Store.S;const box=ta.closest('#csBox');const c=box&&S.careers.find(x=>x.id===box.dataset.cid);if(!c)return;
   const vw=w=>{const m=(w.metrics||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const by={};m.forEach(x=>{by[x.platform||'']=x});return Object.values(by).reduce((a,x)=>a+(+x.views||+x.impressions||+x.reach||0),0)};
   const own=S.works.filter(w=>w.careerId===c.id&&w.public&&!w.templateId);const x=c.cs=c.cs||{};
-  let rep=(x.picks||[]).map(id=>S.works.find(w=>w.id===id)).filter(w=>w&&w.public);
-  const auto=!rep.length;if(auto)rep=own.slice().sort((a,b)=>vw(b)-vw(a)).slice(0,3);
+  const sk=(S.school||[]).filter(o=>o.careerId===c.id&&o.public).map(o=>({id:'s:'+o.id,title:o.title||'',public:true,metrics:[]}));const pool=[...S.works,...sk];
+  let rep=(x.picks||[]).map(id=>pool.find(w=>w.id===id)).filter(w=>w&&w.public);
+  const auto=!rep.length;if(auto)rep=own.length?own.slice().sort((a,b)=>vw(b)-vw(a)).slice(0,3):sk.slice(0,3);
   let pop=bar.querySelector('.wref-pop');if(pop){pop.remove();return}
   pop=document.createElement('div');pop.className='wref-pop';
   pop.innerHTML=rep.length?`<p class="sm mut">번호는 포트폴리오 '대표 콘텐츠' 순서예요${auto?' · 아직 안 골라서 조회수 순 3개로 정해 둘게요':''}</p>${rep.map((w,i)=>`<button type="button" data-i="${i+1}"><b>${i+1}</b> ${Store.esc(w.title)} <span class="dim">${vw(w)?'조회 '+vw(w).toLocaleString():''}</span></button>`).join('')}`

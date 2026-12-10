@@ -806,3 +806,16 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .cm2-r .cdl>div{grid-template-columns:96px 1fr}
 @media(max-width:760px){.cm2{grid-template-columns:1fr}.cm2-l{position:static;max-height:none;overflow:visible}.cm2-l .works,.cm2-l .works.rep{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cm2-r .cdl>div{grid-template-columns:1fr}}
 .cm2-l .works[hidden],.works.rep[hidden],#repRest[hidden]{display:none!important}
+/* 활동 사진: 글 사이에 신문처럼 */
+.cdl dd{display:flow-root}
+.nwp{margin:2px 0 12px;width:min(42%,300px)}
+.nwp.r{float:right;margin-left:18px}.nwp.l{float:left;margin-right:18px}
+.nwp .cph-i{display:block;width:100%;border-radius:14px;overflow:hidden}
+.nwp img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;transition:transform .3s}
+.nwp .cph-i:hover img{transform:scale(1.03)}
+.rx-st,.rx ul,.rx p{display:flow-root}
+.cm2-r .nwp{width:min(46%,260px)}
+@media(max-width:600px){.nwp,.nwp.r,.nwp.l{float:none;width:100%;margin:0 0 12px}}
+/* 과제·기획 프로젝트 카드 */
+.wk.sk .th{display:grid;place-items:center;background:var(--s2,#e8e6e1)}
+.sk-ph{font-size:13px;font-weight:800;color:var(--mut)}
