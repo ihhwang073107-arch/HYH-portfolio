@@ -774,3 +774,25 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .rx-st h5 .n{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800}
 .rx-st h5 em{font-style:normal;font-weight:600;color:var(--mut);font-size:14px}
 .rx-st .rx-sub{font-weight:700;margin-bottom:4px}
+/* 플랫폼별 조회수 */
+.wk .ov .ovp{display:flex;flex-direction:column;gap:1px;line-height:1.25}
+.wk .ov .ovp span{white-space:nowrap}
+.plt{display:grid;gap:8px}
+.plt-r{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.plt-r .plt-p{flex-basis:100%;font-size:13px;font-weight:800}
+.plt-r span{font-size:12.5px;color:var(--mut)}.plt-r span b{font-size:18px;color:var(--ink);margin-right:3px;font-variant-numeric:tabular-nums}
+/* 활동 상세: 대표 콘텐츠 먼저, 글 속 제작물 번호 */
+.repw{display:grid;gap:10px}.repw h4{margin:0}
+.works[hidden]{display:none!important}
+#repMore{justify-self:start}
+.wnum{position:absolute;left:8px;top:8px;z-index:3;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#repW .th{position:relative}
+#repW .wk{transition:box-shadow .2s,transform .2s}
+#repW .wk.lit{box-shadow:0 0 0 3px #e5487f;transform:translateY(-2px)}
+.wref{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;margin:0 2px;padding:1px 9px 1px 3px;border-radius:999px;background:var(--s1,rgba(255,255,255,.7));border:1px solid var(--line);font-size:.9em;font-weight:700;line-height:1.6;vertical-align:baseline;transition:background .15s}
+.wref .n{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:10.5px;font-weight:800}
+.wref:hover,.wref:focus-visible{background:var(--ink);color:var(--bg)}.wref:hover .n,.wref:focus-visible .n{background:#e5487f}
+.wref:focus-visible{outline:2px solid #e5487f;outline-offset:2px}
+/* 제작물 번호는 분홍 — 글의 단계 번호(검정)와 구분 */
+.wnum,.wref .n{background:#e5487f;color:#fff}
+.wref:hover .n,.wref:focus-visible .n{background:#fff;color:#e5487f}

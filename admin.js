@@ -437,7 +437,7 @@ function restoreGH(){try{const k=JSON.parse(localStorage.getItem(GHK)||'null');c
 /* 긴 글 칸: 넓고 자동으로 늘어나게 + 꾸미기 도구(번호 제목·굵게·기울임·형광펜·목록) */
 function rtWrap(ta){if(ta.dataset.rt)return;ta.dataset.rt=1;ta.classList.add('rt-ta');
   const bar=document.createElement('div');bar.className='rt-bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','글 꾸미기');
-  bar.innerHTML='<button type="button" data-r="h" title="번호 제목 — 포트폴리오에서 박스로 묶여요">1. 제목</button><button type="button" data-r="b" title="굵게 (Ctrl+B)"><b>B</b></button><button type="button" data-r="i" title="기울임 (Ctrl+I)"><i>I</i></button><button type="button" data-r="m" title="형광펜"><mark>형광펜</mark></button><button type="button" data-r="l" title="목록">• 목록</button>';
+  bar.innerHTML='<button type="button" data-r="h" title="번호 제목 — 포트폴리오에서 박스로 묶여요">1. 제목</button><button type="button" data-r="b" title="굵게 (Ctrl+B)"><b>B</b></button><button type="button" data-r="i" title="기울임 (Ctrl+I)"><i>I</i></button><button type="button" data-r="m" title="형광펜"><mark>형광펜</mark></button><button type="button" data-r="l" title="목록">• 목록</button>'+(ta.closest('#csBox')?'<button type="button" data-r="w" title="이 문장이 어떤 제작물 얘기인지 번호로 연결 — 포트폴리오에서 눌러 볼 수 있는 칩이 돼요">🔗 제작물 연결</button>':'');
   ta.parentNode.insertBefore(bar,ta);
   const fire=()=>ta.dispatchEvent(new Event('input',{bubbles:true}));
   const grow=()=>{ta.style.height='auto';ta.style.height=Math.max(110,ta.scrollHeight+4)+'px'};
@@ -445,7 +445,7 @@ function rtWrap(ta){if(ta.dataset.rt)return;ta.dataset.rt=1;ta.classList.add('rt
     if(sel&&sel.startsWith(a)&&sel.endsWith(b)&&sel.length>=a.length+b.length){ta.setRangeText(sel.slice(a.length,sel.length-b.length),s,e,'select')}
     else{const t=sel||'강조할 글';ta.setRangeText(a+t+b,s,e,'end');ta.setSelectionRange(s+a.length,s+a.length+t.length)}fire()};
   const lines=fn=>{const v=ta.value,s=ta.selectionStart,e=ta.selectionEnd,ls=v.lastIndexOf('\n',s-1)+1;let le=v.indexOf('\n',e);if(le<0)le=v.length;ta.setRangeText(v.slice(ls,le).split('\n').map(fn).join('\n'),ls,le,'end');fire()};
-  const act=r=>{ta.focus();if(r==='b')wrap('**','**');if(r==='i')wrap('*','*');if(r==='m')wrap('==','==');if(r==='l')lines(x=>/^- /.test(x)?x.slice(2):(x.trim()?'- '+x:x));
+  const act=r=>{ta.focus();if(r==='b')wrap('**','**');if(r==='i')wrap('*','*');if(r==='m')wrap('==','==');if(r==='w'){wrefPick(ta,bar);return}if(r==='l')lines(x=>/^- /.test(x)?x.slice(2):(x.trim()?'- '+x:x));
     if(r==='h'){const ls=ta.value.lastIndexOf('\n',ta.selectionStart-1)+1;const n=(ta.value.slice(0,ls).match(/^\d{1,2}[.)]\s/gm)||[]).length+1;let first=true;lines(x=>{if(!first)return x;first=false;return /^\d{1,2}[.)]\s+/.test(x)?x.replace(/^\d{1,2}[.)]\s+/,''):n+'. '+x})}};
   bar.addEventListener('mousedown',e=>e.preventDefault());bar.onclick=e=>{const b=e.target.closest('button');if(b)act(b.dataset.r)};
   ta.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){const k=e.key.toLowerCase();if(k==='b'||k==='i'){e.preventDefault();act(k)}}});
@@ -458,3 +458,19 @@ function pubFabLog(){let w=document.getElementById('pubFabW');if(!w){w=document.
 (function(){const b=document.createElement('button');b.type='button';b.className='btn pri pubfab';b.innerHTML='<span aria-hidden="true">↑</span> 포트폴리오 발행';b.title='지금 데이터로 공개 포트폴리오를 올려요';
   b.onclick=async()=>{if(b.disabled)return;if(window.__syncLay)await window.__syncLay();const pl=document.getElementById('pubLog');if(!pl)pubFabLog();const t0=b.innerHTML;b.innerHTML='발행 중…';try{await window.__pub(b)}finally{b.innerHTML=t0;const w=document.getElementById('pubFabW');if(w&&!w.querySelector('pre').textContent.trim())w.hidden=true}};
   const add=()=>{if(!document.body.contains(b))document.body.appendChild(b)};if(document.body)add();else addEventListener('DOMContentLoaded',add)})();
+
+/* 글 속에 [1] [2]로 대표 제작물 연결 — 번호 = 포트폴리오 대표 콘텐츠 순서 */
+function wrefPick(ta,bar){const S=Store.S;const box=ta.closest('#csBox');const c=box&&S.careers.find(x=>x.id===box.dataset.cid);if(!c)return;
+  const vw=w=>{const m=(w.metrics||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const by={};m.forEach(x=>{by[x.platform||'']=x});return Object.values(by).reduce((a,x)=>a+(+x.views||+x.impressions||+x.reach||0),0)};
+  const own=S.works.filter(w=>w.careerId===c.id&&w.public&&!w.templateId);const x=c.cs=c.cs||{};
+  let rep=(x.picks||[]).map(id=>S.works.find(w=>w.id===id)).filter(w=>w&&w.public);
+  const auto=!rep.length;if(auto)rep=own.slice().sort((a,b)=>vw(b)-vw(a)).slice(0,3);
+  let pop=bar.querySelector('.wref-pop');if(pop){pop.remove();return}
+  pop=document.createElement('div');pop.className='wref-pop';
+  pop.innerHTML=rep.length?`<p class="sm mut">번호는 포트폴리오 '대표 콘텐츠' 순서예요${auto?' · 아직 안 골라서 조회수 순 3개로 정해 둘게요':''}</p>${rep.map((w,i)=>`<button type="button" data-i="${i+1}"><b>${i+1}</b> ${Store.esc(w.title)} <span class="dim">${vw(w)?'조회 '+vw(w).toLocaleString():''}</span></button>`).join('')}`
+    :'<p class="sm mut">이 활동에 연결된 공개 제작물이 없어요. 제작물에서 이 활동을 연결하거나 "대표로 보일 제작물 고르기"로 먼저 골라 주세요.</p>';
+  bar.appendChild(pop);
+  pop.addEventListener('mousedown',e=>e.preventDefault());
+  pop.onclick=async e=>{const b=e.target.closest('button[data-i]');if(!b)return;if(auto){x.picks=rep.map(w=>w.id);Store.save('careers')}
+    const s0=ta.selectionStart,e0=ta.selectionEnd,ins=(s0&&!/\s$/.test(ta.value.slice(0,s0))?' ':'')+`[${b.dataset.i}]`;ta.focus();ta.setRangeText(ins,s0,e0,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));pop.remove()};
+  const off=e=>{if(!pop.contains(e.target)&&!e.target.closest('[data-r="w"]')){pop.remove();document.removeEventListener('pointerdown',off,true)}};document.addEventListener('pointerdown',off,true)}

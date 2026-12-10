@@ -205,3 +205,10 @@ body:has(#lockScr:not([hidden])) .pubfab,body:has(.modal:not([hidden])) .pubfab{
 .pubfab-log[hidden]{display:none}
 .pubfab-log pre{margin:0;overflow:auto;font-size:12.5px;line-height:1.6;white-space:pre-wrap}
 @media(max-width:600px){.pubfab{right:12px;bottom:12px;padding:10px 14px;font-size:13px}.pubfab-log{right:12px;bottom:64px}}
+.rt-bar{position:relative}
+.wref-pop{position:absolute;left:0;top:calc(100% + 4px);z-index:20;width:min(460px,90vw);display:grid;gap:4px;padding:10px;border-radius:12px;background:var(--s1);border:1px solid var(--line);box-shadow:0 18px 40px -16px rgba(0,0,0,.35)}
+.wref-pop p{margin:0 0 4px}
+.wref-pop button{all:unset;cursor:pointer;display:flex;gap:8px;align-items:center;padding:7px 9px;border-radius:8px;font-size:13px}
+.wref-pop button:hover,.wref-pop button:focus-visible{background:var(--s2)}
+.wref-pop button b{width:20px;height:20px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;background:var(--ink,#222);color:var(--bg,#fff);font-size:11px}
+.wref-pop .dim{margin-left:auto;white-space:nowrap}
