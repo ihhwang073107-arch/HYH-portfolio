@@ -78,7 +78,7 @@ async function render(){
   ${order.filter(k=>show[k]&&blocks[k]).map(k=>blocks[k]()).join('')}
   <footer class="foot closing">${p.closeKick?`<p class="cl-k">${esc(p.closeKick)}</p>`:''}<h2 class="cl-h">${esc(p.closeTitle||'감사합니다.')}</h2>${(p.closeText||p.tagline)?`<p class="cl-t">${esc(p.closeText||p.tagline)}</p>`:''}
     <div class="cl-a">${p.email?`<a class="btn pri" href="mailto:${esc(p.email)}">메일 보내기</a>`:''}<button class="btn" data-panel="contact">연락처 보기</button>${(p.sns||[]).filter(x=>/^https:\/\//.test(x.url||'')).slice(0,2).map(x=>`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.platform)}</a>`).join('')}</div>
-    <p class="sm dim" style="margin-top:28px">© ${new Date(D.generated).getFullYear()} ${esc(p.name)} · 이 사이트의 디자인, 코드, 콘텐츠는 무단 복제와 재사용을 금합니다</p></footer>`;
+    <p class="sm dim" id="copyL" style="margin-top:28px">${esc(((D.layout||{}).leads||{}).copy||`© ${new Date(D.generated).getFullYear()} ${p.name} · 이 사이트의 디자인, 코드, 콘텐츠는 무단 복제와 재사용을 금합니다`)}</p></footer>`;
   wire(W,C);
   /* 사진을 누르면 소개 글 */
   {const sj=document.getElementById('subj'),pn=document.getElementById('pnote');if(sj&&pn){const ht=document.querySelector('.pn-hint');if(ht)sj.appendChild(ht);/* 안내를 사진에 붙여서 같이 움직이게 */sj.classList.add('tapme');sj.setAttribute('role','button');sj.tabIndex=0;sj.setAttribute('aria-label','사진을 누르면 소개 글이 보여요');
@@ -90,6 +90,11 @@ async function render(){
     if(!PREVIEW)return;pl.contentEditable='true';pl.spellcheck=false;pl.classList.add('ed-lead');pl.title='눌러서 바로 고칠 수 있어요 (미리보기에서만)';
     pl.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pl.blur()}};
     pl.onblur=()=>{const ly=St.S.settings.layout=St.S.settings.layout||{};ly.leads=ly.leads||{};ly.leads[sec.id]=pl.textContent.trim();St.save('settings');pl.classList.add('saved');setTimeout(()=>pl.classList.remove('saved'),1200)}})}
+  /* 맨 아래 저작권 문구도 미리보기에서 바로 수정 (비우면 기본 문구로) */
+  {const cp=$('#copyL');if(cp&&PREVIEW){const def=`© ${new Date(D.generated).getFullYear()} ${D.profile.name} · 이 사이트의 디자인, 코드, 콘텐츠는 무단 복제와 재사용을 금합니다`;
+    cp.contentEditable='true';cp.spellcheck=false;cp.classList.add('ed-lead');cp.title='눌러서 바로 고칠 수 있어요 (비우면 기본 문구)';
+    cp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cp.blur()}};
+    cp.onblur=()=>{const v=cp.textContent.trim();const ly=St.S.settings.layout=St.S.settings.layout||{};ly.leads=ly.leads||{};if(!v||v===def){delete ly.leads.copy;cp.textContent=def}else ly.leads.copy=v;St.save('settings');cp.classList.add('saved');setTimeout(()=>cp.classList.remove('saved'),1200)}}}
   if(PREVIEW)arrange(C,W);
   jelly();
   placeSubject();
