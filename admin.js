@@ -406,7 +406,7 @@ function restoreGH(){try{const k=JSON.parse(localStorage.getItem(GHK)||'null');c
   const mu=S.settings.music||{};if(window.BGM&&mu.admin)BGM.init({vol:mu.vol,file:mu.file?await St.fileURL(mu.file):'',title:mu.title});
   window.addEventListener('hashchange',route);
   if(window.Sync){Sync.onStatus(x=>{const e=$('#saveState');if(!e||!Sync.ready())return;e.style.color=x.state==='err'?'var(--warn)':'';e.textContent=x.state==='err'?'⚠ 동기화 오류':x.state==='sync'?'동기화 '+x.msg:x.state==='wait'?'저장 대기…':'동기화됨 '+new Date().toTimeString().slice(0,5)});
-    Sync.onPulled(async()=>{await side();const m=$('#modal');if(m&&m.hidden)route();toast('다른 기기에서 바뀐 내용을 받았어요')})}
+    Sync.onPulled(async()=>{await side();const m=$('#modal');if(m&&m.hidden&&!(Sync.formDirty&&Sync.formDirty()))route();toast('다른 기기에서 바뀐 내용을 받았어요')})}
   restoreGH();
   if(!S.settings.tools){S.settings.tools=[{name:'프리미어 프로 · 캡컷',level:'3',proof:'숏폼 기획부터 컷·자막 편집까지 직접 (협찬 릴스, 홍보대사 공식 릴스)'},{name:'포토샵 · 일러스트레이터',level:'2',proof:'카드뉴스 · 포스터 디자인'},{name:'피그마 · 캔바',level:'2',proof:'카드뉴스 템플릿 제작, 상세페이지 시안'},{name:'엑셀 · PPT · 한글',level:'3',proof:'제안서 · 보고서 · 성과 데이터 정리'},{name:'HTML · CSS · JS',level:'2',proof:'이 포트폴리오 사이트와 시사 상식 웹서비스를 직접 제작'},{name:'GitHub · Vercel',level:'2',proof:'웹사이트 배포 · 운영'},{name:'메타 비즈니스 스위트 · 인스타 인사이트',level:'2',proof:'게시물 성과 분석'},{name:'ChatGPT · Claude · Gemini',level:'3',proof:'리서치 · 기획 초안 · 업무 자동화'}];St.save('settings')}
   if(!S.settings.pfFix3){S.settings.pfFix3=1;const ly=S.settings.layout=S.settings.layout||{};const rec=['cases','honors','careers','tools','school','works','data','collabs'];ly.order=rec.concat((ly.order||[]).filter(k=>!rec.includes(k)));St.save('settings')}

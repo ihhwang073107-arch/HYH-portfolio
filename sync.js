@@ -58,7 +58,9 @@ async function apply(json,keepDirty){
       nw.sync=Object.assign({},nw.sync||{},mine.sync||{});
       Object.keys(S.settings).forEach(k=>delete S.settings[k]);Object.assign(S.settings,nw);await St.put('data','settings',S.settings);
       try{St.applyLists&&St.applyLists()}catch(e){}}
-    for(const k of St.COLS){if(dirty.has(k)||!json.data||!json.data[k])continue;S[k]=json.data[k];await St.put('data',k,S[k])}
+    /* 같은 id의 항목은 객체를 그대로 두고 내용만 바꿈 → 열려 있던 편집 화면이 저장해도 엉뚱한 곳에 써서 날아가는 일 없음 */
+    const keep=(oa,na)=>{const m=new Map((oa||[]).filter(o=>o&&o.id!=null).map(o=>[o.id,o]));return na.map(n=>{const o=n&&n.id!=null&&m.get(n.id);if(o&&typeof o==='object'){Object.keys(o).forEach(q=>{if(!(q in n))delete o[q]});return Object.assign(o,n)}return n})};
+    for(const k of St.COLS){if(dirty.has(k)||!json.data||!json.data[k])continue;S[k]=Array.isArray(json.data[k])&&Array.isArray(S[k])?keep(S[k],json.data[k]):json.data[k];await St.put('data',k,S[k])}
   }finally{applying=false}
 }
 /* 내용이 실제로 바뀐 묶음만 '바뀜'으로 봄 (화면만 열어도 저장되는 경우 무시) */
@@ -142,10 +144,12 @@ function markAll(){setSt({h:{}});if(ready())schedule(1000)}
 
 /* 다른 기기에서 바뀐 것: 앱을 열 때 / 다시 돌아올 때 / 1분마다 확인 */
 let onPulled=()=>{};
-const editing=()=>{const m=document.getElementById('modal');return (m&&!m.hidden)||document.querySelector('.modal:not(#modal)')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')};
+/* 아직 저장 안 한 입력이 화면에 남아 있으면(글자를 고쳤는데 저장 전) 받아오기를 미룸 */
+const formDirty=()=>[...document.querySelectorAll('#main input,#main textarea,#main select')].some(el=>el.type==='file'?el.files&&el.files.length:el.type==='checkbox'||el.type==='radio'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected)&&[...el.options].some(o=>o.defaultSelected):el.value!==el.defaultValue);
+const editing=()=>{const m=document.getElementById('modal');return (m&&!m.hidden)||document.querySelector('.modal:not(#modal)')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||formDirty()};
 async function check(){if(!ready()||document.hidden||editing())return;if(dirtyNow().length){await push();if(st().pulledInPush){setSt({pulledInPush:false});onPulled()}return}if(await pull())onPulled()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ready()&&dirtyNow().length){clearTimeout(timer);push()}}else check()});
 setInterval(check,60000);
 
-window.Sync={dirtyNow,ready,pull,push,check,enable,hasCloud,markAll,status,onStatus:f=>listeners.push(f),onPulled:f=>{onPulled=f},info:st};
+window.Sync={formDirty,dirtyNow,ready,pull,push,check,enable,hasCloud,markAll,status,onStatus:f=>listeners.push(f),onPulled:f=>{onPulled=f},info:st};
 })();
