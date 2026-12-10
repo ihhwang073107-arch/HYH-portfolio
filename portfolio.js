@@ -31,11 +31,11 @@ async function render(){
   for(const c of D.careers||[]){if(c.cs&&c.cs.cover)c.cs._c=await src(c.cs.cover);c._logo=c.logo?await src(c.logo):'';c._ph=[];for(const f of c.photos||[])c._ph.push(await src(f))}
   for(const x of D.school||[]){x._c=x.cover?await src(x.cover):'';x._f=[];for(const f of x.files||[])x._f.push(await src(f))}for(const d of D.docs||[])d._f=await src(d.file);for(const c of D.certs||[])c._f=c.file?await src(c.file):'';for(const r of D.refs||[]){r._imgs=[];for(const x of r.images||[])r._imgs.push(await src(x))}for(const w of W){w._plans=[];for(const x of w.plans||[])w._plans.push(await src(x))}
   const NAVL={projects:'프로젝트',certs:'자격증',apps:'도전 기록',essays:'자기소개서',docs:'자료',refs:'레퍼런스',ideas:'아이디어',events:'진행 중',careers:'경력',honors:'수상',fame:'명예의 전당',works:'콘텐츠',data:'성과',collabs:'브랜드',products:'제품 분석',trends:'트렌드'};
-  const navHTML=()=>order.filter(k=>show[k]).map(k=>`<a href="#${k}">${NAVL[k]}</a>`).join('')+(sec.mediakit?'<a href="#mediakit">미디어킷</a>':'');
+  const navHTML=()=>order.filter(k=>show[k]).map(k=>`<a href="#${k}">${NAVL[k]}</a>`).join('')+'';
   const tot=D.totals&&D.totals.all||{views:0};
   const LY=Object.assign({x:0,y:0,scale:1,front:true,focus:25,btnAlign:'center',buttons:[{k:'intro',label:'자기소개',show:true},{k:'edu',label:'학력',show:true},{k:'contact',label:'연락하기',show:true},{k:'mediakit',label:'미디어킷',show:false}],order:['careers','certs','honors','fame','works','data','collabs','products','trends','apps','essays','docs','refs','ideas','events']},D.layout||{});
-  const DROP=['resume','cases','honors','careers','fame','tools','school'];
-  const order=['projects',...LY.order.filter(k=>k!=='projects'&&!DROP.includes(k))].concat(['works','data','certs','collabs','products','trends','apps','essays','docs','refs','ideas','events'].filter(k=>!LY.order.includes(k)));
+  const DROP=['resume','cases','honors','careers','fame','tools','school','data'];/* 성과 데이터 칸·미디어킷은 뺌 */
+  const order=['projects',...LY.order.filter(k=>k!=='projects'&&!DROP.includes(k))].concat(['works','certs','collabs','products','trends','apps','essays','docs','refs','ideas','events'].filter(k=>!LY.order.includes(k)));
   if(order.includes('collabs')){order.splice(order.indexOf('collabs'),1);order.push('collabs')}/* 함께한 브랜드는 맨 밑 */
   $('#pnav').innerHTML=navHTML();
   {const ob=$('#devBtn');if(ob)ob.remove();if((D.devlogV||0)<(window.DEVLOG_V||0)&&window.DEVLOG0)D.devlog=window.DEVLOG0;/* 예전에 발행한 자료여도 새 글로 */
@@ -101,7 +101,6 @@ async function render(){
   placeSubject();
   if(window.BGM&&D.music&&D.music.on!==false)BGM.init({vol:D.music.vol,file:D.music.file?await src(D.music.file):'',title:D.music.title});
   motion();
-  if(location.hash==='#mediakit')mediakit();
 }
 /* 첫 화면 강조 3개: 직접 적은 게 있으면 그것, 없으면 대표 수상 · 브랜드 협업 · 최고 조회수 */
 function heroStats(p,C,W){if((p.heroStats||[]).length)return p.heroStats.slice(0,3);const o=[];
@@ -459,7 +458,7 @@ function wire(W,C){
   if($('#pFol')){const F=D.followers;const fp=[...new Set(F.map(x=>x.platform))];const ds=[...new Set(F.map(x=>x.date))];chart('pFol',{type:'line',data:{labels:ds.map(d=>fmtD(d).slice(2)),datasets:fp.map(p=>({label:p,data:ds.map(d=>{const x=F.find(y=>y.platform===p&&y.date===d);return x?+x.count:null}),borderColor:PLAT_C[p]||'#121212',backgroundColor:PLAT_C[p]||'#121212',spanGaps:true,tension:.3}))}})}
   const links=$$('#pnav a');const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
   $$('section[id]').forEach(s=>obs.observe(s));
-  addEventListener('hashchange',()=>{if(location.hash==='#mediakit')mediakit()});
+  
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-kw]');if(b)workModal((D.works||[]).find(x=>x.id===b.dataset.kw))});
 function workModal(w){if(!w)return;const m=w.metrics;
@@ -469,7 +468,7 @@ function workModal(w){if(!w)return;const m=w.metrics;
   ${w.regret?`<div class="lesson"><h4>아쉬웠던 점과 배운 것</h4><p style="margin-top:6px">${esc(w.regret)}</p></div>`:''}
   ${(w._plans||[]).length?`<div><h4>기획안 · 콘티</h4>${w._plans.map((u,i)=>`<a class="sm" style="display:block" href="${esc(u)}" target="_blank" rel="noopener">기획 자료 ${i+1} 열기</a>`).join('')}</div>`:''}
   ${w.career?`<p class="sm mut">활동: ${esc(w.career)}</p>`:''}${w.product?`<p class="sm mut">제품: ${esc(w.product)}</p>`:''}</div></div>`,{wide:true})}
-function panel(k){const p=D.profile;if(k==='mediakit'){mediakit();return}
+function panel(k){const p=D.profile;if(k==='mediakit')return;
   if(k==='intro')openModal(head('자기소개')+`<p style="white-space:pre-wrap;font-size:17px;line-height:1.8">${esc(p.intro||p.bio||'')}</p>`);
   if(k==='edu')openModal(head('학력')+((p.education||[]).length?`<div class="edu">${p.education.map(e=>`<div><span><b>${esc(e.school)}</b> ${esc(e.major||'')}</span><span class="mut nowrap">${esc(e.period||'')}</span></div>`).join('')}</div>`:'<p class="mut">학력 정보가 아직 없어요.</p>'));
   if(k==='contact'){const L=(p.sns||[]).filter(x=>x.handle||x.url);

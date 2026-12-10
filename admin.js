@@ -179,7 +179,7 @@ V.settings={async render(){
 
   <div class="card sec"><h2>포트폴리오 발행</h2><p class="sm mut" style="margin:6px 0 14px">공개로 표시한 항목만 정리해서 GitHub의 포트폴리오 사이트에 올려요. 기획안, 일정, 지원 현황, 셀프 평가는 절대 올라가지 않아요.</p>
     <h4>포트폴리오 섹션 순서 · 보이기</h4><p class="sm mut">위아래 화살표로 순서를 바꾸고, 체크를 끄면 숨겨져요. 메뉴 순서도 같이 바뀌어요.</p><div id="secOrd" class="stack" style="gap:6px;margin:10px 0 16px"></div>
-    <label class="row sm" style="margin-bottom:16px"><input type="checkbox" id="mkShow" ${se.pfSections.mediakit?'checked':''}> 미디어킷 페이지 포함</label>
+    
     <div class="form"><label class="f">GitHub 사용자 이름<input id="ghO" value="${esc(gh.owner)}" placeholder="예: yihyun"></label><label class="f">저장소 이름<input id="ghR" value="${esc(gh.repo)}" placeholder="예: portfolio"></label>
       <label class="f">브랜치<input id="ghB" value="${esc(gh.branch||'main')}"></label><label class="f full">포트폴리오 주소 (Vercel을 쓰면 그 주소)<input id="ghU" value="${esc(gh.site||'')}" placeholder="https://hwangyihyun.vercel.app"></label><label class="f">토큰<span class="row" style="gap:6px;flex-wrap:nowrap"><input id="ghT" type="password" value="${esc(gh.token||'')}" autocomplete="off" placeholder="github_pat_…" style="flex:1"><button class="btn sm" id="ghTv" type="button">보기</button><button class="btn sm" id="ghTc" type="button">복사</button></span></label></div>
     <label class="row sm" style="margin-top:12px"><input type="checkbox" id="pfAuto" ${se.pfAuto!==false?'checked':''}> 발행할 때 포폴 요약이 없는 경력은 AI로 자동 요약 (AI 연결 시)</label>
@@ -232,7 +232,7 @@ V.settings={async render(){
   L.order=L.order.filter(k=>SECL[k]);
   const secItems=L.order.concat(Object.keys(SECL).filter(k=>!L.order.includes(k))).map(k=>({k,label:SECL[k],show:k==='data'?(se.pfSections.formats||se.pfSections.growth):se.pfSections[k]!==false}));
   ordList($('#secOrd'),secItems,{onChange:()=>{L.order=secItems.map(x=>x.k);secItems.forEach(x=>{if(x.k==='data'){se.pfSections.formats=se.pfSections.growth=x.show}else se.pfSections[x.k]=x.show});refresh()}});
-  $('#mkShow').onchange=e=>{se.pfSections.mediakit=e.target.checked;refresh()};
+  
   ordList($('#btnOrd'),L.buttons,{label:true,onChange:refresh});
   [['lx','x',1],['ly','y',1],['ls','scale',.01],['lf','focus',1],['lfd','fade',1]].forEach(([id,k,m])=>$('#'+id).oninput=e=>{L[k]=+e.target.value*m;$('#'+id+'v').textContent=e.target.value;refresh()});
   $('#lfront').onchange=e=>{L.front=e.target.checked;refresh()};$('#lalign').onchange=e=>{L.btnAlign=e.target.value;refresh()};
