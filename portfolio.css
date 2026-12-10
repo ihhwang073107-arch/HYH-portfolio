@@ -669,7 +669,7 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .ed-lead:focus{outline:1px solid var(--ink);background:rgba(255,255,255,.4);color:var(--ink)}
 .ed-lead.saved{outline:1px solid #2f7d4f}
 @media(prefers-reduced-motion:reduce){.pnote,.pn-hint{animation:none}.td-v{transition:none}}
-.scrolled .pn-hint,.stage.noted .pn-hint{animation:none;opacity:0}
+.stage.noted .pn-hint{animation:none;opacity:0}
 .pn-hint{transition:opacity .3s}
 
 /* 활동 사진 */
@@ -689,3 +689,18 @@ details.awd[open] summary i{transform:rotate(45deg)}
 .tri{margin-bottom:clamp(18px,3vh,30px);position:relative;z-index:2}
 /* 숫자와 글씨가 붙지 않게 */
 .nums .num-b b{line-height:1.08;margin-bottom:10px}
+
+/* 칩과 세 단어 사이 여유 */
+.cover .hl{margin-bottom:clamp(30px,5vh,52px)}
+/* 사진을 누를 수 있다는 표시: 사진 위 유리 배지 + 퍼지는 점 */
+.subject .pn-hint{left:50%;bottom:22%;translate:-50% 0;display:inline-flex;align-items:center;gap:9px;padding:9px 16px 9px 12px;font-size:13.5px;color:var(--ink);font-weight:800;pointer-events:none;
+  box-shadow:inset 0 1px 0 #fff,0 10px 26px -12px rgba(30,24,16,.45);animation:hintIn .8s 1.6s both,hintBob 2.8s 2.6s ease-in-out infinite}
+.pn-hint i{position:relative;width:9px;height:9px;border-radius:50%;background:var(--ink);flex:none}
+.pn-hint i::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--ink);opacity:0;animation:ping 1.8s 2s ease-out infinite}
+@keyframes ping{0%{transform:scale(.6);opacity:.7}100%{transform:scale(2.2);opacity:0}}
+@keyframes hintBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.subject.tapme img{transition:transform .5s cubic-bezier(.34,1.56,.64,1),filter .4s}
+.subject.tapme:hover img{transform:translateY(-6px) scale(1.015);filter:drop-shadow(0 22px 26px rgba(30,24,16,.22))}
+.subject.tapme:hover .pn-hint{background:var(--ink);color:var(--bg)}.subject.tapme:hover .pn-hint i{background:var(--bg)}
+@media(prefers-reduced-motion:reduce){.subject .pn-hint,.pn-hint i::after{animation:none}}
+.subject .pn-hint{white-space:nowrap;width:max-content;border-radius:999px}
