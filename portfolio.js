@@ -79,6 +79,7 @@ async function render(){
     <div class="cl-a">${p.email?`<a class="btn pri" href="mailto:${esc(p.email)}">메일 보내기</a>`:''}<button class="btn" data-panel="contact">연락처 보기</button>${(p.sns||[]).filter(x=>/^https:\/\//.test(x.url||'')).slice(0,2).map(x=>`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.platform)}</a>`).join('')}</div>
     <p class="sm dim" style="margin-top:28px">${esc(p.name)} · ${new Date(D.generated).getFullYear()}</p></footer>`;
   wire(W,C);
+  if(PREVIEW)arrange(C,W);
   placeSubject();
   if(window.BGM&&D.music&&D.music.on!==false)BGM.init({vol:D.music.vol,file:D.music.file?await src(D.music.file):'',title:D.music.title});
   motion();
@@ -142,6 +143,42 @@ function mdLite(src){const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');c
     if(/^\s*\d+[.)]\s+/.test(l)){let s='';while(i<L.length&&/^\s*\d+[.)]\s+/.test(L[i])){s+=`<li>${inl(L[i].replace(/^\s*\d+[.)]\s+/,''))}</li>`;i++}h+=`<ol class="dl-l">${s}</ol>`;continue}
     let p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,3}\s|>|\||\s*[-*]\s|\s*\d+[.)]\s)/.test(L[i])){p.push(inl(L[i]));i++}h+=`<p>${p.join('<br>')}</p>`}
   return h}
+/* 미리보기에서 카드 순서 · 크기 · 색 · 로고를 바로 고침 (관리 사이트 데이터에 저장) */
+function arrange(C,W){const sec=$('#projects');if(!sec)return;let on=false;
+  const se=St.S.settings;const L=()=>se.pfProjects=se.pfProjects||[];
+  const SZ={3:'큰',2:'중간',1:'작은'};
+  const bar=document.createElement('div');bar.className='arr-bar';
+  bar.innerHTML='<button type="button" class="btn sm" id="arrT">카드 배치 편집</button><span class="sp"></span><span class="sm mut" id="arrH">미리보기에서만 보여요</span>';
+  $('#projects .lead').after(bar);
+  const save=()=>{St.save('settings')};
+  const resolve=()=>{const SCH=D.school||[];return L().map(x=>{const [t,id]=String(x.ref).split(':');const o=t==='c'?C.find(c=>c.id===id):SCH.find(y=>y.id===id);return o?{t,id,ref:x.ref,size:+x.size||2,logo:x.logo!==false,dark:x.dark!=null?!!x.dark:(+x.size||2)===3,o}:null}).filter(Boolean)};
+  const ent=ref=>L().find(x=>x.ref===ref);
+  const draw=()=>{const P=resolve();const g=$('#projects .pj');g.outerHTML=`<div class="pj${on?' arr':''}">${spans(P).map(x=>x.t==='s'?schoolCard(x):projCard(x,C,W)).join('')}</div>`;
+    const cards=$$('#projects .pj > .pc');
+    cards.forEach((el,i)=>{const x=P[i];el.dataset.ref=x.ref;
+      if(!on)return;el.draggable=true;
+      const t=document.createElement('div');t.className='arr-t';
+      t.innerHTML=`<button type="button" data-a="up" aria-label="앞으로">←</button><button type="button" data-a="down" aria-label="뒤로">→</button>${[3,2,1].map(n=>`<button type="button" data-a="sz" data-v="${n}" class="${x.size===n?'on':''}">${SZ[n]}</button>`).join('')}<button type="button" data-a="dk" class="${x.dark?'on':''}">${x.dark?'검정':'밝게'}</button><button type="button" data-a="lg" class="${x.logo?'on':''}">로고 ${x.logo?'켬':'끔'}</button><button type="button" data-a="rm" class="x" aria-label="빼기">빼기</button>`;
+      el.appendChild(t);
+      t.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const A=L();const k=A.findIndex(y=>y.ref===x.ref);const it=A[k];
+        if(b.dataset.a==='up'&&k>0)[A[k-1],A[k]]=[A[k],A[k-1]];
+        else if(b.dataset.a==='down'&&k<A.length-1)[A[k+1],A[k]]=[A[k],A[k+1]];
+        else if(b.dataset.a==='sz')it.size=+b.dataset.v;
+        else if(b.dataset.a==='dk')it.dark=!x.dark;
+        else if(b.dataset.a==='lg')it.logo=!x.logo;
+        else if(b.dataset.a==='rm')A.splice(k,1);
+        save();draw()};
+      el.addEventListener('dragstart',e=>{el.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',x.ref)});
+      el.addEventListener('dragend',()=>el.classList.remove('drag'));
+      el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});
+      el.addEventListener('dragleave',()=>el.classList.remove('over'));
+      el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');const from=e.dataTransfer.getData('text/plain');if(!from||from===x.ref)return;const A=L();const a=A.findIndex(y=>y.ref===from),b=A.findIndex(y=>y.ref===x.ref);if(a<0||b<0)return;const [m]=A.splice(a,1);A.splice(b,0,m);save();draw()});});
+    if(!on){$$('#projects [data-cv]').forEach(b=>b.onclick=()=>careerModal(C.find(c=>c.id===b.dataset.cv),W));$$('#projects [data-sv]').forEach(b=>b.onclick=()=>schoolModal((D.school||[]).find(y=>y.id===b.dataset.sv)));$$('#projects [data-w]').forEach(b=>b.onclick=()=>workModal(W.find(w=>w.id===b.dataset.w)))}};
+  $('#arrT').onclick=()=>{on=!on;$('#arrT').textContent=on?'편집 끝내기':'카드 배치 편집';$('#arrT').classList.toggle('pri',on);
+    $('#arrH').innerHTML=on?'끌어서 옮기거나 ← → 로 순서를 바꿔요 · 바로 저장돼요 · <button type="button" class="btn ghost sm" id="arrSort">중요도 순 정렬</button>':'미리보기에서만 보여요';
+    if(on)$('#arrSort').onclick=()=>{const A=L();const o=A.map((x,i)=>[x,i]).sort((p,q)=>(+q[0].size||2)-(+p[0].size||2)||p[1]-q[1]).map(z=>z[0]);A.splice(0,A.length,...o);save();draw()};
+    draw()};
+}
 function kindKey(c){return c.acct?'acct':c.contest?'contest':/대외/.test(c.type||'')?'ext':/교내/.test(c.type||'')?'campus':'etc'}
 function kindOf(c){return c.acct?'내 계정':c.contest?'공모전':(c.type||'활동')}
 function oneLine(c){const x=c.cs||{};return c.acct?(x.theme||c.headline):c.contest?(x.idea||x.theme||c.headline):(x.background||c.headline)}
@@ -156,7 +193,7 @@ function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(
   const meta=[c.acct?'':cs.mode==='solo'?'개인':c.cs?'팀':'',per(c)].filter(Boolean).join(' · ');
   const nums=[c.acct&&br.length?[br.length+'곳','함께한 브랜드']:null,all.length?[all.length,'콘텐츠']:null,tv?[fmtN(tv),'총 조회수']:null].filter(Boolean);
   const nTh=sz===3?4:sz===2?3:0;const line=oneLine(c);const EM=c.embeds||[];const strip=[...ws.map(w=>({w})),...EM.map(e=>({e}))].slice(0,nTh);
-  return `<article class="pc s${sz} k-${kindKey(c)}${bg?' has-bg':''}${strip.length?'':' no-w'}" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
+  return `<article class="pc s${sz} k-${kindKey(c)}${x.dark?' dk':''}${bg?' has-bg':''}${strip.length?'':' no-w'}" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
     <button type="button" class="pc-main" data-cv="${c.id}" aria-label="${esc(c.title)} 자세히 보기">
       <span class="pc-k"><span class="pc-kl">${esc(kindOf(c))}</span><span class="pc-m">${esc(meta)}</span></span>
       <span class="pc-t">${esc(c.title)}</span>
@@ -171,7 +208,7 @@ function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(
     ${strip.length?`<div class="pc-w">${strip.map(({w,e})=>w?`<button type="button" class="pw" data-w="${w.id}"><div class="th" style="aspect-ratio:${arOf(w)}">${UI.thumbBox(w._imgs.length>1?w._imgs.slice(0,1):[w._t],w.url,w.kind,w.thumbRatio,w.kind||'')}</div><span>${w.metrics.views?fmtN(w.metrics.views):esc(w.kind||'')}</span></button>`:`<button type="button" class="pw" data-emb="${esc(c.id+'|'+e.id)}"><div class="th" style="aspect-ratio:${emAr(e)}">${UI.thumbBox([],e.url,e.kind,emAr(e).replace('/',':'),e.kind||'')}<em class="emk">참여</em></div><span>${esc(e.m&&e.m.views?fmtN(e.m.views):e.contribs[0]?e.contribs[0].k+' '+e.contribs[0].v+'%':'참여')}</span></button>`).join('')}</div>`:''}
   </article>`}
 function schoolCard(x){const o=x.o,sz=x.size||2;const bg=x.logo?o._c:'';
-  return `<article class="pc s${sz} k-plan${bg?' has-bg':''} no-w" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
+  return `<article class="pc s${sz} k-plan${x.dark?' dk':''}${bg?' has-bg':''} no-w" style="--sp:${x._sp||3}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')" aria-hidden="true"></div>`:''}
     <button type="button" class="pc-main" data-sv="${o.id}" aria-label="${esc(o.title)} 자세히 보기"><span class="pc-k"><span class="pc-kl">기획 프로젝트</span><span class="pc-m">${esc([o.kind,o.team,o.semester||(o.date||'').slice(0,4)].filter(Boolean).join(' · '))}</span></span><span class="pc-t">${esc(o.title)}</span>
     ${o.grade?`<span class="pc-aw"><b>${esc(o.grade)}</b></span>`:''}${o.summary&&sz>1?`<span class="pc-d">${esc(o.summary)}</span>`:''}${o.course&&sz>1?`<span class="pc-r">${esc(o.course)}</span>`:''}<span class="pc-go">자세히 보기</span></button></article>`}
 function schoolModal(o){if(!o)return;
