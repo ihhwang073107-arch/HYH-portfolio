@@ -272,10 +272,13 @@ function tplStats(w){const kids=S.works.filter(x=>x.templateId===w.id);const own
   return {count,total,avg:count?Math.round(total/count):0,period:w.tplPeriod||'',time:w.tplTime||'',best:best.slice(0,3),kids:kids.length}}
 /* 최신 성과: 플랫폼별(인스타·틱톡·유튜브 등) 가장 최근 기록을 골라 합산 */
 const latest1=x=>+x.views?x:Object.assign({},x,{views:+x.impressions||+x.reach||0});
-const latest=w=>{const m=(w.metrics||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const by={};m.forEach(x=>{by[x.platform||'']=x});const L=Object.values(by).map(latest1);if(L.length<2)return L[0]||{};
+const latest=w=>{const m=(w.metrics||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const by={};m.forEach(x=>{by[x.platform||w.platform||'']=x});const L=Object.values(by).map(latest1);if(L.length<2)return L[0]||{};
   const o={date:L.reduce((a,x)=>x.date>a?x.date:a,'')};L.forEach(x=>{for(const k in x){if(k==='date'||k==='platform')continue;const v=+x[k];if(!isNaN(v))o[k]=(o[k]||0)+v}});
   ['completion','avgView','ctr','swipe'].forEach(k=>{const vs=L.map(x=>+x[k]).filter(v=>v);if(vs.length)o[k]=+(vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(1)});o.platforms=L.length;return o};
 const engagement=w=>{const m=latest(w);const v=+m.views||+m.reach||0;if(!v)return 0;return ((+m.likes||0)+(+m.comments||0)+(+m.saves||0)+(+m.shares||0)+(+m.reposts||0))/v*100};
+/* 플랫폼별 최신 숫자 (같은 영상을 인스타·틱톡에 올렸으면 따로) */
+function platLatest(w){const m=(w.metrics||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const by={};m.forEach(x=>{by[x.platform||w.platform||'기타']=x});const o={};for(const p in by)o[p]=latest1(by[p]);return o}
+function platsOf(w){const k=Object.keys(platLatest(w));return k.length?k:[w.platform||'기타']}
 function totals(works){const t={views:0,likes:0,comments:0,saves:0,shares:0,reposts:0,count:works.length};for(const w of works){const m=latest(w);for(const k of ['views','likes','comments','saves','shares','reposts'])t[k]+=+m[k]||0}return t}
 function formatStats(works){const g={};for(const w of works){const v=+latest(w).views||0;if(!v)continue;for(const f of (w.formats||[])){(g[f]=g[f]||{n:0,sum:0,best:null});g[f].n++;g[f].sum+=v;if(!g[f].best||v>+latest(g[f].best).views)g[f].best=w}}return Object.entries(g).map(([f,o])=>({format:f,n:o.n,avg:Math.round(o.sum/o.n),best:o.best})).sort((a,b)=>b.avg-a.avg)}
 function badges(){
@@ -455,6 +458,6 @@ function seed(){
 
 window.Store={getRaw:get,pfProj,setPfProj,isAward,tplStats,SCHOOL_KINDS,CERT_KINDS,CERT_ST,METRICS,KIND_METRICS,metricsFor,mainLabel,S,COLS,SCOPES,SCORES,DOC_KINDS,IDEA_ST,APP_STAGES,LISTS,L,renameItem,addItem,removeItem,moveItem,countUse,isDone,applyLists,TYPES,HONORS,FIELDS,FORMATS,WORK_KINDS,PLATFORMS,EVENT_TAGS,APP_CATS,COLLAB_ST,DEFAULT_TEMPLATES,
   uid,esc,pad,ymd,today,careerOrder,parseD,addDays,diffDays,fmtN,fmtD,fmtPeriod,yearOf,isOngoing,parsePeriod,classify,tagEvent,planStages,
-  load,save,saveNow,onChange,put,get,keys,unb64,putFile,getFile,fileURL,delFile,exportAll,importAll,resetAll,b64,ai,aiReady,claudeSample,
+  platLatest,platsOf,load,save,saveNow,onChange,put,get,keys,unb64,putFile,getFile,fileURL,delFile,exportAll,importAll,resetAll,b64,ai,aiReady,claudeSample,
   photoURL,coverURL,DEF_PHOTO,DEF_COVER,latest,engagement,totals,formatStats,badges,embedOf,linkThumb,buildPortfolio,pfSummaryFallback,get persistent(){return persistent}};
 })();

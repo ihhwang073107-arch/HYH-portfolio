@@ -212,3 +212,17 @@ body:has(#lockScr:not([hidden])) .pubfab,body:has(.modal:not([hidden])) .pubfab{
 .wref-pop button:hover,.wref-pop button:focus-visible{background:var(--s2)}
 .wref-pop button b{width:20px;height:20px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;background:var(--ink,#222);color:var(--bg,#fff);font-size:11px}
 .wref-pop .dim{margin-left:auto;white-space:nowrap}
+/* 제작물 추가 · 성과 숫자 줄 */
+.mxr{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;align-items:end;padding:10px;border-radius:12px;background:var(--s1);border:1px solid var(--line)}
+.mxr>button{justify-self:end}
+/* 경력 상세: 연결된 제작물 + 대표 고르기 */
+.lwc{position:relative;display:grid;gap:6px}
+.lwc.on .lwi{outline:2px solid var(--ac,#e5487f);outline-offset:2px;border-radius:12px}
+.lwpk{all:unset;cursor:pointer;justify-self:start;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--s1)}
+.lwc.on .lwpk{background:var(--ink,#121212);color:var(--paper,#fff);border-color:transparent}
+.lwpk:focus-visible{outline:2px solid var(--ac,#e5487f);outline-offset:2px}
+.pkrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.pkc{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:999px;background:var(--s1);border:1px solid var(--line);font-size:12.5px}
+.pkc>b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#e5487f;color:#fff;font-size:11px}
+.pkc button{all:unset;cursor:pointer;padding:0 4px;font-weight:800;opacity:.75}.pkc button:hover{opacity:1}.pkc button:disabled{opacity:.25;cursor:default}
+.lw.clip .lwc:nth-child(n+9){display:none}

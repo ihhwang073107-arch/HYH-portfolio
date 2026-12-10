@@ -168,8 +168,20 @@ const WFIELDS=(w={})=>[
 function edit(w){
   const ex=w.id?S.works.find(x=>x.id===w.id):null;
   const v=Object.assign({kind:'릴스/숏폼',platform:'인스타그램',channel:'mine',account:(S.profile.sns[0]||{}).handle||'',uploadDate:today(),public:true},w);
-  openModal(head(ex?'제작물 수정':'제작물 추가','링크만 넣어도 돼요. 나머지는 나중에 채워도 괜찮아요.')+form(WFIELDS(v),v)+`<div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="wSave">저장</button></div></div>`,{wide:true});
+  openModal(head(ex?'제작물 수정':'제작물 추가','링크만 넣어도 돼요. 나머지는 나중에 채워도 괜찮아요.')+form(WFIELDS(v),v)+`<div class="card mx" style="background:var(--s2);margin-top:14px"><div class="row between"><div><h3>성과 숫자 <span class="sm dim">(선택)</span></h3><p class="sm mut">${ex?'새로 확인한 숫자를 기록해요. 지난 기록은 제작물 상세 화면에 있어요.':'지금 아는 숫자만 넣어도 돼요. 같은 영상을 틱톡에도 올렸으면 줄을 추가해요.'}</p></div><button type="button" class="btn sm" id="mxAdd">+ 다른 플랫폼 숫자</button></div><div id="mxRows" class="stack" style="gap:8px;margin-top:10px"></div></div><div class="mfoot"><span></span><div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="wSave">저장</button></div></div>`,{wide:true});
   wireForm();
+  /* 성과 숫자를 저장과 한 번에: 플랫폼마다 한 줄 */
+  let MX=[{p:v.platform,d:today(),m:{}}],mxTouched=false;
+  const mxKeys=()=>St.metricsFor(($('#ff_kind')||{}).value||v.kind);
+  const mxRead=()=>{$$('#mxRows .mxr').forEach((r,i)=>{const o=MX[i];if(!o)return;o.p=r.querySelector('[data-mp]').value;o.d=r.querySelector('[data-md]').value||today();r.querySelectorAll('[data-mk]').forEach(inp=>{o.m[inp.dataset.mk]=inp.value})})};
+  const mxDraw=()=>{const K=mxKeys();const P=[...new Set([...St.PLATFORMS])];
+    $('#mxRows').innerHTML=MX.map((o,i)=>`<div class="mxr"><label class="f"><span>플랫폼</span><select data-mp>${[o.p,...P].filter((x,j,a)=>x&&a.indexOf(x)===j).map(p=>`<option ${p===o.p?'selected':''}>${esc(p)}</option>`).join('')}</select></label><label class="f"><span>확인한 날</span><input type="date" data-md value="${o.d}"></label>${K.map(k=>`<label class="f"><span>${esc(St.METRICS[k]||k)}</span><input data-mk="${k}" type="number" inputmode="decimal" step="any" value="${esc(o.m[k]||'')}"></label>`).join('')}${i?`<button type="button" class="btn ghost sm" data-mxx="${i}" aria-label="이 줄 빼기">×</button>`:''}</div>`).join('');
+    $$('#mxRows [data-mxx]').forEach(b=>b.onclick=()=>{mxRead();MX.splice(+b.dataset.mxx,1);mxDraw()});
+    const s0=$('#mxRows .mxr [data-mp]');if(s0)s0.onchange=()=>{mxTouched=true}};
+  mxDraw();
+  $('#mxAdd').onclick=()=>{mxRead();const used=MX.map(o=>o.p);MX.push({p:St.PLATFORMS.find(p=>!used.includes(p))||'틱톡',d:today(),m:{}});mxDraw()};
+  if($('#ff_kind'))$('#ff_kind').addEventListener('change',()=>{mxRead();mxDraw()});
+  if($('#ff_platform'))$('#ff_platform').addEventListener('change',e=>{if(!mxTouched){mxRead();MX[0].p=e.target.value;mxDraw()}});
   $('#ff_url').addEventListener('change',e=>{const u=e.target.value;if(/tiktok/.test(u))$('#ff_platform').value='틱톡';else if(/youtu/.test(u))$('#ff_platform').value='유튜브';else if(/instagram/.test(u))$('#ff_platform').value='인스타그램';const m=u.match(/instagram\.com\/([\w.]+)\/(?:p|reel)/);if(m)$('#ff_account').value='@'+m[1]});
   $('#ff_channel').onchange=e=>{if(e.target.value==='other'&&$('#ff_account').value===(S.profile.sns[0]||{}).handle)$('#ff_account').value=''};
   /* 새 브랜드 칸: '+ 새 브랜드 추가'를 고르면 바로 아래에 펼쳐짐 */
@@ -190,6 +202,7 @@ function edit(w){
     const prevC=ex?ex.collabId:'';
     if(ex)Object.assign(ex,d);else{const n=Object.assign({id:St.uid(),metrics:[],rating:0,tried:'',regret:'',next:'',insight:''},d);S.works.push(n);w.id=n.id}
     const wid=ex?ex.id:w.id;
+    {mxRead();const tgt=S.works.find(x=>x.id===wid);if(tgt)MX.forEach(o=>{const r={date:o.d||today(),platform:o.p||tgt.platform};let n=0;for(const k in o.m){const val=String(o.m[k]).replace(/,/g,'').trim();if(val!==''&&!isNaN(+val)){r[k]=+val;n++}}if(n)(tgt.metrics=tgt.metrics||[]).push(r)})}
     if(prevC!==d.collabId){S.collabs.forEach(c=>{if(c.id===prevC)c.workIds=(c.workIds||[]).filter(x=>x!==wid)});const c=S.collabs.find(x=>x.id===d.collabId);if(c&&!(c.workIds||[]).includes(wid))c.workIds=[...(c.workIds||[]),wid];St.save('collabs')}
     St.save('works');closeModal();toast('저장했어요');if(location.hash==='#works')V.works.render();if(w._after)w._after(w.id)};
 }
@@ -213,7 +226,8 @@ async function detail(id){
     <div class="stack">
       <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${MK.slice(0,5).map(k=>[St.METRICS[k],m[k]]).concat([['참여율',engagement(w).toFixed(1)+'%']]).map(([l,v])=>`<div class="card kpi" style="padding:12px"><div class="l">${l}</div><div class="v" style="font-size:20px">${typeof v==='string'?v:fmtN(v||0)}</div></div>`).join('')}</div>
       <div class="card" style="background:var(--s2)"><div class="row between"><h3>성과 입력</h3><button class="btn sm" id="mShot">인사이트 캡처로 입력</button></div>
-        ${(w.links||[]).length?`<label class="f" style="margin-top:10px">어느 플랫폼 숫자인가요?<select id="m_platform">${[w.platform,...w.links.map(x=>x.platform)].filter((x,i,a)=>x&&a.indexOf(x)===i).map(p=>`<option>${esc(p)}</option>`).join('')}</select></label>`:''}
+        <label class="f" style="margin-top:10px">어느 플랫폼 숫자인가요?<select id="m_platform">${[w.platform,...(w.links||[]).map(x=>x.platform),...St.PLATFORMS].filter((x,i,a)=>x&&a.indexOf(x)===i).map(p=>`<option>${esc(p)}</option>`).join('')}</select></label>
+        ${Object.keys(St.platLatest(w)).length>1?`<p class="sm" style="margin-top:6px">${Object.entries(St.platLatest(w)).map(([p,x])=>`<b>${esc(p)}</b> 조회 ${fmtN(+x.views||0)}`).join(' · ')} <span class="dim">(따로 집계돼요)</span></p>`:''}
         <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px">${[['date','날짜','date'],...MK.map(k=>[k,St.METRICS[k]])].map(([k,l,t])=>`<label class="f">${l}<input id="m_${k}" type="${t||'number'}" inputmode="decimal" step="any" ${k==='date'?`value="${today()}"`:''}></label>`).join('')}<div class="f" style="align-self:end"><button class="btn pri" id="mAdd">추가</button></div></div>
         ${ms.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>날짜</th>${MK.slice(0,5).map(k=>`<th class="r">${St.METRICS[k]}</th>`).join('')}<th></th></tr></thead><tbody>${ms.map((x,i)=>`<tr><td class="nowrap">${fmtD(x.date)}${x.platform?` <span class="tag">${esc(x.platform)}</span>`:''}</td>${MK.slice(0,5).map(k=>`<td class="r">${x[k]!=null?fmtN(x[k]):'-'}</td>`).join('')}<td><button class="btn ghost sm" data-mx="${i}" aria-label="삭제">×</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>
       <div class="card" style="background:var(--s2)"><h3>셀프 평가 ${w.showReview?'<span class="tag ac">공개</span>':'<span class="tag">나만 봄</span>'}</h3><div class="form" style="margin-top:10px">${form([{k:'rating',label:'별점',t:'stars',full:true},{k:'tried',label:'새롭게 시도한 점 (포폴 공개)',t:'textarea',full:true},{k:'regret',label:'아쉬운 점',t:'textarea'},{k:'next',label:'다음 개선 방향',t:'textarea'}],w).replace(/^<div class="form">|<\/div>$/g,'')}</div>
@@ -259,13 +273,16 @@ V.shot=shot;
 const SF={chan:'',kind:'',gran:'month',range:12,a:'',b:''};
 V.stats={render(){
   const W0=S.works.filter(w=>!SF.chan||w.channel===SF.chan);const W=W0.filter(w=>!SF.kind||w.kind===SF.kind);
-  const plats=St.PLATFORMS.filter(p=>W.some(w=>w.platform===p));
+  /* 플랫폼별 집계: 같은 영상이라도 인스타·틱톡 숫자를 각각 */
+  const allP=[...new Set(W.flatMap(w=>St.platsOf(w)))];const plats=[...St.PLATFORMS.filter(p=>allP.includes(p)),...allP.filter(p=>!St.PLATFORMS.includes(p))];
+  const pm=(w,p)=>St.platLatest(w)[p]||null;
+  const ptot=p=>{const t={views:0,likes:0,comments:0,saves:0,shares:0,count:0};W.forEach(w=>{const m=pm(w,p);if(!m)return;t.count++;['views','likes','comments','saves','shares'].forEach(k=>t[k]+=+m[k]||0)});return t};
   const tot=St.totals(W);
   main().innerHTML=`<div class="ph"><div><h1>성과</h1><p>입력한 인사이트를 플랫폼별·기간별로 모아봐요</p></div>
     <div class="row"><div class="chips" id="sKind">${['',...St.WORK_KINDS].map(k=>`<button class="chip ${SF.kind===k?'on':''}" data-v="${esc(k)}">${k||'모든 유형'}</button>`).join('')}</div><div class="chips" id="sChan">${[['','전체 계정'],['mine','내 계정'],['other','남의 계정']].map(([k,l])=>`<button class="chip ${SF.chan===k?'on':''}" data-v="${k}">${l}</button>`).join('')}</div></div></div>
   <div class="kpis">
     <div class="card kpi" style="border-color:var(--ac)"><div class="l">전체 합산 조회</div><div class="v">${fmtN(tot.views)}</div><div class="sm dim">좋아요 ${fmtN(tot.likes)} · 저장 ${fmtN(tot.saves)} · 공유 ${fmtN(tot.shares)}</div></div>
-    ${plats.map(p=>{const t=St.totals(W.filter(w=>w.platform===p));return `<div class="card kpi"><div class="l" style="color:${PLAT_C[p]}">${p}</div><div class="v">${fmtN(t.views)}</div><div class="sm dim">콘텐츠 ${t.count} · 좋아요 ${fmtN(t.likes)} · 댓글 ${fmtN(t.comments)}</div></div>`}).join('')}
+    ${plats.map(p=>{const t=ptot(p);return `<div class="card kpi"><div class="l" style="color:${PLAT_C[p]}">${p}</div><div class="v">${fmtN(t.views)}</div><div class="sm dim">콘텐츠 ${t.count} · 좋아요 ${fmtN(t.likes)} · 댓글 ${fmtN(t.comments)}</div></div>`}).join('')}
   </div>
   ${byKind(W0)}
   <div class="card sec"><div class="row between"><div><h3>기간별 조회수</h3><p class="sm mut">업로드 시점 기준, 각 콘텐츠의 최신 수치 합계</p></div>
@@ -290,7 +307,7 @@ V.stats={render(){
   const from=SF.range?addDays(today(),-SF.range*30.4|0):'0000';
   const Wr=W.filter(w=>w.uploadDate&&w.uploadDate>=from);
   const keys=[...new Set(Wr.map(w=>keyOf(w.uploadDate)))].sort();
-  if(keys.length){chart('chTime',{type:'bar',data:{labels:keys.map(k=>SF.gran==='month'?k.replace('-','.'):fmtD(k).slice(5)+' 주'),datasets:plats.map(p=>({label:p,data:keys.map(k=>Wr.filter(w=>w.platform===p&&keyOf(w.uploadDate)===k).reduce((s,w)=>s+(+latest(w).views||0),0)),backgroundColor:PLAT_C[p],borderRadius:4,stack:'v'}))},options:{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,ticks:{callback:v=>fmtN(v)}}}}})}else $('#chTime').parentElement.innerHTML='<div class="empty">제작물에 업로드 날짜와 조회수를 넣으면 그래프가 그려져요.</div>';
+  if(keys.length){chart('chTime',{type:'bar',data:{labels:keys.map(k=>SF.gran==='month'?k.replace('-','.'):fmtD(k).slice(5)+' 주'),datasets:plats.map(p=>({label:p,data:keys.map(k=>Wr.filter(w=>keyOf(w.uploadDate)===k).reduce((s,w)=>s+(+((pm(w,p)||{}).views)||0),0)),backgroundColor:PLAT_C[p],borderRadius:4,stack:'v'}))},options:{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,ticks:{callback:v=>fmtN(v)}}}}})}else $('#chTime').parentElement.innerHTML='<div class="empty">제작물에 업로드 날짜와 조회수를 넣으면 그래프가 그려져요.</div>';
   const fs=St.formatStats(W);
   if(fs.length)chart('chFmt',{type:'bar',data:{labels:fs.map(f=>f.format+' ('+f.n+')'),datasets:[{label:'평균 조회',data:fs.map(f=>f.avg),backgroundColor:fs.map((_,i)=>i?'#bdb9b1':'#121212'),borderRadius:4}]},options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{callback:v=>fmtN(v)}},y:{grid:{display:false}}}}});else $('#chFmt').parentElement.innerHTML='<div class="empty">제작물에 형식 태그를 달면 비교돼요.</div>';
   const F=S.followers.slice().sort((a,b)=>a.date<b.date?-1:1);
