@@ -197,3 +197,11 @@
 textarea.rt-ta{width:100%;min-height:110px;resize:vertical;line-height:1.7;font-size:14.5px;overflow:hidden}
 .mbox:has(#csBox),.mbox:has(.rt-ta){width:min(1040px,100%)}
 .form label.f:has(> textarea.rt-ta){grid-column:1/-1}
+/* 어느 화면에서든 고정되는 발행 버튼 */
+.pubfab{position:fixed;right:18px;bottom:18px;z-index:90;box-shadow:0 12px 30px -10px rgba(0,0,0,.45);padding:12px 18px;font-weight:800}
+.pubfab:disabled{opacity:.6}
+body:has(#lockScr:not([hidden])) .pubfab,body:has(.modal:not([hidden])) .pubfab{display:none}
+.pubfab-log{position:fixed;right:18px;bottom:76px;z-index:95;width:min(420px,calc(100vw - 36px));max-height:46vh;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:var(--s1);border:1px solid var(--line);box-shadow:0 20px 50px -18px rgba(0,0,0,.4)}
+.pubfab-log[hidden]{display:none}
+.pubfab-log pre{margin:0;overflow:auto;font-size:12.5px;line-height:1.6;white-space:pre-wrap}
+@media(max-width:600px){.pubfab{right:12px;bottom:12px;padding:10px 14px;font-size:13px}.pubfab-log{right:12px;bottom:64px}}

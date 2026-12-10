@@ -337,8 +337,9 @@ async function syncLayoutFromDisk(){try{const v=await St.getRaw('data','settings
   const a=JSON.stringify([v.pfProjects||[],v.layout||{}]),b=JSON.stringify([S.settings.pfProjects||[],S.settings.layout||{}]);
   if(a!==b){S.settings.pfProjects=v.pfProjects||[];if(v.layout)S.settings.layout=v.layout;St.save('settings');if((location.hash||'').startsWith('#settings')&&V.settings)V.settings.render();return true}}catch(e){}return false}
 window.addEventListener('focus',()=>syncLayoutFromDisk());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncLayoutFromDisk()});
+window.__pub=b=>publish(b);window.__syncLay=()=>syncLayoutFromDisk();
 async function publish(btn){
-  const gh=S.settings.gh;const log=$('#pubLog');const say=t=>{log.textContent+=t+'\n';log.scrollTop=log.scrollHeight};log.textContent='';
+  const gh=S.settings.gh;const log=$('#pubLog')||pubFabLog();const say=t=>{log.textContent+=t+'\n';log.scrollTop=log.scrollHeight};log.textContent='';
   if(!gh.owner||!gh.repo||!gh.token){toast('GitHub 사용자 이름, 저장소, 토큰을 넣어주세요');return}
   btn.disabled=true;const t0=Date.now();await syncLayoutFromDisk();
   const api=`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/`;
@@ -451,3 +452,9 @@ function rtWrap(ta){if(ta.dataset.rt)return;ta.dataset.rt=1;ta.classList.add('rt
   ta.addEventListener('input',grow);requestAnimationFrame(grow)}
 const rtLong=t=>!['dvT','bTxt','bkL'].includes(t.id)&&!t.hasAttribute('data-tp')&&!t.closest('.rt-skip')&&!t.closest('[hidden]');
 new MutationObserver(()=>document.querySelectorAll('#main textarea:not([data-rt]),#modal textarea:not([data-rt])').forEach(t=>{if(rtLong(t))rtWrap(t)})).observe(document.body,{childList:true,subtree:true});
+
+/* 어느 화면에서든 오른쪽 아래 '포트폴리오 발행' 버튼 */
+function pubFabLog(){let w=document.getElementById('pubFabW');if(!w){w=document.createElement('div');w.id='pubFabW';w.className='pubfab-log';w.innerHTML='<div class="row between"><b>발행 기록</b><button type="button" class="btn ghost sm" aria-label="닫기">닫기</button></div><pre id="pubFabLog"></pre>';w.querySelector('button').onclick=()=>w.hidden=true;document.body.appendChild(w)}w.hidden=false;return w.querySelector('pre')}
+(function(){const b=document.createElement('button');b.type='button';b.className='btn pri pubfab';b.innerHTML='<span aria-hidden="true">↑</span> 포트폴리오 발행';b.title='지금 데이터로 공개 포트폴리오를 올려요';
+  b.onclick=async()=>{if(b.disabled)return;if(window.__syncLay)await window.__syncLay();const pl=document.getElementById('pubLog');if(!pl)pubFabLog();const t0=b.innerHTML;b.innerHTML='발행 중…';try{await window.__pub(b)}finally{b.innerHTML=t0;const w=document.getElementById('pubFabW');if(w&&!w.querySelector('pre').textContent.trim())w.hidden=true}};
+  const add=()=>{if(!document.body.contains(b))document.body.appendChild(b)};if(document.body)add();else addEventListener('DOMContentLoaded',add)})();
