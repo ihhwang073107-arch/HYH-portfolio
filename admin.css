@@ -184,3 +184,8 @@
 .lwi b{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lwi:hover b{text-decoration:underline}.lwi:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:10px}
 .phg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}.phi{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--s2)}.phi img{width:100%;height:100%;object-fit:cover}.phb{position:absolute;right:4px;bottom:4px;display:flex;gap:2px}.phb .btn{background:rgba(255,255,255,.9);min-height:26px;padding:0 8px}
+.six{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0;margin:-4px 0 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.six::-webkit-scrollbar{display:none}
+.six button{all:unset;cursor:pointer;flex:none;font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;border:1px solid var(--line2);background:var(--s1);white-space:nowrap}
+.six button:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.six button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}

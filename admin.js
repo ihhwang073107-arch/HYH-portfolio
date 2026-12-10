@@ -114,38 +114,38 @@ V.settings={async render(){
   ED=(p.education||[]).map(e=>({...e}));SNS=(p.sns||[]).map(e=>({...e}));
   const photo=await St.photoURL();const cover=await St.coverURL();
   main().innerHTML=`<div class="ph"><div><h1>관리자</h1><p>프로필, AI 연결, 포트폴리오 발행, 백업</p></div></div>
-  <div class="card"><h2>프로필</h2><p class="sm mut" style="margin:6px 0 16px">포트폴리오 첫 화면과 약력에 들어가요</p>
+  <div class="card"><h2>프로필</h2><p class="sm mut" style="margin:6px 0 16px">포트폴리오 첫 화면과 연락처에 들어가요</p>
     <div class="row" style="gap:18px;align-items:flex-start;flex-wrap:nowrap"><div class="stack" style="gap:8px;justify-items:center;flex:none"><button class="ph-pick" id="sPh" style="background-image:url('${photo}')" type="button" aria-label="프로필 사진 바꾸기"></button><span class="sm mut">프로필 사진</span><button class="ph-pick cov" id="sCv" style="background-image:url('${cover}')" type="button" aria-label="표지 사진 바꾸기"></button><span class="sm mut">표지 사진 (누끼)</span></div>
     <div class="form" style="flex:1">
       <label class="f">이름<input id="pName" value="${esc(p.name)}"></label><label class="f">영문 이름<input id="pEn" value="${esc(p.nameEn||'')}"></label>
       <label class="f full">카피 한 줄<input id="pTl" value="${esc(p.tagline||'')}"></label>
-      <label class="f full">첫 화면 강조 3개 (쉼표로 구분 · 비우면 자동: 대표 수상 · 브랜드 협업 수 · 최고 조회수)<input id="pHs" value="${esc((p.heroStats||[]).join(', '))}" placeholder="여성가족부장관상, 브랜드 협업 19건, 릴스 32만 뷰"></label>
+      <label class="f full">첫 화면 강조 3개 (쉼표로 구분 · 비우면 자동: 대표 수상 · 브랜드 협업 수 · 누적 조회수)<input id="pHs" value="${esc((p.heroStats||[]).join(', '))}" placeholder="여성가족부장관상, 브랜드 협업 19건, 릴스 32만 뷰"></label>
       <label class="f">표지 큰 글자<input id="pCw" value="${esc(p.coverWord||'')}" placeholder="Portfolio."></label>
       <label class="f">표지 아래 세 단어<input id="pCws" value="${esc(p.coverWords||'')}" placeholder="Plan. Shoot. Prove."></label>
       <label class="f">사진 누르면 나오는 글 · 제목<input id="pPhT" value="${esc(p.photoTitle||'')}" placeholder="예: 안녕하세요, 황이현입니다"></label>
-      <label class="f full">사진 누르면 나오는 글 · 내용 (비우면 자기소개가 들어가요)<textarea id="pPhN" rows="3" placeholder="사진을 누르면 유리 카드로 떠요">${esc(p.photoNote||'')}</textarea></label>
+      <label class="f full">사진 누르면 나오는 글 · 내용<textarea id="pPhN" rows="3" placeholder="사진을 누르면 유리 카드로 떠요">${esc(p.photoNote||'')}</textarea></label>
       <label class="f">마지막 장 · 작은 글씨<input id="pClK" value="${esc(p.closeKick!=null?p.closeKick:'끝까지 봐 주셔서')}" placeholder="끝까지 봐 주셔서"></label>
       <label class="f">마지막 장 · 큰 글씨<input id="pClH" value="${esc(p.closeTitle!=null?p.closeTitle:'감사합니다.')}" placeholder="감사합니다."></label>
       <label class="f full">마지막 장 · 한 줄 (비우면 한 줄 소개가 들어가요)<input id="pClT" value="${esc(p.closeText||'')}" placeholder="예: 브랜드의 다음 이야기를 함께 만들고 싶어요"></label>
       <p class="sm mut full" style="margin:0">배경을 지운 PNG(누끼) 사진을 올리면 표지에서 큰 글자 앞에 서 있는 모습이 돼요. 일반 사진은 아치 모양 액자에 담겨요. 아이폰은 사진 속 사람을 길게 눌러 "공유 → 이미지 저장"하면 누끼 PNG가 만들어져요.</p>
-      <label class="f full">약력 한 줄<input id="pBio" value="${esc(p.bio||'')}"></label>
-      <label class="f full">자기소개<textarea id="pIntro" rows="5">${esc(p.intro||'')}</textarea></label>
+      <label class="f full" hidden>약력 한 줄<input id="pBio" value="${esc(p.bio||'')}"></label>
+      <label class="f full" hidden>자기소개<textarea id="pIntro" rows="5">${esc(p.intro||'')}</textarea></label>
       <label class="f">이메일<input id="pMail" type="email" value="${esc(p.email||'')}" placeholder="name@example.com"></label>
       <label class="f">전화번호<input id="pPhone" type="tel" value="${esc(p.phone||'')}" placeholder="010-0000-0000"></label>
       <div class="f full row" style="gap:18px"><label class="switch"><input type="checkbox" id="pShowMail" ${p.showEmail!==false?'checked':''}> 포트폴리오에 이메일 보이기</label><label class="switch"><input type="checkbox" id="pShowPhone" ${p.showPhone?'checked':''}> 포트폴리오에 전화번호 보이기</label></div>
     </div></div>
-    <div class="stack sec" style="gap:20px"><div><h4>학력</h4><div id="edEd" class="stack" style="gap:6px;margin-top:8px"></div><button class="btn sm" id="edAdd" style="margin-top:8px">+ 학력</button></div>
+    <div class="stack sec" style="gap:20px"><div hidden><h4>학력</h4><div id="edEd" class="stack" style="gap:6px;margin-top:8px"></div><button class="btn sm" id="edAdd" style="margin-top:8px">+ 학력</button></div>
       <div><h4>SNS 계정</h4><div id="snsEd" class="stack" style="gap:6px;margin-top:8px"></div><button class="btn sm" id="snsAdd" style="margin-top:8px">+ 계정</button></div></div>
     <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn pri" id="pSave">프로필 저장</button></div></div>
 
-  <div class="card sec"><h2>표지 사진 · 버튼 배치</h2><p class="sm mut" style="margin:6px 0 14px">움직이면 오른쪽 미리보기에 바로 반영돼요.</p>
+  <div class="card sec"><h2>표지 사진 배치</h2><p class="sm mut" style="margin:6px 0 14px">움직이면 오른쪽 미리보기에 바로 반영돼요.</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start">
       <div class="stack">
         ${[['lx','좌우 위치',-30,30,1,se.layout.x],['ly','세로 위치',-20,30,1,se.layout.y],['ls','크기',60,150,1,Math.round((se.layout.scale||1)*100)],['lf','사진 초점 (위 ↔ 아래)',0,100,1,se.layout.focus??25],['lfd','아래쪽 흐림 정도',0,50,1,se.layout.fade??22]].map(([id,l,mn,mx,st,v])=>`<label class="f">${l} <span class="dim" id="${id}v">${v}</span><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${v}" style="padding:0"></label>`).join('')}
         <label class="switch"><input type="checkbox" id="lfront" ${se.layout.front!==false?'checked':''}> 사진을 글자 앞에 세우기</label>
         <button class="btn sm" id="lreset" style="justify-self:start">위치 처음대로</button>
-        <h4 style="margin-top:8px">표지 버튼</h4><div id="btnOrd" class="stack" style="gap:6px"></div>
-        <label class="f">버튼 정렬<select id="lalign">${[['center','가운데'],['left','왼쪽'],['right','오른쪽']].map(([k,l])=>`<option value="${k}" ${se.layout.btnAlign===k?'selected':''}>${l}</option>`).join('')}</select></label>
+        <h4 style="margin-top:8px" hidden>표지 버튼</h4><div id="btnOrd" class="stack" style="gap:6px" hidden></div>
+        <label class="f" hidden>버튼 정렬<select id="lalign">${[['center','가운데'],['left','왼쪽'],['right','오른쪽']].map(([k,l])=>`<option value="${k}" ${se.layout.btnAlign===k?'selected':''}>${l}</option>`).join('')}</select></label>
       </div>
       <div><div style="border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);aspect-ratio:4/3.4"><iframe id="pfPrev" title="표지 미리보기" src="${PF_URL}#preview" style="width:100%;height:100%;border:0"></iframe></div><p class="sm dim" style="margin-top:6px">미리보기는 공개 항목만 보여요.</p></div>
     </div></div>
@@ -209,6 +209,11 @@ V.settings={async render(){
     <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn" id="tpNew">+ 새 템플릿</button><button class="btn pri" id="tpS">템플릿 저장</button></div></div>
 
   <div class="card sec" style="border-color:rgba(255,133,144,.3)"><h3>초기화</h3><p class="sm mut" style="margin:6px 0 12px">이 브라우저의 모든 데이터를 지워요. 먼저 백업하세요.</p><button class="btn danger" id="rst">전체 초기화</button></div>`;
+  /* 목차: 카드가 많아서 맨 위에 바로가기 */
+  {const cards=$$('main .card').filter(c=>c.querySelector('h2,h3')&&!c.hidden&&c.offsetParent!==null);
+    const nav=document.createElement('nav');nav.className='six';nav.setAttribute('aria-label','관리자 목차');
+    nav.innerHTML=cards.map((c,i)=>{c.id=c.id||'sx'+i;c.style.scrollMarginTop='76px';return `<button type="button" data-sx="${c.id}">${esc(c.querySelector('h2,h3').textContent.trim())}</button>`}).join('');
+    $('main .ph').after(nav);$$('[data-sx]',nav).forEach(b=>b.onclick=()=>document.getElementById(b.dataset.sx).scrollIntoView({behavior:'smooth',block:'start'}))}
   drawEd();drawSns();
   $('#pinSave').onclick=()=>{const o=$('#pinOld').value,n=$('#pinNew').value,n2=$('#pinNew2').value;
     if(Lock.hash(o)!==Lock.current()){toast('지금 비밀번호가 달라요');return}
