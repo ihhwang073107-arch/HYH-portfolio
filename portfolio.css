@@ -917,3 +917,8 @@ body.fg-dragging,body.fg-dragging *{cursor:grabbing!important;user-select:none}
 .brnw .brn-f{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px dashed var(--line,#ccc);border-radius:12px;max-width:340px}
 .brn-f label{display:grid;gap:4px;font-size:12px;color:var(--mut,#777)}.brn-f input{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line,#ccc);color:var(--ink)}
 #brnEd{margin-top:6px}
+.bb-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.bb-i{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 8px 14px;border:1px solid var(--line,#ddd);border-radius:10px;background:#fff;font-size:14px}
+.bb-i small{font-size:11px;color:var(--mut,#888);margin-left:4px}.bb-i.off{opacity:.55;background:transparent}
+.bb-b{all:unset;cursor:pointer;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line,#ccc);white-space:nowrap}
+.bb-b:hover{background:var(--ink,#111);color:#fff;border-color:transparent}.bb-b:focus-visible{outline:2px solid var(--ink);outline-offset:2px}

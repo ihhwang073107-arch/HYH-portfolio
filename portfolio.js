@@ -476,7 +476,7 @@ function wire(W,C){
       el.addEventListener('mouseenter',show);el.addEventListener('focus',show);
       el.addEventListener('mouseleave',()=>bc.hidden=true);el.addEventListener('blur',()=>bc.hidden=true);
       el.onclick=()=>{const c=find(el);if(!c)return;bc.hidden=true;openModal(head(c.brand)+brandHTML(c,true),{wide:true});$$('#mbody [data-w]').forEach(x=>x.onclick=()=>workModal(W.find(w=>w.id===x.dataset.w)))}})}
-  if(PREVIEW){brandBandEdit();try{const y=sessionStorage.getItem('pfY');if(y){sessionStorage.removeItem('pfY');setTimeout(()=>scrollTo(0,+y),60)}}catch(e){}}
+  if(PREVIEW){try{const y=sessionStorage.getItem('pfY');if(y){sessionStorage.removeItem('pfY');setTimeout(()=>scrollTo(0,+y),60)}}catch(e){}}
   const top=$('#top');addEventListener('scroll',()=>top.classList.toggle('solid',scrollY>40),{passive:true});
   $$('[data-panel]').forEach(b=>b.onclick=()=>panel(b.dataset.panel));
   $$('[data-w]').forEach(x=>x.onclick=()=>workModal(W.find(w=>w.id===x.dataset.w)));
@@ -601,17 +601,23 @@ function brnEdit(c,W){const car=St.S.careers.find(x=>x.id===c.id);const w=$('#mb
   $('#brnN').focus();$('#brnX').onclick=()=>w.querySelector('.brn-f').remove();
   $('#brnOk').onclick=async()=>{const n=+String($('#brnN').value).replace(/[^\d]/g,'')||0;cs.brandN=n||'';cs.brandL=$('#brnL').value.trim();await St.saveNow('careers');c.cs=c.cs||{};c.cs.brandN=n||undefined;c.cs.brandL=cs.brandL||undefined;UI.toast('바꿨어요 · 포트폴리오 발행을 눌러야 공개 포폴에도 나와요',3200);careerModal(c,W)}}
 /* ---- 미리보기: 맨 밑 흐르는 브랜드 줄에 직접 추가 · 빼기 ---- */
-function brandBandEdit(){const sec=document.getElementById('collabs');if(!sec||sec.querySelector('.bb-ed'))return;const se=St.S.settings;const PB=()=>se.pfBrands=se.pfBrands||{extra:[],hide:[]};
+function brandBandEdit(){const sec=document.getElementById('collabs');if(!sec||sec.querySelector('.bb-ed'))return;const se=St.S.settings;const PB=()=>{const P=se.pfBrands=se.pfBrands||{};P.extra=P.extra||[];P.hide=P.hide||[];return P};
   const save=async()=>{await St.saveNow('settings');try{sessionStorage.setItem('pfY',String(scrollY))}catch(e){}location.reload()};
-  sec.querySelector('.wrap').insertAdjacentHTML('beforeend',`<div class="bb-ed"><p class="fg-tip" style="margin:12px 0 8px"><b>브랜드 줄 편집 중 (미리보기에서만 보여요)</b> 이름을 넣고 추가하면 흐르는 줄에 들어가요 · 칩의 ✕로 빼기</p><div class="row" style="gap:6px;flex-wrap:wrap"><input id="bbIn" placeholder="브랜드 이름 (여러 개는 쉼표로: 토리든, 라운드랩)" style="flex:1;min-width:220px"><button type="button" class="btn sm pri" id="bbAdd">추가</button>${(PB().hide||[]).length?`<button type="button" class="btn sm ghost" id="bbShow">뺀 브랜드 ${PB().hide.length}개 다시 보이기</button>`:''}</div></div>`);
-  const add=()=>{const names=$('#bbIn').value.split(/[,，\n]/).map(x=>x.trim()).filter(Boolean);if(!names.length)return;const P=PB();P.extra=P.extra||[];const have=new Set([...(D.collabs||[]).map(b=>b.brand.replace(/\s*\(.*\)/,'').trim().toLowerCase())]);let n=0;
-    names.forEach(nm=>{if(have.has(nm.toLowerCase()))return;have.add(nm.toLowerCase());P.extra.push({id:'xb_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),brand:nm});n++});
+  const nm=b=>String(b||'').replace(/\s*\(.*\)/,'').trim();
+  /* 지금 보이는 브랜드 + 뺀 브랜드 전부 */
+  const shown=(D.collabs||[]).map(b=>({id:b.id||b.brand,brand:nm(b.brand),extra:!!b.extra,paid:!!b.paid}));
+  const hidden=PB().hide.map(id=>{const c=(St.S.collabs||[]).find(x=>x.id===id);const e=PB().extra.find(x=>x.id===id);return c||e?{id,brand:nm((c||e).brand)}:null}).filter(Boolean);
+  const item=(b,h)=>`<li class="bb-i${h?' off':''}"><span>${esc(b.brand)}${b.extra?' <small>직접 추가</small>':''}${b.paid?' <small>유가</small>':''}</span><button type="button" class="bb-b" data-${h?'show':'del'}="${esc(b.id)}">${h?'다시 보이기':'빼기'}</button></li>`;
+  sec.querySelector('.wrap').insertAdjacentHTML('beforeend',`<div class="bb-ed"><p class="fg-tip" style="margin:12px 0 8px"><b>브랜드 목록 편집 (미리보기에서만 보여요)</b> 여기서 넣고 빼면 아래 흐르는 줄에 바로 반영돼요</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><input id="bbIn" placeholder="브랜드 이름 (여러 개는 쉼표로: 토리든, 라운드랩)" style="flex:1;min-width:220px"><button type="button" class="btn sm pri" id="bbAdd">추가</button></div>
+    <p class="sm mut" style="margin:12px 0 6px">보이는 브랜드 ${shown.length}개</p><ul class="bb-list">${shown.map(b=>item(b,false)).join('')}</ul>
+    ${hidden.length?`<p class="sm mut" style="margin:12px 0 6px">뺀 브랜드 ${hidden.length}개</p><ul class="bb-list">${hidden.map(b=>item(b,true)).join('')}</ul>`:''}</div>`);
+  const add=()=>{const names=$('#bbIn').value.split(/[,，\n]/).map(x=>x.trim()).filter(Boolean);if(!names.length)return;const P=PB();const have=new Set(shown.map(b=>b.brand.toLowerCase()));let n=0;
+    names.forEach(x=>{if(have.has(x.toLowerCase()))return;have.add(x.toLowerCase());P.extra.push({id:'xb_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),brand:x});n++});
     if(!n){UI.toast('이미 있는 브랜드예요');return}save()};
   $('#bbAdd').onclick=add;$('#bbIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
-  if($('#bbShow'))$('#bbShow').onclick=()=>{PB().hide=[];save()};
-  sec.querySelectorAll('.mq-in:not([aria-hidden]) .bchip').forEach(ch=>{const x=document.createElement('span');x.className='bb-x';x.textContent='✕';x.title='이 브랜드 빼기';x.setAttribute('role','button');x.tabIndex=0;ch.appendChild(x);
-    const go=e=>{e.preventDefault();e.stopPropagation();const id=ch.dataset.co;const P=PB();const ex=(P.extra||[]).findIndex(b=>b.id===id);if(ex>=0)P.extra.splice(ex,1);else{P.hide=P.hide||[];if(!P.hide.includes(id))P.hide.push(id)}save()};
-    x.addEventListener('click',go,true);x.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e)})});
+  sec.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del,P=PB();const ex=P.extra.findIndex(x=>x.id===id);if(ex>=0)P.extra.splice(ex,1);else if(!P.hide.includes(id))P.hide.push(id);save()});
+  sec.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{const P=PB();P.hide=P.hide.filter(x=>x!==b.dataset.show);save()});
   sec.classList.add('bb-editing')}
 
 /* ---- 미리보기: 콘텐츠 수 직접 입력 (다 안 올린 경우) ---- */
