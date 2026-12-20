@@ -403,7 +403,7 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
   const PH=c._ph||[];const longR=rows.map(([k],i)=>[i,String(x[k]||'').length]).filter(([,n])=>n>50).sort((a,b)=>b[1]-a[1]).slice(0,PH.length).map(([i])=>i).sort((a,b)=>a-b);
   const phAt={};longR.forEach((ri,j)=>{phAt[ri]=j});const phLeft=PH.map((_,i)=>i).filter(i=>i>=longR.length);
   const FG=(x.figs||[]).length?(c._fg||[]):null;const rowK=new Set(rows.map(r=>r[0]));
-  const figH=(f,i)=>f.u?`<figure class="nwp fg ${f.side||'r'}" style="--fw:${f.w||40}%" data-fi="${i}"><button type="button" class="cph-i" ${PREVIEW?'':`data-rimg="${esc(f.u)}" data-cap="${esc(f.cap||'')}"`} aria-label="사진 크게 보기"><img src="${esc(f.u)}" alt="${esc(f.cap||'')}" loading="lazy"></button>${f.cap?`<figcaption>${esc(f.cap)}</figcaption>`:''}</figure>`:'';
+  const figH=(f,i)=>f.u?`<figure class="nwp fg ${f.side||'r'}" style="--fw:${f.w||40}%" data-fi="${i}"${f.at!=null?` data-at="${+f.at}"`:''}><button type="button" class="cph-i" ${PREVIEW?'':`data-rimg="${esc(f.u)}" data-cap="${esc(f.cap||'')}"`} aria-label="사진 크게 보기"><img src="${esc(f.u)}" alt="${esc(f.cap||'')}" loading="lazy"></button>${f.cap?`<figcaption>${esc(f.cap)}</figcaption>`:''}</figure>`:'';
   const figsAt=(k,c2)=>FG?FG.map((f,i)=>[f,i]).filter(([f])=>f.sec===k&&((f.side==='c')===c2)).map(([f,i])=>figH(f,i)).join(''):'';
   const figIds=new Set((x.figs||[]).map(f=>f.id));const PHL=FG?(c.photos||[]).map((id,i)=>figIds.has(id)?-1:i).filter(i=>i>=0):null;
   const AUTO=longR.map((ri,j)=>({id:(c.photos||[])[j],sec:rows[ri][0],side:j%2?'l':'r',w:40}));
@@ -427,12 +427,13 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
     ${x.link?`<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener">${c.acct?'계정 보러 가기 ↗':c.contest?'제안서 · 발표 자료 보기':'결과물 보기'}</a>`:''}${rep.length?'</div></div>':''}
     ${(c.embeds||[]).length?`<h4 style="margin-top:8px">참여한 결과물 <span class="dim">${c.embeds.length}</span></h4><p class="sm mut">직접 만들진 않았지만 기획 등에 참여한 게시물이에요</p><div class="emg">${embCards(c)}</div>`:''}</div>`,{wide:true});
   $$('#mbody [data-w]').forEach(x2=>x2.onclick=()=>{const id=x2.dataset.w;nav(()=>{if(id.startsWith('s:'))schoolModal((D.school||[]).find(o=>o.id===id.slice(2)));else workModal(W.find(w=>w.id===id))})});
+  $$('#mbody .cdl dd').forEach(dd=>{[...dd.querySelectorAll(':scope > figure.nwp.fg[data-at]')].forEach(f=>{const B=[...dd.children].filter(e=>!e.matches('figure.nwp,.ctbm'));const ref=B[+f.dataset.at];if(ref)dd.insertBefore(f,ref);else{const ct=dd.querySelector(':scope > .ctbm');dd.insertBefore(f,ct||null)}})});
   $$('#repW > .wk').forEach((el,i)=>{const th=el.querySelector('.th');if(th)th.insertAdjacentHTML('beforeend',`<span class="wnum" aria-hidden="true">${i+1}</span>`)});
   {const mb=$('#repMore');if(mb)mb.onclick=()=>{const r=$('#repRest');r.hidden=!r.hidden;mb.setAttribute('aria-expanded',String(!r.hidden));mb.textContent=r.hidden?`나머지 ${more.length}개 더보기`:'접기';if(!r.hidden&&window.UI&&UI.fitLive)UI.fitLive()}}
   /* 왼쪽 대표 칸 높이 = 오른쪽 글 높이 (넘치면 그 안에서 스크롤) */
   {const l=$('#mbody .cm2-l'),r=$('#mbody .cm2-r');if(l&&r){const fit=()=>{if(innerWidth<=760){l.style.maxHeight='';return}l.style.maxHeight=Math.max(r.offsetHeight,380)+'px'};fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(r)}}
   $$('#mbody .wref').forEach(b=>{b.onclick=e=>{e.preventDefault();e.stopPropagation();const t=$(`#repW > .wk[data-w="${b.dataset.w}"]`)||$(`#mbody .cm2-l [data-w="${b.dataset.w}"]`);if(!t){const id=b.dataset.w;nav(()=>{if(id.startsWith('s:'))schoolModal((D.school||[]).find(o=>o.id===id.slice(2)));else workModal(W.find(w=>w.id===id))});return}
-    const L=$('#mbody .cm2-l');const side=L&&innerWidth>760&&L.scrollHeight>L.clientHeight;if(side){const y=t.offsetTop-L.offsetTop-(L.clientHeight-t.offsetHeight)/2;L.scrollTo({top:Math.max(0,y),behavior:'smooth'})}else t.scrollIntoView({behavior:'smooth',block:'center'});
+    const L=$('#mbody .cm2-l');if(L&&L.scrollHeight>L.clientHeight+2){const lr=L.getBoundingClientRect(),tr=t.getBoundingClientRect();const k=L.clientHeight/(lr.height||L.clientHeight)||1;L.scrollTo({top:Math.max(0,L.scrollTop+(tr.top-lr.top)*k-(L.clientHeight-tr.height*k)/2),behavior:'smooth'})}t.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
     t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),1800)};b.title='눌러서 옆 목록에서 보기';});
   $$('#mbody .wref').forEach(b=>{const tg=()=>$(`#repW > .wk[data-w="${b.dataset.w}"]`);['mouseenter','focus'].forEach(ev=>b.addEventListener(ev,()=>{const t=tg();if(t)t.classList.add('lit')}));['mouseleave','blur'].forEach(ev=>b.addEventListener(ev,()=>{const t=tg();if(t)t.classList.remove('lit')}))});
   $$('#mbody [data-ph]').forEach(b=>b.onclick=()=>{const L=c._ph;let i=+b.dataset.ph;const show=()=>{openModal(`<div class="phv"><img src="${esc(L[i])}" alt=""><div class="row between" style="margin-top:10px"><button class="btn sm" id="phP" ${i?'':'disabled'}>← 이전</button><span class="sm mut">${i+1} / ${L.length}</span><div class="row" style="gap:6px"><button class="btn sm" id="phN" ${i<L.length-1?'':'disabled'}>다음 →</button><button class="btn sm" id="phB">돌아가기</button></div></div></div>`,{wide:true});$('#phP').onclick=()=>{i--;show()};$('#phN').onclick=()=>{i++;show()};$('#phB').onclick=()=>UI.closeModal()};nav(show)});
@@ -534,20 +535,28 @@ function figEdit(c,W,secs,AUTO){const car=St.S.careers.find(x=>x.id===c.id);cons
   let curK=secs[0];
   const add=async(files,k,side)=>{files=[...files].filter(f=>f&&/^image\//.test(f.type||''));if(!files.length)return;T('사진 넣는 중…');const F=figs();for(const f of files){const im=St.shrink?await St.shrink(f,1600):f;F.push({id:await St.putFile(im),sec:k||curK,side:side||'r',w:40,cap:''})}await redraw();T('넣었어요 · 사진을 끌어서 옮기고, 모서리를 끌어 크기를 바꿔요',3500)};
   FGE={add:fs=>add(fs,curK,'r')};
-  {const tip=document.createElement('p');tip.className='fg-tip';tip.innerHTML='<b>사진 편집 중 (미리보기에서만 보여요)</b> 칸마다 <b>＋ 사진</b>으로 넣거나, 칸에 마우스를 올리고 <b>Ctrl+V</b> · 사진은 <b>끌어서</b> 다른 칸 · 왼쪽 · 오른쪽으로 옮기고, <b>모서리</b>를 끌어 크기 조절';const hd=mb.querySelector('.mhead');if(hd)hd.after(tip);else mb.prepend(tip)}
+  {const tip=document.createElement('p');tip.className='fg-tip';tip.innerHTML='<b>사진 편집 중 (미리보기에서만 보여요)</b> 칸마다 <b>＋ 사진</b>으로 넣거나, 칸에 마우스를 올리고 <b>Ctrl+V</b> · 사진을 <b>끌면 그대로 따라오면서</b> 문단·박스 사이 원하는 자리(왼쪽 · 가운데 · 오른쪽)에 들어가요 · 분홍 <b>모서리</b>를 끌어 크기 조절';const hd=mb.querySelector('.mhead');if(hd)hd.after(tip);else mb.prepend(tip)}
   $$('#mbody .cdl > div[data-k]').forEach(r=>{const k=r.dataset.k,dd=r.querySelector('dd'),dt=r.querySelector('dt');
     const b=document.createElement('button');b.type='button';b.className='fg-add';b.textContent='＋ 사진';b.title='이 칸에 사진 넣기';
     b.onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.onchange=()=>add(i.files,k,'r');i.click()};(dt||r).appendChild(b);
     r.addEventListener('pointerenter',()=>{curK=k});
     dd.addEventListener('dragover',e=>{if([...(e.dataTransfer.types||[])].includes('Files')){e.preventDefault();r.classList.add('fg-drop')}});dd.addEventListener('dragleave',()=>r.classList.remove('fg-drop'));
     dd.addEventListener('drop',e=>{r.classList.remove('fg-drop');if(!(e.dataTransfer.files||[]).length)return;e.preventDefault();const rc=dd.getBoundingClientRect(),fx=(e.clientX-rc.left)/rc.width;add(e.dataTransfer.files,k,fx<.34?'l':fx>.66?'r':'c')})});
-  const drag=(e,el,u,drop)=>{e.preventDefault();const x0=e.clientX,y0=e.clientY;let on=false,gh=null,tg=null,side='r';
-    let ly=y0;const sc=scroller();const as=setInterval(()=>{if(!on||!sc)return;const r=sc===document.scrollingElement?{top:0,bottom:innerHeight}:sc.getBoundingClientRect();if(ly<r.top+70)sc.scrollTop-=16;else if(ly>r.bottom-70)sc.scrollTop+=16},30);
-    const mv=ev=>{ly=ev.clientY;if(!on&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<6)return;if(!on){on=true;el.classList.add('fg-moving');gh=document.createElement('div');gh.className='fg-ghost';if(u)gh.style.backgroundImage=`url("${u}")`;document.body.appendChild(gh)}
-      gh.style.left=ev.clientX+'px';gh.style.top=ev.clientY+'px';gh.hidden=true;const p=document.elementFromPoint(ev.clientX,ev.clientY);gh.hidden=false;const r=p&&p.closest('#mbody .cdl > div[data-k]');
-      $$('#mbody .fg-drop').forEach(x=>x!==r&&x.classList.remove('fg-drop','fl','fc','fr'));tg=r;if(r){const dd=r.querySelector('dd').getBoundingClientRect();const fx=(ev.clientX-dd.left)/dd.width;side=fx<.34?'l':fx>.66?'r':'c';r.classList.remove('fl','fc','fr');r.classList.add('fg-drop','f'+side)}};
-    const up=()=>{clearInterval(as);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);if(gh)gh.remove();el.classList.remove('fg-moving');$$('#mbody .fg-drop').forEach(x=>x.classList.remove('fg-drop','fl','fc','fr'));if(on&&tg)drop(tg.dataset.k,side)};
-    document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)};
+  /* 끌기: 사진이 손가락·마우스를 따라 글 사이를 실제로 움직이고, 글이 바로 다시 흐름 */
+  const drag=(e,make,drop)=>{e.preventDefault();const x0=e.clientX,y0=e.clientY;let on=false,fig=null,cur=null,lx=x0,ly=y0,raf=0;const sc=scroller();
+    const rowsAll=()=>$$('#mbody .cdl > div[data-k]');
+    const place=()=>{raf=0;if(!fig)return;const R=rowsAll();if(!R.length)return;let row=R.find(r=>{const b=r.getBoundingClientRect();return ly>=b.top&&ly<=b.bottom});
+      if(!row){row=R.reduce((a,r)=>{const b=r.getBoundingClientRect(),d=Math.min(Math.abs(ly-b.top),Math.abs(ly-b.bottom));return !a||d<a.d?{r,d}:a},null).r}
+      const dd=row.querySelector('dd');const blocks=[...dd.children].filter(x=>x!==fig&&!x.matches('figure.nwp,.ctbm'));let at=blocks.findIndex(b=>{const r=b.getBoundingClientRect();return ly<r.top+r.height/2});if(at<0)at=blocks.length;
+      const db=dd.getBoundingClientRect(),fx=(lx-db.left)/db.width,side=fx<.34?'l':fx>.66?'r':'c';
+      const key=row.dataset.k+'|'+at+'|'+side;if(key===cur)return;cur=key;
+      fig.classList.remove('l','c','r');fig.classList.add(side);const ref=blocks[at];if(ref)dd.insertBefore(fig,ref);else{const ct=dd.querySelector(':scope > .ctbm');dd.insertBefore(fig,ct||null)}
+      $$('#mbody .fg-drop').forEach(x=>x!==row&&x.classList.remove('fg-drop'));row.classList.add('fg-drop');fig._t={k:row.dataset.k,at,side}};
+    const as=setInterval(()=>{if(!on||!sc)return;const r=sc===document.scrollingElement?{top:0,bottom:innerHeight}:sc.getBoundingClientRect();const d=ly<r.top+70?-1:ly>r.bottom-70?1:0;if(d){sc.scrollTop+=d*14;if(!raf)raf=requestAnimationFrame(place)}},30);
+    const mv=ev=>{lx=ev.clientX;ly=ev.clientY;if(!on&&Math.hypot(lx-x0,ly-y0)<6)return;if(!on){on=true;fig=make();fig.classList.add('fg-live');document.body.classList.add('fg-dragging')}if(!raf)raf=requestAnimationFrame(place)};
+    const up=()=>{clearInterval(as);cancelAnimationFrame(raf);document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);document.body.classList.remove('fg-dragging');$$('#mbody .fg-drop').forEach(x=>x.classList.remove('fg-drop'));
+      if(!on)return;if(fig)fig.classList.remove('fg-live');const t=fig&&fig._t;if(t)drop(t.k,t.at,t.side);else redraw()};
+    document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)};
   const idxOf=el=>{if(el.dataset.fi!=null)return +el.dataset.fi;const b=el.querySelector('[data-ph]');const id=b?(c.photos||[])[+b.dataset.ph]:null;return figs().findIndex(f=>f.id===id)};
   /* 편집 중엔 사진을 눌러도 크게 보기 대신 편집 */
   mb.addEventListener('click',e=>{const f=e.target.closest('figure.nwp,.cph .cph-i');if(f&&!e.target.closest('.fg-bar,.fg-cap'))e.stopPropagation(),e.preventDefault()},true);
@@ -564,10 +573,10 @@ function figEdit(c,W,secs,AUTO){const car=St.S.careers.find(x=>x.id===c.id);cons
       const up=()=>{rs.removeEventListener('pointermove',mv);rs.removeEventListener('pointerup',up);if(fg.dataset.nw){f.w=+fg.dataset.nw;redraw()}};rs.addEventListener('pointermove',mv);rs.addEventListener('pointerup',up)});
     /* 옮기기: 사진을 끌어서 다른 칸 · 왼쪽 · 가운데 · 오른쪽 */
     const im=fg.querySelector('img');if(im)im.draggable=false;
-    fg.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('.fg-bar,.fg-rs,.fg-cap'))return;drag(e,fg,im&&im.src,(k,side)=>{const i=idxOf(fg),F=figs();const [f]=F.splice(i,1);if(!f)return;f.sec=k;if(f.side!==side){f.side=side;if(side==='c'&&f.w<50)f.w=70;if(side!=='c'&&f.w>60)f.w=40}F.push(f);redraw()})})});
+    fg.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('.fg-bar,.fg-rs,.fg-cap'))return;const i0=idxOf(fg);drag(e,()=>fg,(k,at,side)=>{const F=figs();const f=F[i0];if(!f)return redraw();f.sec=k;f.at=at;if(f.side!==side){f.side=side;if(side==='c'&&f.w<50)f.w=70;if(side!=='c'&&f.w>60)f.w=40}redraw()})})});
   /* 아래 사진 모음에 있는 사진도 끌어서 글 사이로 */
   $$('#mbody .cph .cph-i').forEach(b=>{b.classList.add('fg-src');b.title='끌어서 글 사이에 넣기';const im2=b.querySelector('img');if(im2)im2.draggable=false;
-    b.addEventListener('pointerdown',e=>{if(e.button)return;drag(e,b,im2&&im2.src,(k,side)=>{const id=(c.photos||[])[+b.dataset.ph];if(!id)return;figs().push({id,sec:k,side,w:side==='c'?70:40,cap:''});redraw()})})});
+    b.addEventListener('pointerdown',e=>{if(e.button)return;drag(e,()=>{const f=document.createElement('figure');f.className='nwp fg r';f.style.setProperty('--fw','40%');f.innerHTML=`<span class="cph-i"><img src="${esc(im2?im2.src:'')}" alt=""></span>`;return f},(k,at,side)=>{const id=(c.photos||[])[+b.dataset.ph];if(!id)return redraw();figs().push({id,sec:k,at,side,w:side==='c'?70:40,cap:''});redraw()})})});
   if($('#mbody .cph .cph-i'))$('#mbody .cph').insertAdjacentHTML('beforebegin','<p class="fg-tip" style="margin:8px 0">아래 사진도 끌어서 글 사이에 넣을 수 있어요</p>')}
 /* 자르기 창 */
 function cropFig(id,done,orig){const ov=document.createElement('div');ov.className='fg-crop-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','사진 자르기');

@@ -162,6 +162,66 @@ function closing(pp){
   s.addText(ct,{x:M,y:4.3,w:W-2*M,h:0.5,fontFace:KO,fontSize:14,color:'CFCDC8'});
 }
 
+
+/* ---------- 포폴 프로젝트: 포트폴리오 상세 창과 같은 구성 (활동마다 3장) ---------- */
+const ST_RE=/^(\d{1,2})[.)]\s+(.+)$/;
+function inl(t,base0){/* **굵게** ==형광펜== *기울임* → 글자 조각 */const out=[];const re=/(\*\*(.+?)\*\*|==(.+?)==|(^|[^*])\*(?!\*)(?=\S)(.+?)\*(?!\*))/g;let i=0,m;t=String(t).replace(/!\[[^\]]*\]\([^)]*\)(\{[^}]*\})?/g,'').replace(/\s*\[\d{1,2}\]/g,'');
+  while((m=re.exec(t))){const pre=t.slice(i,m.index)+(m[4]||'');if(pre)out.push({text:pre,options:{...base0}});if(m[2])out.push({text:m[2],options:{...base0,bold:true}});else if(m[3])out.push({text:m[3],options:{...base0,bold:true,highlight:'F6DC7F'}});else if(m[5])out.push({text:m[5],options:{...base0,italic:true}});i=re.lastIndex}
+  if(i<t.length)out.push({text:t.slice(i),options:{...base0}});return out.length?out:[{text:' ',options:{...base0}}]}
+function richRuns(label,t,fs){const R=[];const b={fontSize:fs,color:INK};
+  if(label)R.push({text:label,options:{fontSize:9.5,bold:true,color:MUT,charSpacing:1,breakLine:true}});
+  String(t||'').replace(/\r/g,'').split('\n').forEach(raw=>{const l=raw.trim();if(!l)return;if(/^!\[/.test(l))return;
+    const m=l.match(ST_RE);if(m){const [ti,su]=m[2].split(/\s*\|\s*/);R.push({text:' '+m[1]+' ',options:{fontSize:fs-1,bold:true,color:'FFFFFF',highlight:INK}},{text:'  ',options:{fontSize:fs}},...inl(ti,{fontSize:fs+0.5,bold:true,color:INK}),...(su?inl('   '+su,{fontSize:fs-1.5,color:MUT}):[]));R[R.length-1].options.breakLine=true;return}
+    if(/^[-•·]\s+/.test(l)){const r=inl('•  '+l.replace(/^[-•·]\s+/,'').replace(/\s+\|\s+/g,' — '),b);r[r.length-1].options.breakLine=true;R.push(...r);return}
+    const r=inl(l.replace(/\s+\|\s+/g,' — '),b);r[r.length-1].options.breakLine=true;R.push(...r)});
+  if(R.length)R[R.length-1].options.breakLine=false;return R}
+function secsOf(c){const x=c.cs||{};const contest=/공모전/.test((c.type||'')+(c.title||''));const acct=x.mode==='account';
+  const F=acct?[['background','계정 소개'],['process','운영 방식'],['result','성과'],['lesson','얻은 것 · 배운 점']]
+   :contest?[['insight','문제 정의 · 인사이트'],['idea','핵심 제안'],['process','진행 과정'],['result','결과 · 심사평'],['lesson','얻은 것 · 배운 점']]
+   :[['background','배경 · 맡은 미션'],['collab',x.mode==='solo'?'혼자 맡은 범위':'팀에서 일한 방식'],['process','한 일'],['result','성과'],['lesson','얻은 것 · 배운 점']];
+  return {contest,acct,rows:F.filter(([k])=>String(x[k]||'').trim())}}
+function factsOf(c,plats){const x=c.cs||{};const {contest,acct}=secsOf(c);
+  const F=contest?[['주최',x.host||c.org],['기간',per(c)],['공모 주제',x.theme],['팀',x.mode==='solo'?'개인':x.team],['내 역할',x.myrole]]:acct?[['채널',plats],['기간',per(c)]]:[['기관',c.org],['기간',per(c)],['팀',x.mode==='solo'?'개인':(x.team||'팀')],[x.mode==='solo'?'맡은 범위':'내 역할',x.myrole],['채널',plats]];
+  return F.filter(f=>f[1]&&String(f[1]).trim())}
+async function workThumb(w){let im=await fileImg(w.thumb,{max:900})||await fileImg((w.images||[])[0],{max:900});const yt=St.linkThumb&&St.linkThumb(w.url);if(!im&&yt&&!/instagram|tiktok/.test(w.url||''))im=await imgData(yt,{max:900});return im}
+function viewsOf(w){const m=(w.metrics||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const by={};m.forEach(q=>{by[q.platform||w.platform||'']=q});let v=Object.values(by).reduce((a,q)=>a+(+q.views||+q.impressions||+q.reach||0),0);if(w.template){const t=St.tplStats(w);v=t.total||v}return v}
+async function project(pp,o,n0,c,say){const x=c.cs||{};let n=n0;const {rows}=secsOf(c);
+  const ws=S.works.filter(w=>w.careerId===c.id&&(o.priv||w.public)&&!w.templateId);
+  const picks=(x.picks||[]).map(id=>S.works.find(w=>w.id===id)).filter(w=>w&&(o.priv||w.public));const rep=(picks.length?picks:ws.slice().sort((a,b)=>viewsOf(b)-viewsOf(a))).slice(0,3);
+  const plats=[...new Set(ws.map(w=>w.platform).filter(Boolean))].join(' · ');const facts=factsOf(c,plats);
+  const hon=(c.honors||[]).map(h=>h.label).filter(Boolean);const tv=ws.reduce((a,w)=>a+viewsOf(w),0)+(c.embeds||[]).reduce((a,e)=>a+(+((e.m||{}).views)||0),0);
+  const head=(s,sub)=>{s.addText(clip(c.title,60),{x:M,y:0.88,w:W-2*M,h:0.62,fontFace:KO,fontSize:24,bold:true,color:INK,fit:'shrink'});if(sub)s.addText(sub,{x:M,y:1.45,w:W-2*M,h:0.32,fontFace:KO,fontSize:11,color:MUT})};
+  const sub=[c.type,per(c),hon.length?'★ '+hon.join(' · '):'',tv?'총 조회 '+fmtN(tv):''].filter(Boolean).join('   ·   ');
+  const G=[];const pi=rows.findIndex(r=>r[0]==='process');
+  if(pi>=0){G.push(rows.slice(0,pi),[rows[pi]],rows.slice(pi+1))}else{const h=Math.ceil(rows.length/2);G.push(rows.slice(0,h),[],rows.slice(h))}
+  /* 1장: 개요 · 정보 줄 · 기여도 · 대표 콘텐츠 · 앞쪽 글 */
+  {const s=base(pp,'Project',++n);head(s,sub);let y=1.95;
+    if(facts.length){const fw=(W-2*M)/facts.length;s.addShape('line',{x:M,y,w:W-2*M,h:0,line:{color:INK,width:1}});facts.forEach(([a,b],i)=>{s.addText([{text:a,options:{fontSize:9,color:MUT,bold:true,breakLine:true}},{text:clip(b,60),options:{fontSize:12,color:INK,bold:true}}],{x:M+i*fw,y:y+0.06,w:fw-0.15,h:0.75,fontFace:KO,valign:'top',fit:'shrink'})});y+=0.9;s.addShape('line',{x:M,y,w:W-2*M,h:0,line:{color:LINE,width:0.5}});y+=0.12}
+    const CB=(x.contribs||[]).filter(z=>z&&z.k);if(CB.length&&x.mode!=='solo'){s.addText('내 기여도',{x:M,y,w:1.3,h:0.3,fontFace:KO,fontSize:9.5,bold:true,color:MUT});CB.slice(0,4).forEach((z,i)=>{const bx=M+1.3+i*2.85;s.addText(clip(z.k,8),{x:bx,y,w:0.95,h:0.3,fontFace:KO,fontSize:10,color:INK});s.addShape('rect',{x:bx+0.95,y:y+0.11,w:1.3,h:0.09,fill:{color:'DDDBD6'},line:{color:'DDDBD6',width:0}});s.addShape('rect',{x:bx+0.95,y:y+0.11,w:Math.max(0.02,1.3*Math.min(100,+z.v||0)/100),h:0.09,fill:{color:INK},line:{color:INK,width:0}});s.addText((+z.v||0)+'%',{x:bx+2.28,y,w:0.5,h:0.3,fontFace:KO,fontSize:9.5,color:MUT})});y+=0.42}
+    const lx=M,lw=rep.length?3.7:0,top=y+0.05,bot=H-0.75;
+    if(rep.length){s.addText('대표 콘텐츠',{x:lx,y:top,w:lw,h:0.28,fontFace:KO,fontSize:9.5,bold:true,color:MUT});const n2=rep.length,gap=0.15,cw=(lw-gap*(n2-1))/n2,ch=bot-top-0.75;
+      for(let i=0;i<n2;i++){const w=rep[i];say&&say(`${clip(c.title,14)} · 대표 콘텐츠 ${i+1}/${n2}`);const im=await workThumb(w);const cx=lx+i*(cw+gap),cy=top+0.32;
+        if(im)s.addImage(fit(im,cx,cy,cw,ch));else{s.addShape('rect',{x:cx,y:cy,w:cw,h:ch,fill:{color:CARD},line:{color:LINE,width:0.5}});s.addText(w.platform||w.kind||'게시물',{x:cx,y:cy+ch/2-0.3,w:cw,h:0.6,align:'center',fontFace:KO,fontSize:11,bold:true,color:MUT})}
+        s.addText(' '+(i+1)+' ',{x:cx+0.06,y:cy+0.06,w:0.32,h:0.28,fontFace:KO,fontSize:10,bold:true,color:'FFFFFF',fill:{color:'E8457E'},align:'center'});
+        const v=viewsOf(w);s.addText([{text:clip(w.title,22),options:{fontSize:9.5,bold:true,color:INK,breakLine:true}},{text:v?fmtN(v)+' '+(St.mainLabel?St.mainLabel(w.kind):'조회'):(w.kind||''),options:{fontSize:9,color:MUT}}],{x:cx,y:cy+ch+0.02,w:cw,h:0.62,fontFace:KO,valign:'top',fit:'shrink',hyperlink:okURL(w.url)?{url:w.url}:undefined})}}
+    const rx=rep.length?lx+lw+0.45:M,rw=W-M-rx;const R=[];G[0].forEach(([k,l],i)=>{if(i)R.push({text:' ',options:{fontSize:6,breakLine:true}});R.push(...richRuns(l,x[k],12))});
+    if(!R.length&&c.pf&&c.pf.headline)R.push({text:c.pf.headline,options:{fontSize:14,bold:true,color:INK}});
+    if(R.length)s.addText(R,{x:rx,y:top,w:rw,h:bot-top,fontFace:KO,valign:'top',fit:'shrink',lineSpacingMultiple:1.18,paraSpaceAfter:3})}
+  /* 2장: 진행 과정 / 한 일 + 사진 */
+  const ph=[...(x.figs||[]).map(f=>f.id),...(c.photos||[])].filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,3);
+  if(G[1].length||ph.length&&G[2].length){const s=base(pp,'Project',++n);head(s,G[1].length?G[1][0][1]:'활동 사진');const top=1.95,bot=H-0.75;
+    const imgs=[];for(const id of ph){const im=await fileImg(id,{max:1200});if(im)imgs.push(im)}
+    const pw=imgs.length?4.3:0;const tw=W-2*M-(pw?pw+0.4:0);
+    if(G[1].length)s.addText(richRuns('',x[G[1][0][0]],12.5),{x:M,y:top,w:tw,h:bot-top,fontFace:KO,valign:'top',fit:'shrink',lineSpacingMultiple:1.2,paraSpaceAfter:4});
+    if(imgs.length){const px=W-M-pw,gh=(bot-top-0.15*(imgs.length-1))/imgs.length;imgs.forEach((im,i)=>s.addImage(fit(im,px,top+i*(gh+0.15),pw,gh)))}}
+  /* 3장: 성과 · 배운 점 */
+  if(G[2].length){const s=base(pp,'Project',++n);head(s,G[2].map(r=>r[1]).join('  ·  '));const top=1.95,bot=H-0.75;const cols=Math.min(2,G[2].length),cw=(W-2*M-0.5*(cols-1))/cols;
+    const A=[[],[]];G[2].forEach((r,i)=>A[cols===1?0:(i<Math.ceil(G[2].length/2)?0:1)].push(r));
+    A.slice(0,cols).forEach((L,ci)=>{const R=[];L.forEach(([k,l],i)=>{if(i)R.push({text:' ',options:{fontSize:6,breakLine:true}});R.push(...richRuns(l,x[k],12.5))});if(R.length)s.addText(R,{x:M+ci*(cw+0.5),y:top,w:cw,h:bot-top,fontFace:KO,valign:'top',fit:'shrink',lineSpacingMultiple:1.2,paraSpaceAfter:4})});
+    if(okURL(x.link))s.addText(clip(/공모전/.test(c.type||'')?'제안서 · 발표 자료 보기 ↗':'결과물 보기 ↗',30),{x:M,y:H-0.95,w:4,h:0.3,fontFace:KO,fontSize:11,bold:true,color:INK,hyperlink:{url:x.link}})}
+  return n}
+function projList(o){const P=(S.settings.pfProjects||[]).map(p=>String(p.ref||'')).filter(r=>r.startsWith('c:')).map(r=>S.careers.find(c=>c.id===r.slice(2))).filter(c=>c&&(o.priv||c.public!==false));
+  if(P.length)return P;return St.careerOrder(S.careers).filter(c=>(o.priv||c.public!==false)&&c.cs&&(c.featured||+c.tier>=2)).slice(0,8)}
 /* ---------- 만들기 ---------- */
 async function build(o,say){
   await lib();say('슬라이드 만드는 중…');
@@ -177,6 +237,7 @@ async function build(o,say){
   if(o.cover)await cover(pp,o);
   if(o.about)about(pp,o,++n);
   if(o.numbers)numbers(pp,o,++n,D);
+  if(o.projects){const PL=projList(o);for(let i=0;i<PL.length;i++){say(`프로젝트 ${i+1}/${PL.length} 넣는 중…`);n=await project(pp,o,n,PL[i],say)}}
   if(o.honors)n=honors(pp,o,n,C);
   if(o.careers)n=careers(pp,o,n,C);
   if(o.works){for(let i=0;i<Wk.length;i++){say(`제작물 ${i+1}/${Wk.length} 넣는 중…`);await work(pp,o,++n,Wk[i])}}
@@ -194,10 +255,10 @@ async function build(o,say){
 /* 옵션 창 */
 function open(){
   const pubW=S.works.filter(w=>w.public).length;
-  UI.openModal(UI.head('PPT로 뽑기','지금까지의 활동을 사이트와 같은 디자인의 발표 자료(.pptx)로 만들어요. 파워포인트·키노트·구글 슬라이드에서 열려요.')+`
+  UI.openModal(UI.head('포트폴리오 PPT로 받기','포트폴리오에 올린 활동을 포폴과 같은 구성(정보 줄 · 기여도 · 대표 콘텐츠 · 사진 · 글)의 발표 자료(.pptx)로 만들어요. 파워포인트·키노트·구글 슬라이드에서 열려요.')+`
   <div class="stack" style="gap:14px">
     <div><h4 style="margin-bottom:8px">넣을 내용</h4><div class="row" style="gap:6px 16px;flex-wrap:wrap">
-      ${[['cover','표지 · 마지막 장'],['about','자기소개'],['numbers','숫자로 보는 나'],['honors','수상 · 선정'],['careers','경력 (유형별)'],['works','제작물 (1개당 1장)'],['school','기획 프로젝트'],['perf','성과 그래프'],['collabs','브랜드 협업'],['certs','자격증']].map(([k,l])=>`<label class="row sm" style="gap:6px"><input type="checkbox" data-o="${k}" checked> ${l}</label>`).join('')}</div></div>
+      ${[['cover','표지 · 마지막 장',1],['about','자기소개',1],['numbers','숫자로 보는 나',1],['projects','포폴 프로젝트 (포폴에 올린 활동, 1개당 3장)',1],['honors','수상 · 선정',1],['careers','경력 목록 (유형별)',0],['works','제작물 (1개당 1장)',0],['school','기획 프로젝트',0],['perf','성과 그래프',0],['collabs','브랜드 협업',1],['certs','자격증',1]].map(([k,l,on])=>`<label class="row sm" style="gap:6px"><input type="checkbox" data-o="${k}" ${on?'checked':''}> ${l}</label>`).join('')}</div></div>
     <div class="form"><label class="f">제작물 순서<select id="ppSort"><option value="views">조회수 높은 순</option><option value="date">최신 순</option></select></label>
       <label class="f">제작물 최대 개수<select id="ppMax"><option value="10">10개</option><option value="20">20개</option><option value="0">전부</option><option value="5">5개</option></select></label></div>
     <label class="row sm" style="gap:6px"><input type="checkbox" id="ppPriv"> 비공개로 둔 경력·제작물도 넣기 (지금 공개 제작물 ${pubW}개)</label>

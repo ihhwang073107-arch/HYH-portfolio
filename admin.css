@@ -330,3 +330,6 @@ body:has(#lockScr:not([hidden])) .pubfab,body:has(.modal:not([hidden])) .pubfab{
 .imged-ctl{display:grid;gap:10px}.imged-ctl .f>span{display:block;font-size:13px;margin-bottom:4px}.imged-ctl input[type=range]{width:100%}
 .imged .seg{display:flex;gap:4px;flex-wrap:wrap}.imged .seg button{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;border:1px solid var(--line,#ddd);font-size:13px}.imged .seg button.on{background:var(--ink,#111);color:#fff;border-color:transparent}
 .imged .seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pptfab{position:fixed;right:18px;bottom:76px;z-index:90;padding:9px 14px;font-weight:700;font-size:13px;background:var(--bg,#fff);box-shadow:0 10px 24px -12px rgba(0,0,0,.4)}
+body:has(#lockScr:not([hidden])) .pptfab,body:has(.modal:not([hidden])) .pptfab{display:none}
+@media(max-width:600px){.pptfab{right:12px;bottom:62px;padding:8px 12px;font-size:12px}}

@@ -593,3 +593,7 @@ w.meaning='조회 3.9만(다른 카드뉴스 중간값의 약 3배), 공유 998�
     UI.toast('건우건희 경력에 AI 도입 사례를 넣었어요 · 포트폴리오 발행을 눌러 주세요',5000);
     if(window.V&&V.careers&&/careers/.test(location.hash)&&document.getElementById('modal').hidden)V.careers.render()};
   setTimeout(run,1200)})();
+
+/* 오른쪽 아래: 포트폴리오 PPT로 받기 */
+(function(){const b=document.createElement('button');b.type='button';b.className='btn pptfab';b.innerHTML='<span aria-hidden="true">⬇</span> PPT로 받기';b.title='포트폴리오를 .pptx 파일로 받아요';b.onclick=()=>{if(window.PPT)PPT.open()};
+  const add=()=>{if(!document.body.contains(b))document.body.appendChild(b)};if(document.body)add();else addEventListener('DOMContentLoaded',add)})();
