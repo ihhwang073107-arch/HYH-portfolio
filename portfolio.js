@@ -394,7 +394,9 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
   const F=c.acct?[['theme','무엇'],['background','왜 시작했나'],['process','어떻게 만드나'],['result','무엇을 얻었나'],['lesson','다음 계획']]
     :c.contest?[['host','주최 · 주관'],['theme','공모 주제'],['team','팀 구성'],['myrole','내 역할'],['insight','문제 정의 · 인사이트'],['idea','핵심 제안'],['process','진행 과정'],['result','결과 · 심사평'],['lesson','얻은 것 · 배운 점']]
     :[['background','배경 · 맡은 미션'],['team','팀 구성'],['myrole',x.mode==='solo'?'혼자 맡은 범위':'내 역할'],['collab','팀에서 일한 방식'],['process','한 일'],['result','성과'],['lesson','얻은 것 · 배운 점']];
-  const rows=F.filter(([k])=>x[k]&&!(c.contest?['host','theme','team','myrole']:c.acct?[]:['team','myrole']).includes(k));const tv=ws.reduce((a,w)=>a+(w.tpl?w.tpl.total:(w.metrics.views||0)),0)+embV(c);
+  const rows=F.filter(([k])=>x[k]&&!(c.contest?['host','theme','team','myrole']:c.acct?[]:['team','myrole']).includes(k));
+  /* 직접 만든 칸 (예: 프로젝트 1 · 컴포트잇츠): '한 일' 앞(없으면 '성과' 앞)에 끼움 */
+  {const XS=(x.secs||[]).filter(z=>z&&(z.t||z.b)&&String(z.b||'').trim());if(XS.length){XS.forEach(z=>{x['x_'+z.id]=z.b});const at=rows.findIndex(r=>['process','result','lesson'].includes(r[0]));rows.splice(at<0?rows.length:at,0,...XS.map(z=>['x_'+z.id,z.t||'']))}}const tv=ws.reduce((a,w)=>a+(w.tpl?w.tpl.total:(w.metrics.views||0)),0)+embV(c);
   /* 대표 제작물: 고른 것(없으면 조회수 순 3개) → 맨 위, 나머지는 더보기 */
   /* 이 활동에 연결된 과제·기획 프로젝트도 제작물처럼 */
   const SK=(D.school||[]).filter(o=>o.cid===c.id).map(o=>({id:'s:'+o.id,title:o.title,kind:'기획 프로젝트',_s:o,metrics:{views:0},plat:[]}));const ALL=[...ws,...SK];

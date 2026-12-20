@@ -661,3 +661,56 @@ w.meaning='조회 3.9만(다른 카드뉴스 중간값의 약 3배), 공유 998�
     UI.toast(isNew?'광고연구회 활동을 추가했어요 · 포트폴리오 발행을 눌러 주세요':'광고연구회 활동 내용을 채웠어요 · 포트폴리오 발행을 눌러 주세요',5000);
     if(window.V&&V.careers&&/careers/.test(location.hash)&&document.getElementById('modal').hidden)V.careers.render()};
   setTimeout(run,1500)})();
+
+/* 한 번만 적용되는 내용 패치: 광고연구회를 프로젝트별 칸으로 나누고 연결 제작물 빼기 (2026-12-20) */
+(function(){const KEY='adclub-2';let tries=0;
+  const run=async()=>{const S=Store.S;if(!S||!S.settings||!Array.isArray(S.careers)||!S.profile||!S.profile.onboarded){if(tries++<80)setTimeout(run,500);return}
+    if((S.settings.patches||[]).includes(KEY)||localStorage.getItem('hyh-patch-'+KEY))return;
+    const c=S.careers.find(x=>/광고연구회/.test(x.title||''));if(!c){if(tries++<80)setTimeout(run,500);return}
+    const T=["컴포트잇츠 이너프 역기획서 '가볍게 충분하게'","오뚜기 '내가 만든 꿀조합, 진짜 편의점 신제품이 되다'","오뚜기 '콕콕콕 미트볼 3분 스파게티'","슈가로로 축제 부스 홍보 카드뉴스"];
+    S.works=S.works.filter(w=>!(w.careerId===c.id&&T.includes(w.title)));
+    c.cs=Object.assign(c.cs||{},{
+      background:'광고연구회에서 실제 광고를 분석하고 문제점을 찾아 새 광고를 기획하는 활동을 함\n목표: 광고를 보는 눈에서 그치지 않고, 직접 설계하고 실행하기',
+      collab:'프로젝트마다 3인 팀으로 자료조사, 기획, 디자인을 나눠 진행함\n자료조사와 캠페인 기획은 함께하고, 프로젝트마다 맡은 부분을 따로 정함',
+      process:'',result:'',picks:[],
+      secs:[
+        {id:'ad1',t:'프로젝트 1 · 컴포트잇츠 이너프 역기획서',b:`롯데웰푸드 '컴포트잇츠 이너프' 광고 '가볍게 충분하게'를 역기획서 19장으로 분석함
+- 맡은 일: 광고 분석 · PPT 제작 · 발표
+
+1. 분석 | 브랜드를 숨긴 신생 브랜드 전략
+롯데웰푸드를 드러내지 않고 배우 페르소나와 하루 루틴으로 새 브랜드처럼 보이게 한 전략을 정리함
+
+2. 구조화 | 상황 · 문제 · 타깃 · IMC
+광고 전략을 네 단계로 나눠 설계 의도를 거꾸로 풀어냄
+
+3. 발표 | PPT 제작과 발표
+분석 내용을 19장 PPT로 만들고 직접 발표함`},
+        {id:'ad2',t:'프로젝트 2 · 오뚜기 3분 시리즈 캠페인 제안',b:`오뚜기 3분 시리즈의 편의점 판매 문제를 풀 캠페인 '내가 만든 꿀조합, 진짜 편의점 신제품이 되다'를 제안서 22장으로 기획함
+- 맡은 일: 카드뉴스 디자인 · 자료조사와 캠페인 기획(공동)
+
+1. 진단 | 편의점에서 밀리는 3분 카레
+편의점 구매 비중이 ==5%==(슈퍼마켓 69.8%)에 그치고 컵밥·PB 간편식에 밀리는 점을 데이터로 확인함
+
+2. 제안 | '#오3라면 꿀조합 챔피언십'
+3분 요리와 오뚜기 컵라면 조합 레시피를 공모하고, 소비자 투표 1등을 편의점 신제품으로 출시하는 캠페인을 기획함
+
+3. 디자인 | 카드뉴스
+오뚜기 '콕콕콕 미트볼 3분 스파게티' 카드뉴스를 디자인함`},
+        {id:'ad3',t:'프로젝트 3 · 슈가로로 기업 협업',b:`대학 축제 슈가로로 부스를 알리는 홍보 카드뉴스를 콘텐츠팀에서 제작함
+- 맡은 일: 홍보 카드뉴스 제작
+
+1. 결과 | 부스 방문 ==500명==
+경품 지급 수와 참여자 명단 기준으로 집계, 홍보 카드뉴스가 실제 방문으로 이어짐`}],
+      lesson:`1. 잘 만든 광고의 구조를 읽는 눈 | 분석
+모델 이미지 전이와 브랜드 은닉처럼 광고가 타깃을 설득하는 방식을 분해해 봄
+
+2. 데이터에서 시작하는 캠페인 기획 | 기획
+구매 채널 데이터로 문제를 정의하고, 모디슈머 트렌드를 해결책으로 연결함
+
+3. 기획을 실제 반응으로 확인한 경험 | 실행
+기업 협업에서 만든 콘텐츠가 오프라인 방문으로 이어지는 것을 직접 확인함`});
+    S.settings.patches=[...(S.settings.patches||[]),KEY];try{localStorage.setItem('hyh-patch-'+KEY,'1')}catch(e){}
+    await Store.saveNow('careers');await Store.saveNow('works');await Store.saveNow('settings');
+    UI.toast('광고연구회를 프로젝트별 칸으로 나눴어요 · 포트폴리오 발행을 눌러 주세요',5000);
+    if(window.V&&V.careers&&/careers/.test(location.hash)&&document.getElementById('modal').hidden)V.careers.render()};
+  setTimeout(run,3000)})();

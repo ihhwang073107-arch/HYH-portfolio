@@ -179,13 +179,14 @@ function secsOf(c){const x=c.cs||{};const contest=/공모전/.test((c.type||'')+
   const F=acct?[['background','계정 소개'],['process','운영 방식'],['result','성과'],['lesson','얻은 것 · 배운 점']]
    :contest?[['insight','문제 정의 · 인사이트'],['idea','핵심 제안'],['process','진행 과정'],['result','결과 · 심사평'],['lesson','얻은 것 · 배운 점']]
    :[['background','배경 · 맡은 미션'],['collab',x.mode==='solo'?'혼자 맡은 범위':'팀에서 일한 방식'],['process','한 일'],['result','성과'],['lesson','얻은 것 · 배운 점']];
-  return {contest,acct,rows:F.filter(([k])=>String(x[k]||'').trim())}}
+  const rows=F.filter(([k])=>String(x[k]||'').trim());const XS=(x.secs||[]).filter(z=>z&&String(z.b||'').trim());if(XS.length){const at=rows.findIndex(r=>['process','result','lesson'].includes(r[0]));rows.splice(at<0?rows.length:at,0,...XS.map(z=>['x_'+z.id,z.t||'']))}
+  return {contest,acct,rows}}
 function factsOf(c,plats){const x=c.cs||{};const {contest,acct}=secsOf(c);
   const F=contest?[['주최',x.host||c.org],['기간',per(c)],['공모 주제',x.theme],['팀',x.mode==='solo'?'개인':x.team],['내 역할',x.myrole]]:acct?[['채널',plats],['기간',per(c)]]:[['기관',c.org],['기간',per(c)],['팀',x.mode==='solo'?'개인':(x.team||'팀')],[x.mode==='solo'?'맡은 범위':'내 역할',x.myrole],['채널',plats]];
   return F.filter(f=>f[1]&&String(f[1]).trim())}
 async function workThumb(w){let im=await fileImg(w.thumb,{max:900})||await fileImg((w.images||[])[0],{max:900});const yt=St.linkThumb&&St.linkThumb(w.url);if(!im&&yt&&!/instagram|tiktok/.test(w.url||''))im=await imgData(yt,{max:900});return im}
 function viewsOf(w){const m=(w.metrics||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const by={};m.forEach(q=>{by[q.platform||w.platform||'']=q});let v=Object.values(by).reduce((a,q)=>a+(+q.views||+q.impressions||+q.reach||0),0);if(w.template){const t=St.tplStats(w);v=t.total||v}return v}
-async function project(pp,o,n0,c,say){const x=c.cs||{};let n=n0;const {rows}=secsOf(c);
+async function project(pp,o,n0,c,say){const x=Object.assign({},c.cs||{});(x.secs||[]).forEach(z=>{x['x_'+z.id]=z.b});let n=n0;const {rows}=secsOf(c);
   const ws=S.works.filter(w=>w.careerId===c.id&&(o.priv||w.public)&&!w.templateId);
   const picks=(x.picks||[]).map(id=>S.works.find(w=>w.id===id)).filter(w=>w&&(o.priv||w.public));const rep=(picks.length?picks:ws.slice().sort((a,b)=>viewsOf(b)-viewsOf(a))).slice(0,3);
   const plats=[...new Set(ws.map(w=>w.platform).filter(Boolean))].join(' · ');const facts=factsOf(c,plats);
@@ -193,7 +194,8 @@ async function project(pp,o,n0,c,say){const x=c.cs||{};let n=n0;const {rows}=sec
   const head=(s,sub)=>{s.addText(clip(c.title,60),{x:M,y:0.88,w:W-2*M,h:0.62,fontFace:KO,fontSize:24,bold:true,color:INK,fit:'shrink'});if(sub)s.addText(sub,{x:M,y:1.45,w:W-2*M,h:0.32,fontFace:KO,fontSize:11,color:MUT})};
   const sub=[c.type,per(c),hon.length?'★ '+hon.join(' · '):'',tv?'총 조회 '+fmtN(tv):''].filter(Boolean).join('   ·   ');
   const G=[];const pi=rows.findIndex(r=>r[0]==='process');
-  if(pi>=0){G.push(rows.slice(0,pi),[rows[pi]],rows.slice(pi+1))}else{const h=Math.ceil(rows.length/2);G.push(rows.slice(0,h),[],rows.slice(h))}
+  const xi=rows.map((r,i)=>/^x_/.test(r[0])?i:-1).filter(i=>i>=0);
+  if(pi>=0){G.push(rows.slice(0,pi),[rows[pi]],rows.slice(pi+1))}else if(xi.length){G.push(rows.slice(0,xi[0]),rows.slice(xi[0],xi[xi.length-1]+1),rows.slice(xi[xi.length-1]+1))}else{const h=Math.ceil(rows.length/2);G.push(rows.slice(0,h),[],rows.slice(h))}
   /* 1장: 개요 · 정보 줄 · 기여도 · 대표 콘텐츠 · 앞쪽 글 */
   {const s=base(pp,'Project',++n);head(s,sub);let y=1.95;
     if(facts.length){const fw=(W-2*M)/facts.length;s.addShape('line',{x:M,y,w:W-2*M,h:0,line:{color:INK,width:1}});facts.forEach(([a,b],i)=>{s.addText([{text:a,options:{fontSize:9,color:MUT,bold:true,breakLine:true}},{text:clip(b,60),options:{fontSize:12,color:INK,bold:true}}],{x:M+i*fw,y:y+0.06,w:fw-0.15,h:0.75,fontFace:KO,valign:'top',fit:'shrink'})});y+=0.9;s.addShape('line',{x:M,y,w:W-2*M,h:0,line:{color:LINE,width:0.5}});y+=0.12}
@@ -209,10 +211,10 @@ async function project(pp,o,n0,c,say){const x=c.cs||{};let n=n0;const {rows}=sec
     if(R.length)s.addText(R,{x:rx,y:top,w:rw,h:bot-top,fontFace:KO,valign:'top',fit:'shrink',lineSpacingMultiple:1.18,paraSpaceAfter:3})}
   /* 2장: 진행 과정 / 한 일 + 사진 */
   const ph=[...(x.figs||[]).map(f=>f.id),...(c.photos||[])].filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,3);
-  if(G[1].length||ph.length&&G[2].length){const s=base(pp,'Project',++n);head(s,G[1].length?G[1][0][1]:'활동 사진');const top=1.95,bot=H-0.75;
+  if(G[1].length||ph.length&&G[2].length){const s=base(pp,'Project',++n);head(s,G[1].length===1?G[1][0][1]:G[1].length?'프로젝트별 내용':'활동 사진');const top=1.95,bot=H-0.75;
     const imgs=[];for(const id of ph){const im=await fileImg(id,{max:1200});if(im)imgs.push(im)}
     const pw=imgs.length?4.3:0;const tw=W-2*M-(pw?pw+0.4:0);
-    if(G[1].length)s.addText(richRuns('',x[G[1][0][0]],12.5),{x:M,y:top,w:tw,h:bot-top,fontFace:KO,valign:'top',fit:'shrink',lineSpacingMultiple:1.2,paraSpaceAfter:4});
+    if(G[1].length)s.addText(G[1].length>1?G[1].flatMap(([k,l],i)=>[...(i?[{text:' ',options:{fontSize:6,breakLine:true}}]:[]),...richRuns(l,x[k],11.5)]):richRuns('',x[G[1][0][0]],12.5),{x:M,y:top,w:tw,h:bot-top,fontFace:KO,valign:'top',fit:'shrink',lineSpacingMultiple:1.2,paraSpaceAfter:4});
     if(imgs.length){const px=W-M-pw,gh=(bot-top-0.15*(imgs.length-1))/imgs.length;imgs.forEach((im,i)=>s.addImage(fit(im,px,top+i*(gh+0.15),pw,gh)))}}
   /* 3장: 성과 · 배운 점 */
   if(G[2].length){const s=base(pp,'Project',++n);head(s,G[2].map(r=>r[1]).join('  ·  '));const top=1.95,bot=H-0.75;const cols=Math.min(2,G[2].length),cw=(W-2*M-0.5*(cols-1))/cols;
