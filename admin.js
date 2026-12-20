@@ -616,3 +616,48 @@ w.meaning='조회 3.9만(다른 카드뉴스 중간값의 약 3배), 공유 998�
 /* 오른쪽 아래: 포트폴리오 PPT로 받기 */
 (function(){const b=document.createElement('button');b.type='button';b.className='btn pptfab';b.innerHTML='<span aria-hidden="true">⬇</span> PPT로 받기';b.title='포트폴리오를 .pptx 파일로 받아요';b.onclick=()=>{if(window.PPT)PPT.open()};
   const add=()=>{if(!document.body.contains(b))document.body.appendChild(b)};if(document.body)add();else addEventListener('DOMContentLoaded',add)})();
+
+/* 한 번만 적용되는 내용 패치: 광고연구회 포트폴리오 추가 (2026-12-20) */
+(function(){const KEY='adclub-1';let tries=0;
+  const run=async()=>{const S=Store.S;if(!S||!S.settings||!Array.isArray(S.careers)||!S.profile||!S.profile.onboarded){if(tries++<60)setTimeout(run,500);return}
+    if((S.settings.patches||[]).includes(KEY)||localStorage.getItem('hyh-patch-'+KEY))return;
+    const id=n=>'ad'+Date.now().toString(36)+n+Math.random().toString(36).slice(2,5);
+    let c=S.careers.find(x=>/광고연구회/.test(x.title||''));const isNew=!c;
+    if(!c){c={id:id('c'),created:new Date().toISOString()};S.careers.push(c)}
+    Object.assign(c,{title:'광고연구회 · 역기획부터 광고 제안, 기업 협업까지',org:'광고연구회',type:'교내활동',start:'2026-03',end:'2026-12',public:true});
+    const W=[['컴포트잇츠 이너프 역기획서 \'가볍게 충분하게\'','기획서','광고 분석 · 19장'],['오뚜기 \'내가 만든 꿀조합, 진짜 편의점 신제품이 되다\'','기획서','캠페인 제안 · 22장'],['오뚜기 \'콕콕콕 미트볼 3분 스파게티\'','카드뉴스','카드뉴스 디자인'],['슈가로로 축제 부스 홍보 카드뉴스','카드뉴스','기업 협업 콘텐츠']];
+    const ids=W.map(([t,k,m],i)=>{let w=S.works.find(x=>x.careerId===c.id&&x.title===t);if(!w){w={id:id('w'+i),title:t,kind:k,careerId:c.id,public:true,metrics:[],memo:m,date:'2026-12-01'};S.works.push(w)}return w.id});
+    c.cs=Object.assign(c.cs||{},{mode:'team',team:'3인 팀 (프로젝트별)',
+      myrole:'광고 분석 · 자료조사 · 캠페인 기획 · PPT 제작 · 발표 · 카드뉴스 디자인 · 기업 협업 콘텐츠 제작',
+      background:'광고연구회에서 실제 광고를 분석하고 문제점을 찾아 새 광고를 기획하는 활동을 함\n목표: 광고를 보는 눈에서 그치지 않고, 직접 설계하고 실행하기',
+      collab:'프로젝트마다 3인 팀으로 자료조사, 기획, 디자인을 나눠 진행함\n컴포트잇츠 이너프는 광고 분석, PPT 제작, 발표를 맡고, 오뚜기는 카드뉴스 디자인을 맡으며 자료조사와 캠페인 기획은 함께함',
+      process:`1. 분석 | 컴포트잇츠 이너프 역기획서
+롯데웰푸드가 브랜드를 숨기고 배우 페르소나와 하루 루틴으로 신생 브랜드화한 전략을 상황·문제·타깃·IMC 순서로 분석하고, PPT 제작과 발표를 맡음 [1]
+
+2. 진단 | 오뚜기 3분 시리즈의 문제 정의
+3분 카레의 편의점 구매 비중이 5%에 그치고 컵밥·PB 간편식에 밀리는 점을 데이터로 확인함 [2]
+
+3. 제안 | 소비자 참여형 '#오3라면 꿀조합 챔피언십'
+3분 요리와 오뚜기 컵라면을 조합한 레시피를 공모하고, 소비자 투표 1등을 편의점 신제품으로 출시하는 캠페인을 기획함 [2] [3]
+
+4. 실행 | 슈가로로 기업 협업
+콘텐츠팀에서 대학 축제 슈가로로 부스 홍보 카드뉴스를 제작함 [4]`,
+      result:`기업 협업 부스 ==방문 500명==: 경품 지급 수와 참여자 명단 기준으로 집계, 홍보 카드뉴스가 실제 방문으로 이어짐 [4]
+- 오뚜기 3분 카레 편의점 구매 비중 5%(슈퍼마켓 69.8% 대비)를 근거로 편의점 전용 신제품 캠페인을 제안함 [2]
+- 역기획서 19장, 캠페인 제안서 22장을 3인 팀으로 완성함 [1] [2]`,
+      lesson:`1. 잘 만든 광고의 구조를 읽는 눈 | 분석
+모델 이미지 전이와 브랜드 은닉처럼 광고가 타깃을 설득하는 방식을 분해해 봄 [1]
+
+2. 데이터에서 시작하는 캠페인 기획 | 기획
+구매 채널 데이터로 문제를 정의하고, 모디슈머 트렌드를 해결책으로 연결함 [2]
+
+3. 기획을 실제 반응으로 확인한 경험 | 실행
+기업 협업에서 만든 콘텐츠가 오프라인 방문으로 이어지는 것을 직접 확인함 [4]`,
+      contribs:[{k:'광고 분석',v:60},{k:'자료조사',v:35},{k:'캠페인 기획',v:40},{k:'PPT · 디자인',v:70},{k:'발표',v:60}],
+      picks:ids});
+    S.settings.pfProjects=S.settings.pfProjects||[];if(!S.settings.pfProjects.some(p=>p.ref==='c:'+c.id))S.settings.pfProjects.push({ref:'c:'+c.id,size:2});
+    S.settings.patches=[...(S.settings.patches||[]),KEY];try{localStorage.setItem('hyh-patch-'+KEY,'1')}catch(e){}
+    await Store.saveNow('careers');await Store.saveNow('works');await Store.saveNow('settings');
+    UI.toast(isNew?'광고연구회 활동을 추가했어요 · 포트폴리오 발행을 눌러 주세요':'광고연구회 활동 내용을 채웠어요 · 포트폴리오 발행을 눌러 주세요',5000);
+    if(window.V&&V.careers&&/careers/.test(location.hash)&&document.getElementById('modal').hidden)V.careers.render()};
+  setTimeout(run,1500)})();
