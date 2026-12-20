@@ -349,7 +349,7 @@ const embV=c=>(c.embeds||[]).reduce((a,e)=>a+(+((e.m||{}).views)||0),0);
 function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(c,C);const {all,show:ws}=projWorks(c,W);const tv=all.reduce((a,w)=>a+(w.tpl?w.tpl.total:(w.metrics.views||0)),0)+embV(c);
   const bg=x.logo&&c.showLogo!==false?(c._logo||(cs._c)):'';const br=c.acct?brandsOf(c):[];
   const meta=[c.acct?'':cs.mode==='solo'?'개인':c.cs?'팀':'',per(c)].filter(Boolean).join(' · ');
-  const nums=[c.acct&&br.length?[br.length+'곳','함께한 브랜드']:null,all.length?[all.length,'콘텐츠']:null,tv?[fmtN(tv),all.some(w=>(w.plat||[]).length>1)||embV(c)?'총 조회수 · 합산':'총 조회수']:null].filter(Boolean);
+  const nums=[c.acct&&(br.length||cs.brandN)?[(cs.brandN||br.length)+'곳',cs.brandL||'함께한 브랜드']:null,all.length?[all.length,'콘텐츠']:null,tv?[fmtN(tv),all.some(w=>(w.plat||[]).length>1)||embV(c)?'총 조회수 · 합산':'총 조회수']:null].filter(Boolean);
   const nTh=0;/* 카드엔 제작물을 띄우지 않고, 열면 보여요 */const line=oneLine(c);const EM=c.embeds||[];const strip=[...ws.map(w=>({w})),...EM.map(e=>({e}))].slice(0,nTh);
   return `<article class="pc s${sz} k-${kindKey(c)}${x.dark?' dk':''}${bg?' has-bg':''}${strip.length?'':' no-w'}" data-ref="c:${c.id}" style="--sp:${x._sp||6}${x.h?`;min-height:${+x.h}px`:''}">${bg?`<div class="pc-bg" style="background-image:url('${esc(bg)}')${x.bo!=null?`;opacity:${x.bo/100}`:''}" aria-hidden="true"></div>`:''}
     <button type="button" class="pc-main" data-cv="${c.id}" aria-label="${esc(c.title)} 자세히 보기">
@@ -423,7 +423,7 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
     ${facts.length?`<dl class="facts">${facts.map(([a,b])=>`<div${String(b).length>22?' class="w2"':''}><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''}${CTOP?`<div class="ctbm ctop"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}
     ${rep.length?`<div class="cm2"><aside class="cm2-l">`:''}${rep.length?`<div class="repw"><h4>대표 콘텐츠${more.length?` <span class="dim">${rep.length} / ${ws.length}</span>`:''}</h4><div class="works rep" id="repW">${MIX(rep)}</div>${more.length?`<button type="button" class="btn sm" id="repMore" aria-expanded="false">나머지 ${more.length}개 더보기</button><div class="works" id="repRest" hidden>${MIX(more)}</div>`:''}</div>`:''}${rep.length?`</aside><div class="cm2-r">`:''}
     ${rows.length?`<dl class="cdl">${rows.map(([k,l])=>`<div data-k="${k}"><dt>${l}</dt><dd>${FG?figsAt(k,false):(ri=>phAt[ri]!=null?fig(phAt[ri]):'')(rows.findIndex(r=>r[0]===k))}${RX(x[k])}${FG?figsAt(k,true):''}${k==='result'&&!CTOP&&(x.contribs||[]).length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}</dd></div>`).join('')}</dl>${!CTOP&&!rows.some(r=>r[0]==='result')&&(x.contribs||[]).length?`<div class="ctbm"><h4>내 기여도</h4>${ctbHTML(x.contribs)}</div>`:''}${FG&&FG.some(f=>!rowK.has(f.sec))?`<div class="fg-orph">${FG.map((f,i)=>rowK.has(f.sec)?'':figH(f,i)).join('')}</div>`:''}${(PHL||phLeft).length?`<div class="cph">${(PHL||phLeft).map(i=>`<button type="button" class="cph-i" data-ph="${i}" aria-label="활동 사진 ${i+1} 크게 보기"><img src="${esc(PH[i])}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`:`${c.headline?`<p style="font-size:17px;font-weight:700">${esc(c.headline)}</p>`:''}${c.bullets.length?`<ul style="padding-left:18px;line-height:1.8">${c.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}`}
-    ${br.length?`<div><h4>${c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드'}</h4><p class="brn"><b>${br.length}</b>곳${br.filter(b=>b.paid).length?` · 유가 협업 ${br.filter(b=>b.paid).length}건`:''}</p></div>`:''}
+    ${br.length||x.brandN||PREVIEW&&c.acct?`<div class="brnw"><h4>${esc(x.brandL||(c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드'))}</h4><p class="brn"><b>${x.brandN||br.length}</b>곳${!x.brandN&&br.filter(b=>b.paid).length?` · 유가 협업 ${br.filter(b=>b.paid).length}건`:''}</p>${PREVIEW?'<button type="button" class="btn sm ghost" id="brnEd">숫자 · 문구 수정</button>':''}</div>`:''}
     ${x.link?`<a class="btn sm" href="${esc(x.link)}" target="_blank" rel="noopener">${c.acct?'계정 보러 가기 ↗':c.contest?'제안서 · 발표 자료 보기':'결과물 보기'}</a>`:''}${rep.length?'</div></div>':''}
     ${(c.embeds||[]).length?`<h4 style="margin-top:8px">참여한 결과물 <span class="dim">${c.embeds.length}</span></h4><p class="sm mut">직접 만들진 않았지만 기획 등에 참여한 게시물이에요</p><div class="emg">${embCards(c)}</div>`:''}</div>`,{wide:true});
   $$('#mbody [data-w]').forEach(x2=>x2.onclick=()=>{const id=x2.dataset.w;nav(()=>{if(id.startsWith('s:'))schoolModal((D.school||[]).find(o=>o.id===id.slice(2)));else workModal(W.find(w=>w.id===id))})});
@@ -437,7 +437,7 @@ function careerModal(c,W){if(!c)return;const C=D.careers||[];const {all:ws,show:
     t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),1800)};b.title='눌러서 옆 목록에서 보기';});
   $$('#mbody .wref').forEach(b=>{const tg=()=>$(`#repW > .wk[data-w="${b.dataset.w}"]`);['mouseenter','focus'].forEach(ev=>b.addEventListener(ev,()=>{const t=tg();if(t)t.classList.add('lit')}));['mouseleave','blur'].forEach(ev=>b.addEventListener(ev,()=>{const t=tg();if(t)t.classList.remove('lit')}))});
   $$('#mbody [data-ph]').forEach(b=>b.onclick=()=>{const L=c._ph;let i=+b.dataset.ph;const show=()=>{openModal(`<div class="phv"><img src="${esc(L[i])}" alt=""><div class="row between" style="margin-top:10px"><button class="btn sm" id="phP" ${i?'':'disabled'}>← 이전</button><span class="sm mut">${i+1} / ${L.length}</span><div class="row" style="gap:6px"><button class="btn sm" id="phN" ${i<L.length-1?'':'disabled'}>다음 →</button><button class="btn sm" id="phB">돌아가기</button></div></div></div>`,{wide:true});$('#phP').onclick=()=>{i--;show()};$('#phN').onclick=()=>{i++;show()};$('#phB').onclick=()=>UI.closeModal()};nav(show)});
-  if(PREVIEW)figEdit(c,W,rows.map(r=>r[0]),AUTO)}
+  if(PREVIEW)figEdit(c,W,rows.map(r=>r[0]),AUTO);if(PREVIEW&&$('#brnEd'))$('#brnEd').onclick=()=>brnEdit(c,W)}
 /* 최근 3년은 펼치고, 그 이전은 한 줄로 접어 둠 */
 function tlc(C){const ys=C.map(c=>+yr(c)).filter(Boolean);if(!ys.length)return tl(C);const cut=Math.max(...ys)-2;const R=C.filter(c=>!(+yr(c))||+yr(c)>=cut),O=C.filter(c=>+yr(c)&&+yr(c)<cut);
   return tl(R)+(O.length?`<details class="older"><summary>${Math.min(...O.map(c=>+yr(c)))}–${cut-1} 활동 ${O.length}건 더 보기 <span class="dim">(${[...new Set(O.map(c=>c.type))].slice(0,3).join(' · ')})</span></summary>${tl(O)}</details>`:'')}
@@ -475,6 +475,7 @@ function wire(W,C){
       el.addEventListener('mouseenter',show);el.addEventListener('focus',show);
       el.addEventListener('mouseleave',()=>bc.hidden=true);el.addEventListener('blur',()=>bc.hidden=true);
       el.onclick=()=>{const c=find(el);if(!c)return;bc.hidden=true;openModal(head(c.brand)+brandHTML(c,true),{wide:true});$$('#mbody [data-w]').forEach(x=>x.onclick=()=>workModal(W.find(w=>w.id===x.dataset.w)))}})}
+  if(PREVIEW){brandBandEdit();try{const y=sessionStorage.getItem('pfY');if(y){sessionStorage.removeItem('pfY');setTimeout(()=>scrollTo(0,+y),60)}}catch(e){}}
   const top=$('#top');addEventListener('scroll',()=>top.classList.toggle('solid',scrollY>40),{passive:true});
   $$('[data-panel]').forEach(b=>b.onclick=()=>panel(b.dataset.panel));
   $$('[data-w]').forEach(x=>x.onclick=()=>workModal(W.find(w=>w.id===x.dataset.w)));
@@ -592,5 +593,24 @@ function cropFig(id,done,orig){const ov=document.createElement('div');ov.classNa
   q('[data-ok]').onclick=async()=>{const b=q('[data-ok]');b.disabled=true;b.textContent='자르는 중…';try{const f=await St.getFile(id);const bm=await createImageBitmap(f.blob);const sx=Math.round(C.x*bm.width),sy=Math.round(C.y*bm.height),sw=Math.max(1,Math.round(C.w*bm.width)),sh=Math.max(1,Math.round(C.h*bm.height));
     const cv=document.createElement('canvas');cv.width=sw;cv.height=sh;cv.getContext('2d').drawImage(bm,sx,sy,sw,sh,0,0,sw,sh);const png=/png/.test(f.type||'');const bl=await new Promise(r=>cv.toBlob(r,png?'image/png':'image/jpeg',.9));
     const nid=await St.putFile(new File([bl],(f.name||'photo').replace(/\.\w+$/,'')+(png?'-crop.png':'-crop.jpg'),{type:bl.type}));close();done(nid);UI.toast('잘랐어요 · 다시 자르기에서 "원본으로" 되돌릴 수 있어요',3200)}catch(e){UI.toast('자르기에 실패했어요');b.disabled=false;b.textContent='자르기 적용'}}}
+
+/* ---- 미리보기: 계정의 '함께한 브랜드' 숫자 · 문구 직접 수정 ---- */
+function brnEdit(c,W){const car=St.S.careers.find(x=>x.id===c.id);const w=$('#mbody .brnw');if(!car||!w||w.querySelector('.brn-f'))return;const cs=car.cs=car.cs||{};
+  const auto=brandsOf(c).length;w.insertAdjacentHTML('beforeend',`<div class="brn-f"><label>제목<input id="brnL" value="${esc(cs.brandL||'')}" placeholder="${esc(c.acct?'누구와 · 함께한 브랜드':'함께한 브랜드')}"></label><label>숫자 (곳)<input id="brnN" inputmode="numeric" value="${esc(String(cs.brandN||''))}" placeholder="자동: ${auto}"></label><div class="row" style="gap:6px"><button type="button" class="btn sm pri" id="brnOk">저장</button><button type="button" class="btn sm ghost" id="brnX">취소</button></div><p class="sm mut">숫자를 비우면 연결된 협찬 기록 수(${auto})로 자동 계산돼요</p></div>`);
+  $('#brnN').focus();$('#brnX').onclick=()=>w.querySelector('.brn-f').remove();
+  $('#brnOk').onclick=async()=>{const n=+String($('#brnN').value).replace(/[^\d]/g,'')||0;cs.brandN=n||'';cs.brandL=$('#brnL').value.trim();await St.saveNow('careers');c.cs=c.cs||{};c.cs.brandN=n||undefined;c.cs.brandL=cs.brandL||undefined;UI.toast('바꿨어요 · 포트폴리오 발행을 눌러야 공개 포폴에도 나와요',3200);careerModal(c,W)}}
+/* ---- 미리보기: 맨 밑 흐르는 브랜드 줄에 직접 추가 · 빼기 ---- */
+function brandBandEdit(){const sec=document.getElementById('collabs');if(!sec||sec.querySelector('.bb-ed'))return;const se=St.S.settings;const PB=()=>se.pfBrands=se.pfBrands||{extra:[],hide:[]};
+  const save=async()=>{await St.saveNow('settings');try{sessionStorage.setItem('pfY',String(scrollY))}catch(e){}location.reload()};
+  sec.querySelector('.wrap').insertAdjacentHTML('beforeend',`<div class="bb-ed"><p class="fg-tip" style="margin:12px 0 8px"><b>브랜드 줄 편집 중 (미리보기에서만 보여요)</b> 이름을 넣고 추가하면 흐르는 줄에 들어가요 · 칩의 ✕로 빼기</p><div class="row" style="gap:6px;flex-wrap:wrap"><input id="bbIn" placeholder="브랜드 이름 (여러 개는 쉼표로: 토리든, 라운드랩)" style="flex:1;min-width:220px"><button type="button" class="btn sm pri" id="bbAdd">추가</button>${(PB().hide||[]).length?`<button type="button" class="btn sm ghost" id="bbShow">뺀 브랜드 ${PB().hide.length}개 다시 보이기</button>`:''}</div></div>`);
+  const add=()=>{const names=$('#bbIn').value.split(/[,，\n]/).map(x=>x.trim()).filter(Boolean);if(!names.length)return;const P=PB();P.extra=P.extra||[];const have=new Set([...(D.collabs||[]).map(b=>b.brand.replace(/\s*\(.*\)/,'').trim().toLowerCase())]);let n=0;
+    names.forEach(nm=>{if(have.has(nm.toLowerCase()))return;have.add(nm.toLowerCase());P.extra.push({id:'xb_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),brand:nm});n++});
+    if(!n){UI.toast('이미 있는 브랜드예요');return}save()};
+  $('#bbAdd').onclick=add;$('#bbIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+  if($('#bbShow'))$('#bbShow').onclick=()=>{PB().hide=[];save()};
+  sec.querySelectorAll('.mq-in:not([aria-hidden]) .bchip').forEach(ch=>{const x=document.createElement('span');x.className='bb-x';x.textContent='✕';x.title='이 브랜드 빼기';x.setAttribute('role','button');x.tabIndex=0;ch.appendChild(x);
+    const go=e=>{e.preventDefault();e.stopPropagation();const id=ch.dataset.co;const P=PB();const ex=(P.extra||[]).findIndex(b=>b.id===id);if(ex>=0)P.extra.splice(ex,1);else{P.hide=P.hide||[];if(!P.hide.includes(id))P.hide.push(id)}save()};
+    x.addEventListener('click',go,true);x.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go(e)})});
+  sec.classList.add('bb-editing')}
 })();
 
