@@ -189,7 +189,9 @@ const HON_OK=h=>{const NM=window.__NM||{};return h&&(h.kind===NM.award||h.kind==
 /* 이 활동의 상 + 이 활동에 연결해 둔 상 (높은 상부터) */
 function awardsOf(c,C,all){const own=(c.honors||[]).filter(HON_OK).map(h=>({l:h.label,c}));
   const kids=C.filter(x=>x.awardOf===c.id&&(all||x.awardShow!==false)).flatMap(x=>(x.honors||[]).filter(HON_OK).map(h=>({l:h.label,c:x})));
-  const seen=new Set();return [...own,...kids].filter(x=>{const k=x.l.replace(/\s/g,'');if(!x.l||seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>honorRank(b.l)-honorRank(a.l))}
+  /* 같은 이름(예: 대상)이어도 다른 대회에서 받은 상은 따로 셈. 같은 활동 안의 중복과, 연결된 상과 똑같이 적힌 본인 기록만 하나로 */
+  const nk=l=>String(l||'').replace(/\s/g,'');const kidL=new Set(kids.map(x=>nk(x.l)));const seen=new Set();
+  return [...own.filter(x=>!kidL.has(nk(x.l))),...kids].filter(x=>{const k=x.c.id+'|'+nk(x.l);if(!x.l||seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>honorRank(b.l)-honorRank(a.l))}
 const shortAw=l=>String(l).replace(/\s*\(([^)]*상)\)/,' · $1');
 function brandsOf(c){const B=D.collabs||[];const own=B.filter(b=>b.cid===c.id);return own.length||!c.acct?own:B.filter(b=>!b.cid)}
 function projWorks(c,W){const ws=W.filter(w=>(c.works||[]).includes(w.id)&&!w.templateId);const pk=(c.cs&&c.cs.picks)||[];
@@ -355,7 +357,7 @@ function projCard(x,C,W){const c=x.o,cs=c.cs||{},sz=x.size||2;const aw=awardsOf(
     <button type="button" class="pc-main" data-cv="${c.id}" aria-label="${esc(c.title)} 자세히 보기">
       <span class="pc-k"><span class="pc-kl">${esc(kindOf(c))}</span><span class="pc-m">${esc(meta)}</span></span>
       <span class="pc-t">${esc(c.title)}</span>
-      ${aw.length?`<span class="pc-aw"><b><span aria-hidden="true">🏆</span> ${esc(shortAw(aw[0].l))}</b>${aw.length>1?`<i>외 ${aw.length-1}개</i>`:''}</span>`:''}
+      ${aw.length?(()=>{const G=[];aw.forEach(a=>{const l=shortAw(a.l);const g=G.find(z=>z.l===l);if(g)g.n++;else G.push({l,n:1})});const sh=G.slice(0,2),rest=G.slice(2).reduce((t,z)=>t+z.n,0);return `<span class="pc-aw">${sh.map(g=>`<b><span aria-hidden="true">🏆</span> ${esc(g.l)}${g.n>1?` ×${g.n}`:''}</b>`).join('')}${rest?`<i>외 ${rest}개</i>`:''}</span>`})():''}
       ${sz===3&&cs.myrole?`<span class="pc-r">${esc(cs.myrole)}</span>`:''}
       ${nums.length&&sz>1?`<span class="pc-n">${nums.map(([v,l])=>`<span><b>${esc(String(v))}</b>${esc(l)}</span>`).join('')}</span>`:''}
 
