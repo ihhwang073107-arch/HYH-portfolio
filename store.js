@@ -283,6 +283,7 @@ function tplStats(w){const kids=S.works.filter(x=>x.templateId===w.id);const own
   const total=eps.length?sum('v'):(+w.tplTotal||sum('v'));
   const best=String(w.tplBest||'').split(/\n/).map(l=>{const u=(l.match(/https?:\/\/\S+/)||[])[0];const v=+(l.replace(u||'','').replace(/[^\d]/g,'')||0);return u?{url:u,views:v,title:''}:null}).filter(Boolean);
   kids.slice().sort((a,b)=>(+latest(b).views||0)-(+latest(a).views||0)).forEach(x=>{if(best.length<3&&x.url&&!best.some(b=>b.url===x.url))best.push({url:x.url,views:+latest(x).views||0,title:x.title})});
+  if(+w.tplAvg){/* 간단 입력: 편수 + 평균 조회수만 */const n=+w.tplCount||count,av=Math.round(+w.tplAvg);return {count:n,total:av*n,avg:av,avgL:0,avgS:0,avgSh:0,ongoing:!!w.tplOngoing,period:w.tplPeriod||'',time:w.tplTime||'',best:best.slice(0,3),kids:kids.length}}
   return {count,total,avg:eps.length?avgOf('v'):(count?Math.round(total/count):0),avgL:avgOf('l'),avgS:avgOf('s'),avgSh:avgOf('sh'),ongoing:!!w.tplOngoing,period:w.tplPeriod||'',time:w.tplTime||'',best:best.slice(0,3),kids:kids.length}}
 /* 최신 성과: 플랫폼별(인스타·틱톡·유튜브 등) 가장 최근 기록을 골라 합산 */
 const latest1=x=>+x.views?x:Object.assign({},x,{views:+x.impressions||+x.reach||0});

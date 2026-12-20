@@ -212,20 +212,20 @@ function edit(w){
   const tg0=$('#ff_template');if(tg0){
     const bx=k=>{const e=$('#ff_'+k);return e&&(e.closest('.f')||e.closest('label'))};
     const card=document.createElement('div');card.className='card tplc';card.style.cssText='background:var(--s2);margin-top:14px';
-    card.innerHTML=`<h3>👑 템플릿 시리즈 <span class="sm dim">(선택)</span></h3><p class="sm mut">같은 틀로 계속 만든 콘텐츠면 켜요. 이 제작물이 대표로 보이고, 나머지 회차는 인사이트 숫자만 넣으면 편수와 평균이 자동으로 계산돼요.</p><div class="tplc-t"></div><div class="tplc-b"><div class="tplc-sum" id="epSum"></div><div id="epRows"></div><div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sm" id="epAdd">+ 회차 추가</button><label class="row sm" style="gap:6px;cursor:pointer"><input type="checkbox" id="epOn" ${v.tplOngoing?'checked':''}> 지금도 계속 만드는 중 (편수를 '6+편'처럼 이상으로 표시)</label></div><div class="form tplc-f" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:10px"></div></div>`;
+    card.innerHTML=`<h3>👑 템플릿 시리즈 <span class="sm dim">(선택)</span></h3><p class="sm mut">같은 틀로 계속 만든 콘텐츠면 켜요. 회차를 하나하나 연결할 필요 없이 <b>몇 편</b>이랑 <b>평균 조회수</b>만 넣으면 돼요.</p><div class="tplc-t"></div>
+      <div class="tplc-b"><div class="form" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:10px">
+        <label class="f">지금까지 만든 편수<input id="tpN" type="text" inputmode="numeric" placeholder="예: 6" value="${esc(String(v.tplCount||''))}"></label>
+        <label class="f">평균 조회수<input id="tpA" type="text" inputmode="numeric" placeholder="예: 10000" value="${esc(String(v.tplAvg||''))}"></label></div>
+        <label class="row sm" style="gap:6px;cursor:pointer;margin-top:8px"><input type="checkbox" id="epOn" ${v.tplOngoing?'checked':''}> 지금도 계속 만드는 중 → 편수 뒤에 <b>+</b>를 붙여요 (예: 6+편)</label>
+        <div class="tplc-sum" id="epSum"></div>
+        <div class="form tplc-f" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:6px"></div></div>`;
     const mx=$('#mbody .card.mx');if(mx)mx.after(card);else ($('#mbody .wdx-r')||$('#mbody')).appendChild(card);
     const tb=bx('template');if(tb){tb.hidden=false;tb.classList.remove('wx-more');card.querySelector('.tplc-t').appendChild(tb)}
     ['tplPeriod','tplTime'].forEach(k=>{const e=bx(k);if(e){e.hidden=false;e.classList.remove('wx-more');e.style.display='';card.querySelector('.tplc-f').appendChild(e)}});
-    const K=[['v','조회'],['l','좋아요'],['s','저장'],['sh','공유']];
-    const epRead=()=>$$('#epRows .epr').forEach((r,i)=>{r.querySelectorAll('[data-ek]').forEach(inp=>{EP[i][inp.dataset.ek]=inp.value.replace(/,/g,'').trim()})});
-    const repM=()=>{const r=$('#mxRows .mxr');const o={};if(r)r.querySelectorAll('[data-mk]').forEach(i=>{o[i.dataset.mk]=i.value});const L=ex?latest(ex):{};const g=(a,b)=>+String(o[a]||'').replace(/,/g,'')||+L[a]||0;return {v:g('views'),l:g('likes'),s:g('saves'),sh:g('shares')}};
-    const sum=()=>{epRead();const rows=[repM(),...EP.filter(e=>K.some(([k])=>e[k]!==''&&e[k]!=null)).map(e=>({v:+e.v||0,l:+e.l||0,s:+e.s||0,sh:+e.sh||0}))];const av=k=>{const R=rows.filter(r=>r[k]>0);return R.length?Math.round(R.reduce((a,r)=>a+r[k],0)/R.length):0};
-      $('#epSum').innerHTML=`<b>${rows.length}${$('#epOn').checked?'+':''}편</b> <span class="mut">(대표 포함)</span> · 평균 조회 <b>${fmtN(av('v'))}</b> · 평균 저장 <b>${fmtN(av('s'))}</b> · 평균 공유 <b>${fmtN(av('sh'))}</b>`};
-    const epDraw=()=>{$('#epRows').innerHTML=EP.map((e,i)=>`<div class="epr"><span class="epn">${i+2}편</span>${K.map(([k,l])=>`<label class="f"><span>${l}</span><input data-ek="${k}" type="text" inputmode="numeric" value="${esc(e[k]==null?'':String(e[k]))}"></label>`).join('')}<button type="button" class="btn ghost sm" data-epx="${i}" aria-label="${i+2}편 빼기">×</button></div>`).join('');
-      $$('#epRows [data-epx]').forEach(b=>b.onclick=()=>{epRead();EP.splice(+b.dataset.epx,1);epDraw()});$$('#epRows input').forEach(x=>x.addEventListener('input',sum));sum()};
-    $('#epAdd').onclick=()=>{epRead();EP.push({v:'',l:'',s:'',sh:''});epDraw();const L=$$('#epRows .epr input');if(L.length)L[L.length-4].focus()};
-    $('#epOn').onchange=sum;$('#mxRows').addEventListener('input',sum);
-    const sh=()=>{card.querySelector('.tplc-b').hidden=!tg0.checked};tg0.addEventListener('change',()=>{sh();if(tg0.checked&&!EP.length){EP.push({v:'',l:'',s:'',sh:''});epDraw()}});epDraw();sh()}
+    const num=x=>+String(x||'').replace(/[^\d.]/g,'')||0;
+    const sum=()=>{const n=num($('#tpN').value),a=num($('#tpA').value);$('#epSum').innerHTML=n||a?`포폴에는 <b>템플릿 · ${n||'?'}${$('#epOn').checked?'+':''}편</b> · 평균 조회 <b>${a?fmtN(a)+'회':'?'}</b>로 보여요${$('#epOn').checked?' (지금도 발행 중)':''}`:''};
+    ['#tpN','#tpA'].forEach(q=>$(q).addEventListener('input',sum));$('#epOn').onchange=sum;sum();
+    const sh=()=>{card.querySelector('.tplc-b').hidden=!tg0.checked};tg0.addEventListener('change',sh);sh()}
   if(v.links&&v.links.length&&$('#ff_xlinks'))$('#ff_xlinks').value=v.links.map(x=>x.url).join('\n');
   $('#wSave').onclick=()=>{const d=collect(WFIELDS(v));if(!d.title){toast('제목을 적어주세요');return}
     /* 다른 플랫폼 링크 */
@@ -237,7 +237,7 @@ function edit(w){
       const c={id:St.uid(),brand:nm,category:$('#nbCat').value.trim(),item:$('#nbItem').value.trim(),paid:!!$('#nbPaid').value,status:done,date:(d.uploadDate||today()).slice(0,7),careerId:d.careerId||'',workIds:[],public:true};
       S.collabs.push(c);d.collabId=c.id;St.save('collabs');toast(`'${nm}' 브랜드도 협업 목록에 추가했어요`)}
     const prevC=ex?ex.collabId:'';
-    if($('#epRows')){$$('#epRows .epr').forEach((r,i)=>r.querySelectorAll('[data-ek]').forEach(inp=>{EP[i][inp.dataset.ek]=inp.value.replace(/,/g,'').trim()}));d.eps=d.template?EP.filter(e=>['v','l','s','sh'].some(k=>e[k]!==''&&e[k]!=null)):[];d.tplOngoing=!!(d.template&&$('#epOn').checked)}
+    if($('#tpN')){const num=x=>+String(x||'').replace(/[^\d.]/g,'')||0;d.tplCount=d.template?(num($('#tpN').value)||''):d.tplCount;d.tplAvg=d.template?(num($('#tpA').value)||''):'';d.tplOngoing=!!(d.template&&$('#epOn').checked)}
     if(ex)Object.assign(ex,d);else{const n=Object.assign({id:St.uid(),metrics:[],rating:0,tried:'',regret:'',next:'',insight:''},d);S.works.push(n);w.id=n.id}
     const wid=ex?ex.id:w.id;
     {const tg=S.works.find(x=>x.id===wid);if(tg)['goal','how','meaning','next'].forEach(k=>{const el=$('#wc_'+k);if(el)tg[k]=el.value.trim()})}
