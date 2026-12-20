@@ -347,7 +347,7 @@ async function publish(btn){
   btn.disabled=true;const t0=Date.now();await syncLayoutFromDisk();
   const api=`https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/`;
   const H={Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json','content-type':'application/json'};
-  const call=async(path,opt={})=>{const r=await fetch(api+path,Object.assign({headers:H},opt));if(!r.ok){const j=await r.json().catch(()=>({}));
+  const call=async(path,opt={})=>{const r=await fetch(api+path,Object.assign({headers:H,cache:'no-store'},opt));if(!r.ok){const j=await r.json().catch(()=>({}));
     if(r.status===401)throw new Error('토큰이 만료됐거나 틀렸어요. 새 토큰을 넣어주세요');
     if(r.status===403||r.status===404)throw new Error('GitHub 접근 실패 ('+r.status+'): 토큰 권한(Contents 읽기·쓰기)과 저장소 이름을 확인하세요');
     throw new Error('GitHub 오류 ('+r.status+') '+(j.message||''))}return r.json()};
@@ -387,9 +387,14 @@ async function publish(btn){
     const worker=async()=>{while(k<todo.length){const it=todo[k++];const b=await call('git/blobs',{method:'POST',body:JSON.stringify({content:await St.b64(it.blob),encoding:'base64'})});entries.push({path:it.path,mode:'100644',type:'blob',sha:b.sha});say('✓ '+it.name)}};
     await Promise.all([worker(),worker(),worker(),worker()]);
     /* 5. 한 번에 커밋 → Vercel 배포도 한 번만 */
-    const nt=await call('git/trees',{method:'POST',body:JSON.stringify({base_tree:commit.tree.sha,tree:entries})});
-    const nc=await call('git/commits',{method:'POST',body:JSON.stringify({message:'portfolio update '+today(),tree:nt.sha,parents:[head]})});
-    await call('git/refs/heads/'+encodeURIComponent(gh.branch||'main'),{method:'PATCH',body:JSON.stringify({sha:nc.sha})});
+    /* 그 사이 GitHub에 다른 커밋이 올라왔으면(직접 파일 업로드 등) 최신 위에 다시 얹어서 최대 4번 재시도 */
+    let hd=head,base=commit.tree.sha;
+    for(let t=0;;t++){
+      const nt=await call('git/trees',{method:'POST',body:JSON.stringify({base_tree:base,tree:entries})});
+      const nc=await call('git/commits',{method:'POST',body:JSON.stringify({message:'portfolio update '+today(),tree:nt.sha,parents:[hd]})});
+      try{await call('git/refs/heads/'+encodeURIComponent(gh.branch||'main'),{method:'PATCH',body:JSON.stringify({sha:nc.sha})});break}
+      catch(e){if(t>=3||!/422|fast forward/i.test(String(e&&e.message||e)))throw e;say('GitHub에 새 커밋이 있어서 최신 버전 위에 다시 올리는 중…');await new Promise(r=>setTimeout(r,1500*(t+1)));
+        const r2=await call('git/ref/heads/'+encodeURIComponent(gh.branch||'main'));hd=r2.object.sha;const c2=await call('git/commits/'+hd);base=c2.tree.sha}}
     gh.uploaded={};S.settings.lastPublish=today();St.save('settings');
     say(`완료! (${Math.round((Date.now()-t0)/1000)}초) 30초~1분 뒤 ${gh.site||`https://${gh.owner}.github.io/${gh.repo}/`} 에 반영돼요.`);toast('포트폴리오를 발행했어요');
   }catch(e){say('⚠ '+e.message);toast(e.message)}finally{btn.disabled=false}
